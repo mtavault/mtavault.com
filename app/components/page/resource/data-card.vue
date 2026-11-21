@@ -5,7 +5,7 @@ const { data, refresh, error } = await useResource(computed(() => route.params.i
 </script>
 <template>
   <DefineTemplate v-slot="{ icon, label, $slots }">
-    <div class="grid grid-cols-7 items-center">
+    <div class="grid grid-cols-7 items-baseline">
       <div class="col-span-1">
         <UAvatar :icon="icon" />
       </div>
@@ -20,6 +20,9 @@ const { data, refresh, error } = await useResource(computed(() => route.params.i
   <UPageCard>
     <div class="flex flex-col gap-8">
       <ul class="flex flex-col gap-4">
+        <ReuseTemplate icon="fas:gamepad-modern" label="Gamemode" v-if="data.type === 'map'">
+          {{ gamemode[data.gamemode] }}
+        </ReuseTemplate>
         <ReuseTemplate icon="fas:tags" label="Tags" v-if="data.tags?.length">
           <div class="flex items-center gap-2 flex-wrap">
             <UBadge v-for="tag in data.tags" variant="outline" size="sm">

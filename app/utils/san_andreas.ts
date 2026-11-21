@@ -1,3 +1,11 @@
+export const gamemode = {
+  dm: 'Deathmatch',
+  dd: 'Destruction Derby',
+  race: 'Race',
+  shooter: 'Shooter',
+  ctf: 'Capture The Flag',
+};
+
 export const gtasaVehicles = {
   400: { name: 'Landstalker', model: 'landstal', category: 'Off Road', modifications: 'Transfender', seats: 4 },
   401: { name: 'Bravura', model: 'bravura', category: 'Saloons', modifications: 'Transfender', seats: 2 },

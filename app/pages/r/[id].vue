@@ -1,7 +1,9 @@
 <script lang="ts" setup>
+import { useAbility } from '@casl/vue';
 import type { NavigationMenuItem } from '@nuxt/ui';
 
 const route = useRoute();
+const ability = useAbility();
 const { t, localeProperties } = useI18n();
 const { $api } = useNuxtApp();
 const img = useImage();
@@ -115,9 +117,8 @@ const createGif = async () => {
   <UContainer>
     <div class="flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start">
       <div class="max-lg:col-span-full lg:col-span-9 md:p-4 flex flex-col gap-4">
-        <!-- <UButton label="Do" @click="createGif" loading-auto /> -->
         <!-- Map ID -->
-        <UPageCard spotlight>
+        <UPageCard variant="naked">
           <div class="flex gap-4">
             <!-- Image -->
             <div class="aspect-square w-24 h-24 relative overflow-hidden rounded-lg">
@@ -189,6 +190,8 @@ const createGif = async () => {
       </div>
       <div class="max-lg:col-span-full lg:col-span-3 md:p-4 sticky top-(--ui-header-height)">
         <div class="flex flex-col gap-4">
+          <UButton label="Generate GIF & Thumbnail" @click="createGif" size="xl" loading-auto v-if="ability.can('manage', 'map')" />
+
           <!-- Download Card -->
           <UPageCard @click="downloadMap" class="cursor-pointer" v-if="data.isDownloadable && data.versions.length">
             <div class="flex items-center gap-4">
