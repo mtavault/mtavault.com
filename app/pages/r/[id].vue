@@ -54,7 +54,7 @@ const navItems: NavigationMenuItem[] = [
   },
 ];
 
-const selectedVersion = ref(data.value.isDownloadable && data.value.versions.length ? data.value.versions.at(-1).number : undefined);
+const selectedVersion = ref(data.value.isDownloadable && data.value.versions.length ? data.value.versions.find((v) => v.isLatest).number : undefined);
 
 const seo = {
   title: data.value.name,
@@ -160,16 +160,27 @@ const createGif = async () => {
             </div>
 
             <div class="ml-auto flex items-center">
-              <!-- Like Button -->
-              <UButton :color="isFavorited ? 'error' : 'neutral'" variant="soft" size="xl" @click="fav" loading-auto>
-                <div class="flex items-center gap-2">
-                  <UIcon name="fas:hearts" class="size-6" :class="{ 'text-muted': !isFavorited }" />
-                  <div class="flex gap-4 items-center">
-                    <span>Like</span>
-                    <span>|</span>
-                    <span class="font-mono">{{ data.favs?.length }}</span>
+              <!-- <UPageCard @click="fav" class="cursor-pointer">
+                <div class="flex items-center gap-4">
+                  <UIcon name="fas:heart" class="size-6" :class="isFavorited ? 'text-primary' : 'text-muted'" />
+                  <span class="font-bold">Like</span>
+                  <div class="ml-auto">
+                    <UBadge :label="data.favs?.length" variant="soft" color="neutral" size="lg" />
                   </div>
                 </div>
+              </UPageCard> -->
+              <!-- Like Button -->
+
+              <UButton @click="fav" color="neutral" variant="ghost" size="xxl" class="group inline-flex items-center gap-3 bg-elevated hover:bg-accented/75 transition-all">
+                <UIcon name="fas:heart" class="size-4 transition-all" :class="isFavorited ? 'text-primary scale-125' : 'text-muted group-hover:text-primary-400 group-hover:scale-110'" />
+
+                <span class="text-sm font-semibold">Like</span>
+
+                <span class="mx-0.5 h-4 w-px bg-white/10" />
+
+                <span class="min-w-[1ch] text-xs tabular-nums transition-colors" :class="isFavorited ? 'text-primary' : 'text-muted'">
+                  {{ Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.favs?.length || 0) }}
+                </span>
               </UButton>
             </div>
           </div>

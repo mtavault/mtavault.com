@@ -28,8 +28,8 @@ const search = ref(route.query?.search || '');
 const variant = ref(route.query?.variant || '');
 const sortBy = ref(route.query?.sortBy || '');
 const pagination = ref({
-  page: route.query?.page || 1,
-  size: route.query?.size || DEFAULT_PAGE_SIZE,
+  page: parseInt(route.query?.page) || 1,
+  size: parseInt(route.query?.size) || DEFAULT_PAGE_SIZE,
 });
 
 const { data, refresh } = await useAsyncData('resources', () =>
@@ -102,7 +102,10 @@ watch(
         </div>
       </UPageAside>
       <div class="lg:col-span-9 md:p-4 flex flex-col gap-4">
-        <ResourceCardHorizontal :res="map" v-for="map in data?.data" />
+        <UPagination v-model:page="pagination.page" v-model:items-per-page="pagination.size" :total="data.total" />
+        <div class="flex flex-col gap-4">
+          <ResourceCardHorizontal :res="map" v-for="map in data?.data" />
+        </div>
       </div>
     </div>
   </UContainer>

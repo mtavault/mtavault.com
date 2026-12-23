@@ -9,7 +9,7 @@ export default defineAppConfig({
       info: 'blue',
       warning: 'yellow',
       error: 'red',
-      neutral: 'zinc',
+      neutral: 'mist',
     },
     icons: {
       arrowDown: 'fas:arrow-down',
@@ -27,7 +27,7 @@ export default defineAppConfig({
     },
     header: {
       slots: {
-        root: 'backdrop-blur-md',
+        root: 'backdrop-blur-md z-500',
       },
     },
 
@@ -56,11 +56,19 @@ export default defineAppConfig({
     },
     pageCard: {
       slots: {
-        wrapper: 'flex-row gap-4 items-center',
+        // wrapper: 'flex-row gap-4 items-center',
         leading: 'mb-0',
       },
       defaultVariants: {
         variant,
+      },
+      variants: {
+        variant: {
+          solid: {
+            root: 'bg-elevated text-inherit',
+            title: 'text-inherit',
+          },
+        },
       },
     },
     input: {

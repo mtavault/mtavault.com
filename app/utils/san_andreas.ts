@@ -6,6 +6,15 @@ export const gamemode = {
   ctf: 'Capture The Flag',
 };
 
+export const difficulty = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+  expert: 'Expert',
+  lunatic: 'Lunatic',
+  impossible: 'Impossible',
+};
+
 export const gtasaVehicles = {
   400: { name: 'Landstalker', model: 'landstal', category: 'Off Road', modifications: 'Transfender', seats: 4 },
   401: { name: 'Bravura', model: 'bravura', category: 'Saloons', modifications: 'Transfender', seats: 2 },

@@ -23,6 +23,9 @@ const { data, refresh, error } = await useResource(computed(() => route.params.i
         <ReuseTemplate icon="fas:gamepad-modern" label="Gamemode" v-if="data.type === 'map'">
           {{ gamemode[data.gamemode] }}
         </ReuseTemplate>
+        <ReuseTemplate icon="fas:dial" label="Difficulty" v-if="data.type === 'map'">
+          {{ difficulty[data.difficulty] }}
+        </ReuseTemplate>
         <ReuseTemplate icon="fas:tags" label="Tags" v-if="data.tags?.length">
           <div class="flex items-center gap-2 flex-wrap">
             <UBadge v-for="tag in data.tags" variant="outline" size="sm">

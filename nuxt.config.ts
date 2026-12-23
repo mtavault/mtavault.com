@@ -5,7 +5,7 @@ import { i18nNuxtConfig } from './i18n/nuxt.config';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/image', '@nuxt/scripts', '@nuxt/ui', '@nuxtjs/i18n', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
+  modules: ['nuxt-simple-cookie-consent', '@nuxt/eslint', '@nuxt/image', '@nuxt/scripts', '@nuxt/ui', '@nuxtjs/i18n', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
 
   routeRules: {
     '/': {
@@ -26,6 +26,42 @@ export default defineNuxtConfig({
     families: [
       { name: 'Noto Sans', provider: 'google' },
       { name: 'Noto Sans Mono', provider: 'google' },
+    ],
+  },
+
+  cookieConsent: {
+    expiresInDays: 180,
+    consentVersion: '1.0.1',
+    cookieName: 'mtavault-cc',
+    gtmConsentMapping: {
+      analytics: 'analytics_storage',
+      ads: 'ad_storage',
+      personalization: 'personalization_storage',
+    },
+    categories: {
+      essentials: {
+        label: 'essentials',
+        description: 'these cookies are essential for the proper functioning of our services and cannot be disabled.',
+        required: true,
+      },
+      analytics: {
+        label: 'analytics',
+        description: 'used to improve website performance.',
+        required: false,
+      },
+    },
+    scripts: [
+      {
+        id: 'ga',
+        src: 'https://www.googletagmanager.com/gtag/js?id=G-0MD65BGBFF',
+        customContent: `
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-0MD65BGBFF');
+          `,
+        categories: ['analytics'],
+      },
     ],
   },
 
@@ -60,7 +96,7 @@ export default defineNuxtConfig({
     clientBundle: {
       scan: true,
       includeCustomCollections: false,
-      icons: [],
+      icons: ['fas:chevron-down', 'fas:check'],
     },
 
     mode: 'svg',

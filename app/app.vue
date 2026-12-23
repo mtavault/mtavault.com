@@ -32,6 +32,7 @@ useSeoMeta({
 <template>
   <NuxtLoadingIndicator />
   <UApp>
+    <LazyAppCookieConsent />
     <NuxtLayout />
   </UApp>
 </template>
