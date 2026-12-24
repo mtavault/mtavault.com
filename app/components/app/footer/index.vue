@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
 </script>
 <template>
@@ -14,6 +15,8 @@ const config = useRuntimeConfig();
     </template>
 
     <template #right>
+      <UButton icon="fas:cookie" label="Manage Cookies" color="neutral" variant="ghost" @click="cookieModal = true" />
+      <USeparator class="h-5" orientation="vertical" />
       <UButton to="https://www.paypal.me/dnlk" target="_blank" icon="fab:paypal" label="Support Me" aria-label="PayPal" color="neutral" variant="ghost" />
       <UButton to="https://crowdin.com/project/mtavault" target="_blank" icon="fas:language" label="Help Translating" aria-label="Crowdin" color="neutral" variant="ghost" />
       <UButton to="https://discord.gg/WeUrNhG" target="_blank" icon="fab:discord" aria-label="Discord" color="neutral" variant="ghost" />

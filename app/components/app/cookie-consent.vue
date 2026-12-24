@@ -9,26 +9,26 @@ function savePreferences() {
 }
 </script>
 <template>
-  <div class="fixed bottom-5 md:left-5 z-500 p-4">
-    <UPageCard class="w-full md:w-auto md:max-w-[36em]" variant="solid" title="🍪 cookies" v-if="isConsentExpired || !hasUserMadeChoice">
+  <div class="fixed bottom-5 left-0 right-0 z-501 flex justify-center pointer-events-none">
+    <UPageCard class="w-full md:w-auto md:max-w-[36em] pointer-events-auto" variant="solid" title="🍪 Cookies" v-if="isConsentExpired || !hasUserMadeChoice">
       <template #description>
         <div class="text-sm">
-          <span>foxx.gg utilizes cookies to enable essential site functionality and analytics.</span>
-          <span> you may change your settings at and time or accept the default settings.</span>
-          <span> you may close this banner to continue with only essential cookies.</span>
+          <span>mtavault utilizes cookies to enable essential site functionality and analytics.</span>
+          <span> You may change your settings at and time or accept the default settings.</span>
+          <span> You may close this banner to continue with only essential cookies.</span>
         </div>
       </template>
       <template #footer>
         <div class="flex gap-4 items-center">
-          <UButton label="accept all" @click="acceptAll" />
-          <UButton label="reject all" @click="denyAll" />
-          <UButton label="customize" class="ml-auto" color="neutral" @click="isOpen = true" />
+          <UButton label="Accept All" @click="acceptAll" />
+          <UButton label="Reject All" @click="denyAll" />
+          <UButton label="Customize" class="ml-auto" color="neutral" @click="isOpen = true" />
         </div>
       </template>
     </UPageCard>
   </div>
 
-  <UModal title="🍪 cookie preferences" v-model:open="isOpen">
+  <UModal title="🍪 Cookie Preferences" v-model:open="isOpen">
     <template #body>
       <div v-for="(meta, key) in categoryMeta" :key="key" class="mb-4 flex items-center justify-between">
         <div>
@@ -45,8 +45,8 @@ function savePreferences() {
 
     <template #footer>
       <div class="flex justify-between items-center flex-1 gap-4">
-        <UButton color="neutral" variant="outline" label="cancel" @click="isOpen = false" size="xl" />
-        <UButton variant="outline" label="save" size="xl" @click="savePreferences" />
+        <UButton color="neutral" variant="outline" label="Cancel" @click="isOpen = false" size="xl" />
+        <UButton variant="outline" label="Save" size="xl" @click="savePreferences" />
       </div>
     </template>
   </UModal>

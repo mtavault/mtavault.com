@@ -114,7 +114,7 @@ const isVariant = (...args) => args.includes(res.value.variant);
   <UContainer>
     <UStepper v-model="currentStep" :items="items" disabled>
       <template #general>
-        <UCard>
+        <UPageCard>
           <UForm class="grid grid-cols-12 gap-8 items-start" v-auto-animate>
             <UFormField label="Variant" required class="col-start-1 col-span-4">
               <URadioGroup v-model="res.variant" :items="variants" variant="table" orientation="horizontal" indicator="hidden" :ui="{ wrapper: 'flex-row' }" size="lg" />
@@ -158,7 +158,7 @@ const isVariant = (...args) => args.includes(res.value.variant);
               size="lg"
             />
           </UForm>
-        </UCard>
+        </UPageCard>
       </template>
     </UStepper>
   </UContainer>

@@ -54,7 +54,7 @@ const downloadMap = async () => {
       /> -->
 
       <div
-        class="bg-elevated/50 group-hover:shadow-md shadow-(color:--ui-bg-muted) group-hover:bg-elevated backdrop-blur-3xl rounded-lg transition-all group-hover:border-accented/50 border border-accented/25"
+        class="bg-elevated/50 group-hover:shadow-md shadow-(color:--ui-bg-muted) group-hover:bg-elevated backdrop-blur-3xl rounded-lg transition-all group-hover:border-accented/50 border border-transparent"
       >
         <!-- Image -->
         <div class="p-1 group-hover:p-0 transition-all">

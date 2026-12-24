@@ -40,13 +40,13 @@ export default defineNuxtConfig({
     },
     categories: {
       essentials: {
-        label: 'essentials',
-        description: 'these cookies are essential for the proper functioning of our services and cannot be disabled.',
+        label: 'Essentials',
+        description: 'These cookies are essential for the proper functioning of our services and cannot be disabled.',
         required: true,
       },
       analytics: {
-        label: 'analytics',
-        description: 'used to improve website performance.',
+        label: 'Analytics',
+        description: 'Used to improve website performance.',
         required: false,
       },
     },

@@ -6,6 +6,7 @@
       <NuxtPage />
     </UMain>
 
+    <div class="h-8 w-full" />
     <AppFooter />
   </div>
 </template>

@@ -51,7 +51,7 @@ export default defineAppConfig({
     },
     card: {
       defaultVariants: {
-        variant: 'soft',
+        variant: 'solid',
       },
     },
     pageCard: {
@@ -60,16 +60,28 @@ export default defineAppConfig({
         leading: 'mb-0',
       },
       defaultVariants: {
-        variant,
+        variant: 'solid',
       },
       variants: {
         variant: {
+          soft: {
+            root: 'shadow-md shadow-(color:--ui-bg-muted)',
+          },
           solid: {
-            root: 'bg-elevated text-inherit',
+            root: 'bg-elevated text-inherit ',
             title: 'text-inherit',
           },
         },
       },
+      compoundVariants: [
+        {
+          variant: 'solid',
+          to: true,
+          class: {
+            root: 'hover:bg-accented',
+          },
+        },
+      ],
     },
     input: {
       defaultVariants: {
@@ -131,7 +143,8 @@ export default defineAppConfig({
     },
     footer: {
       slots: {
-        root: 'bg-muted pt-32',
+        root: 'bg-default/75 backdrop-blur-md fixed bottom-0 z-500 w-full border-t border-default',
+        container: 'py-1!',
       },
     },
   },
