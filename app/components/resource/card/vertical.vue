@@ -3,7 +3,6 @@ const props = defineProps<{
   res: any;
 }>();
 
-const { t, localeProperties } = useI18n();
 const toast = useToast();
 const { downloadFile, progress, completed, error: downloadError, downloading } = useFileDownload();
 
@@ -40,7 +39,7 @@ const downloadMap = async () => {
     <!-- Actual Card -->
     <div
       ref="wrapper"
-      class="group absolute inset-0 h-fit rounded-lg transition-all z-50 hover:z-50 hover:scale-105 hover:-translate-y-20 origin-top"
+      class="group absolute inset-0 h-fit rounded-lg transition-all z-50 hover:z-55 hover:scale-105 hover:-translate-y-20 origin-top"
       :style="{
         '--spotlight-x': `${elementX}px`,
         '--spotlight-y': `${elementY}px`,
@@ -78,7 +77,7 @@ const downloadMap = async () => {
         <div class="flex flex-col gap-2 p-2">
           <h4 class="text-highlighted">{{ res.name }}</h4>
           <div class="text-sm text-muted z-60 flex items-center gap-1">
-            <i18n-t keypath="common.by" />
+            by
             <template v-for="(author, index) in res.authors">
               <template v-if="index !== 0 && index < res.authors.length - 1">,&nbsp;</template>
               <template v-else-if="index !== 0 && index === res.authors.length - 1">&nbsp;&&nbsp;</template>
@@ -92,6 +91,10 @@ const downloadMap = async () => {
           <div class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100">
             <div class="overflow-hidden">
               <div class="flex flex-col gap-4 p-2">
+                <USeparator type="dashed" />
+                <!-- Description -->
+                <p class="text-muted text-sm" v-if="res.description">{{ res.description }}</p>
+                <p class="text-muted text-xs italic" v-else>No description...</p>
                 <USeparator type="dashed" />
                 <!-- Tags -->
                 <div class="flex items-center gap-2 flex-wrap" v-if="res.tags?.length">
@@ -119,10 +122,19 @@ const downloadMap = async () => {
                 <div class="flex justify-between gap-4 z-60">
                   <UUser :avatar="{ icon: 'fas:calendar-days' }">
                     <template #description>
-                      <i18n-d :value="res.createdAt" format="medium" />
+                      {{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
                     </template>
                   </UUser>
-                  <UButton :label="t('common.download')" color="primary" icon="fas:download" variant="solid" size="sm" @click="downloadMap" :disabled="downloading || downloadError?.length > 0" />
+                  <UButton
+                    label="Download"
+                    color="primary"
+                    icon="fas:download"
+                    variant="solid"
+                    size="sm"
+                    @click="downloadMap"
+                    :disabled="downloading || downloadError?.length > 0"
+                    v-if="res.isDownloadable"
+                  />
                 </div>
               </div>
             </div>

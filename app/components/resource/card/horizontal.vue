@@ -3,7 +3,6 @@ const props = defineProps<{
   res: any;
 }>();
 
-const { t, localeProperties } = useI18n();
 const toast = useToast();
 const { downloadFile, progress, completed, error: downloadError, downloading } = useFileDownload();
 
@@ -48,7 +47,7 @@ const downloadMap = async () => {
           <div class="flex flex-col">
             <h4 class="text-highlighted">{{ res.name }}</h4>
             <div class="text-sm text-muted z-60 flex items-center gap-1">
-              <i18n-t keypath="common.by" />
+              by
               <template v-for="(author, index) in res.authors">
                 <template v-if="index !== 0 && index < res.authors.length - 1">,&nbsp;</template>
                 <template v-else-if="index !== 0 && index === res.authors.length - 1">&nbsp;&&nbsp;</template>
@@ -81,10 +80,10 @@ const downloadMap = async () => {
           <div class="flex flex-col justify-between gap-4 z-60">
             <UUser :avatar="{ icon: 'fas:calendar-days' }">
               <template #description>
-                <i18n-d :value="res.createdAt" format="medium" />
+                {{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
               </template>
             </UUser>
-            <UButton :label="t('common.download')" color="primary" icon="fas:download" variant="solid" size="sm" @click="downloadMap" :disabled="downloading || downloadError?.length > 0" />
+            <UButton label="Download" color="primary" icon="fas:download" variant="solid" size="sm" @click="downloadMap" :disabled="downloading || downloadError?.length > 0" />
           </div>
         </div>
         <div />

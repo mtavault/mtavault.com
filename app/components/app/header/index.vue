@@ -1,15 +1,13 @@
 <script lang="ts" setup>
-const { t } = useI18n();
-
 const navItems = computed(() => [
   {
-    label: t('navigation.home'),
+    label: 'Discover',
     to: '/',
     icon: 'fas:house',
     exact: true,
   },
   {
-    label: t('navigation.search'),
+    label: 'Browse All',
     to: '/search',
     icon: 'fas:magnifying-glass',
   },
@@ -29,7 +27,6 @@ const navItems = computed(() => [
 
     <template #right>
       <UButton to="/create" icon="fas:plus" variant="ghost" />
-      <AppHeaderLocaleSelect />
       <AppHeaderUserMenu />
     </template>
   </UHeader>

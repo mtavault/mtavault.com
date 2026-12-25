@@ -1,11 +1,10 @@
 import * as fas from '@fortawesome/pro-solid-svg-icons';
 import * as fab from '@fortawesome/free-brands-svg-icons';
 import tailwindcss from '@tailwindcss/vite';
-import { i18nNuxtConfig } from './i18n/nuxt.config';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['nuxt-simple-cookie-consent', '@nuxt/eslint', '@nuxt/image', '@nuxt/scripts', '@nuxt/ui', '@nuxtjs/i18n', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
+  modules: ['nuxt-simple-cookie-consent', '@nuxt/eslint', '@nuxt/image', '@nuxt/scripts', '@nuxt/ui', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
 
   routeRules: {
     '/': {
@@ -19,8 +18,6 @@ export default defineNuxtConfig({
       ssr: false,
     },
   },
-
-  ...i18nNuxtConfig,
 
   fonts: {
     families: [

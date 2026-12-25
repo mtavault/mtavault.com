@@ -2,7 +2,6 @@
 const { $api } = useNuxtApp();
 const router = useRouter();
 const route = useRoute();
-const { t } = useI18n();
 
 const DEFAULT_PAGE_SIZE = 20;
 

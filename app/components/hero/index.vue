@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 const { $api } = useNuxtApp();
-const { t } = useI18n();
 
 const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('resource/count'));
 </script>
@@ -15,15 +14,15 @@ const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('re
             <div class="flex flex-col">
               <p class="font-mono text-primary text-xs font-bold uppercase" v-if="data">> {{ data.toLocaleString('en-US') }} resources</p>
               <!-- Title -->
-              <h1 class="font-bold">{{ t('pages.discover.hero.title') }}</h1>
+              <h1 class="font-bold">mtavault</h1>
               <!-- Description -->
-              <p class="text-muted ml-4 max-w-96">{{ t('pages.discover.hero.description') }}</p>
+              <p class="text-muted ml-4 max-w-96">Discover, share and download the best Multi Theft Auto: San Andreas maps, resources and models.</p>
             </div>
 
             <!-- Buttons -->
             <div class="flex items-center gap-8 max-md:flex-col">
-              <UButton :label="t('pages.discover.hero.browse')" to="/search" icon="fas:objects-column" trailing-icon="fas:arrow-right" variant="solid" size="xxl" />
-              <UButton :label="t('pages.discover.hero.share')" icon="fas:cloud-arrow-up" variant="outline" size="xxl" />
+              <UButton label="Browse" to="/search" icon="fas:objects-column" trailing-icon="fas:arrow-right" variant="solid" size="xxl" />
+              <UButton label="Share Your Creation" icon="fas:cloud-arrow-up" variant="outline" size="xxl" />
             </div>
           </div>
 
@@ -32,8 +31,8 @@ const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('re
             <div class="flex items-center gap-4">
               <UIcon name="fas:shield-check" class="size-8 text-primary" />
               <div class="flex flex-col">
-                <p class="font-bold">{{ t('pages.discover.hero.features.safe.title') }}</p>
-                <p class="text-muted text-sm">{{ t('pages.discover.hero.features.safe.description') }}</p>
+                <p class="font-bold">Safe & Verified</p>
+                <p class="text-muted text-sm">Curated, quality resources</p>
               </div>
             </div>
 
@@ -42,8 +41,8 @@ const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('re
             <div class="flex items-center gap-4">
               <UIcon name="fas:bolt" class="size-8 text-primary" />
               <div class="flex flex-col">
-                <p class="font-bold">{{ t('pages.discover.hero.features.up-to-date.title') }}</p>
-                <p class="text-muted text-sm">{{ t('pages.discover.hero.features.up-to-date.description') }}</p>
+                <p class="font-bold">Up To Date</p>
+                <p class="text-muted text-sm">Always the newest shit available</p>
               </div>
             </div>
           </div>

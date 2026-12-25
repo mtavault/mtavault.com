@@ -4,7 +4,6 @@ import type { NavigationMenuItem } from '@nuxt/ui';
 
 const route = useRoute();
 const ability = useAbility();
-const { t, localeProperties } = useI18n();
 const { $api } = useNuxtApp();
 const img = useImage();
 const { user, loggedIn } = useUserSession();
@@ -24,7 +23,7 @@ const navItems: NavigationMenuItem[] = [
   {
     label: 'Description',
     to: {
-      name: 'r-id',
+      name: 'maps-id',
       params: {
         id: route.params.id,
       },
@@ -35,7 +34,7 @@ const navItems: NavigationMenuItem[] = [
   {
     label: 'Comments',
     to: {
-      name: 'r-id-comments',
+      name: 'maps-id-comments',
       params: {
         id: route.params.id,
       },
@@ -45,7 +44,7 @@ const navItems: NavigationMenuItem[] = [
   {
     label: 'Files',
     to: {
-      name: 'r-id-files',
+      name: 'maps-id-files',
       params: {
         id: route.params.id,
       },
@@ -129,7 +128,7 @@ const createGif = async () => {
               <div class="flex flex-col">
                 <h4 class="text-highlighted">{{ data.name }}</h4>
                 <div class="text-sm text-muted z-60 flex items-center gap-1">
-                  <i18n-t keypath="common.by" />
+                  by
                   <template v-for="(author, index) in data.authors">
                     <template v-if="index !== 0 && index < data.authors.length - 1">,&nbsp;</template>
                     <template v-else-if="index !== 0 && index === data.authors.length - 1">&nbsp;&&nbsp;</template>
@@ -152,7 +151,7 @@ const createGif = async () => {
                 <li>
                   <UUser :avatar="{ icon: 'fas:calendar-days' }">
                     <template #description>
-                      <i18n-d :value="data.createdAt" format="medium" />
+                      {{ new Date(data.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
                     </template>
                   </UUser>
                 </li>
