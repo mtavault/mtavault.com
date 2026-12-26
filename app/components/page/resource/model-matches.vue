@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { typeIcons, typePaths } from '~/utils/resource';
+import { typeIcons } from '~/utils/resource';
 
-type Match = { id: string; sfu: string; name: string; thumbnail?: string | null; authors: string[] };
+type Match = { id: string; sfu: string; name: string; thumbnail?: string | null; authors: any[] };
 
 const COLLAPSED_COUNT = 5;
 
@@ -33,16 +33,7 @@ const shownMatches = computed(() => matches.value?.data.slice(0, isExpanded.valu
     <UScrollArea id="model-matches" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>
       <ul class="flex flex-col gap-1">
         <li v-for="match in shownMatches" :key="match.id">
-          <ULink raw :to="`/${typePaths[matchingType]}/${match.sfu}`" class="flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-elevated focus-visible:bg-elevated">
-            <div class="aspect-video h-10 shrink-0 overflow-hidden rounded-md">
-              <ResourceThumbnail :resource="match" class="size-full object-cover" width="160" height="90" loading="lazy" alt="" />
-            </div>
-
-            <div class="min-w-0 flex-1 text-sm">
-              <div class="truncate font-medium text-highlighted">{{ match.name }}</div>
-              <div class="truncate text-xs text-muted">by {{ match.authors.join(', ') }}</div>
-            </div>
-          </ULink>
+          <ResourceCardCompact :res="{ ...match, type: matchingType }" class="transition-colors hover:bg-elevated has-focus-visible:bg-elevated" />
         </li>
       </ul>
     </UScrollArea>

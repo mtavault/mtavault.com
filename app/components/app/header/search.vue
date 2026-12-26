@@ -106,15 +106,7 @@ const move = (step: number) => {
         <ul :id="listId" role="listbox" aria-label="Suggestions">
           <template v-if="result?.items.length">
             <li v-for="(item, index) in result.items" :id="`${listId}-${index}`" :key="item.id" role="option" :aria-selected="active === index" @mouseenter="active = index">
-              <ResourceLink :id="item.sfu || item.id" :type="item.type" tabindex="-1" class="flex items-center gap-3 rounded-md p-1.5" :class="{ 'bg-elevated': active === index }" @click="close">
-                <div class="aspect-video w-20 shrink-0 overflow-hidden rounded-md">
-                  <ResourceThumbnail :resource="item" :width="160" alt="" class="size-full object-cover" />
-                </div>
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-semibold text-highlighted">{{ item.name }}</p>
-                  <p class="truncate text-xs text-muted">by {{ item.authors.map((author: any) => author.name).join(', ') }}</p>
-                </div>
-              </ResourceLink>
+              <ResourceCardCompact :res="item" tabindex="-1" :class="{ 'bg-elevated': active === index }" @click="close" />
             </li>
             <li
               :id="`${listId}-${result.items.length}`"
