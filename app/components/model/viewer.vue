@@ -24,12 +24,12 @@ const viewer = shallowRef<ModelViewer>();
 const models = ref<ModelEntry[]>([]);
 const selectedPath = ref<string>();
 const status = ref<'loading' | 'large' | 'ready' | 'empty' | 'error'>('loading');
-const triangles = ref(0);
 const isWireframe = ref(false);
 const hasLamps = ref(false);
 const isLit = ref(false);
 const hasWheels = ref(false);
-const isDriving = ref(!props.still && reducedMotion.value !== 'reduce');
+const canSpin = computed(() => !props.still && reducedMotion.value !== 'reduce');
+const isDriving = ref(canSpin.value);
 /** The wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
 let isUnmounted = false;
@@ -42,7 +42,7 @@ const createViewer = async () => {
   if (isUnmounted || viewer.value || !canvas.value) return;
 
   const created = createModelViewer(canvas.value);
-  created.controls.autoRotate = !props.still && reducedMotion.value !== 'reduce';
+  created.controls.autoRotate = canSpin.value;
   created.controls.addEventListener('start', () => {
     created.controls.autoRotate = false;
   });
@@ -59,7 +59,6 @@ const show = async (model: ModelEntry) => {
 
     resize();
     const shown = viewer.value.show(dff, images);
-    triangles.value = shown.triangles;
     hasWheels.value = shown.hasWheels;
     hasLamps.value = shown.hasLamps;
     viewer.value.setWireframe(isWireframe.value);
@@ -71,6 +70,14 @@ const show = async (model: ModelEntry) => {
     console.warn('Could not show this model', err);
     status.value = 'error';
   }
+};
+
+/** Back to how it looked at first, moving the model has stopped the spin */
+const reset = () => {
+  if (!viewer.value) return;
+
+  viewer.value.resetView();
+  viewer.value.controls.autoRotate = canSpin.value;
 };
 
 const resize = () => {
@@ -133,7 +140,7 @@ defineExpose({ isReady, capture: () => viewer.value!.capture(MODEL_THUMBNAIL.wid
     />
 
     <div v-if="!isReady" class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted" role="status">
-      <UIcon v-if="status === 'loading'" name="fas:spinner-third" class="size-8 animate-spin" aria-label="Loading the 3D view" />
+      <Loader v-if="status === 'loading'" role="img" aria-label="Loading the 3D view" />
       <UButton v-else-if="status === 'large' && selected" :label="`Load the 3D view (${formatFileSize(selected.size)})`" icon="fas:cube" color="neutral" @click="show(selected)" />
       <p v-else>This model can't be shown in 3D.</p>
     </div>
@@ -141,12 +148,10 @@ defineExpose({ isReady, capture: () => viewer.value!.capture(MODEL_THUMBNAIL.wid
     <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" aria-label="Model" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] bg-(--surface-solid)" />
 
     <template v-if="isReady">
-      <p class="pointer-events-none absolute bottom-3 left-4 text-xs text-white/60 tabular-nums max-sm:hidden">{{ triangles.toLocaleString('en-US') }} triangles</p>
-
       <div class="absolute right-3 bottom-3 flex gap-1 rounded-lg bg-black/40 p-1 backdrop-blur-sm">
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
-        <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="viewer?.resetView()" />
+        <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
         <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
         <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Turn the wheels" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />

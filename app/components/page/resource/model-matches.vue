@@ -26,7 +26,9 @@ const isExpanded = ref(false);
 const shownMatches = computed(() => matches.value?.data.slice(0, isExpanded.value ? undefined : COLLAPSED_COUNT) ?? []);
 </script>
 <template>
-  <UPageCard v-if="matches?.total" :icon="typeIcons[matchingType]" :title="title" :description="description" :ui="{ container: 'gap-y-3', description: 'text-xs text-muted' }">
+  <UPageCard v-if="matches?.total" :ui="{ container: 'gap-y-3' }">
+    <PageResourceListCardHeader :icon="typeIcons[matchingType]" :title="title" :description="description" />
+
     <!-- The key updates the fade, which is only set up once -->
     <UScrollArea id="model-matches" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>
       <ul class="flex flex-col gap-1">

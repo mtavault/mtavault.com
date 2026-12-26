@@ -117,7 +117,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       lamps = isVehicle ? createLamps(model, new Box3().setFromObject(model).min.y) : undefined;
       if (lamps) scene.add(lamps.group);
 
-      return { triangles: countTriangles(model), hasWheels: !!rollWheels, hasLamps: !!lamps };
+      return { hasWheels: !!rollWheels, hasLamps: !!lamps };
     },
 
     setDriving(value: boolean) {
@@ -225,13 +225,4 @@ function getFitDistance(box: Box3, camera: PerspectiveCamera) {
   }
 
   return distance;
-}
-
-function countTriangles(model: Object3D) {
-  let triangles = 0;
-  model.traverse((object) => {
-    if (object instanceof Mesh) triangles += (object.geometry.index?.count ?? 0) / 3;
-  });
-
-  return triangles;
 }

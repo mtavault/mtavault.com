@@ -10,6 +10,8 @@ const { data } = await useResource(computed(() => route.params.id as string));
 // Sorted by amount, so the first one is the most used
 const objects = computed<UsedObject[]>(() => (data.value.type === 'map' && data.value.meta?.objects) || []);
 
+const description = computed(() => `${objects.value.length.toLocaleString('en-US')} different ${objects.value.length === 1 ? 'object' : 'objects'}`);
+
 const isExpanded = ref(false);
 const shownObjects = computed(() => objects.value.slice(0, isExpanded.value ? MAX_COUNT : COLLAPSED_COUNT));
 
@@ -18,8 +20,8 @@ const getModelName = useModelNames(`objects-${data.value.id}`, () => objects.val
 const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) * amount).toFixed(1)}%`;
 </script>
 <template>
-  <UPageCard v-if="objects.length" icon="fas:cubes" title="Most Used Objects" :ui="{ container: 'gap-y-3', description: 'text-xs text-muted' }">
-    <template #description>{{ objects.length.toLocaleString('en-US') }} different {{ objects.length === 1 ? 'object' : 'objects' }}</template>
+  <UPageCard v-if="objects.length" :ui="{ container: 'gap-y-3' }">
+    <PageResourceListCardHeader icon="fas:cubes" title="Most Used Objects" :description="description" />
 
     <!-- Only scrolls next to the page content, where a long list would not fit on the screen. The key updates the fade, which is only set up once. -->
     <UScrollArea id="most-used-objects" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>
