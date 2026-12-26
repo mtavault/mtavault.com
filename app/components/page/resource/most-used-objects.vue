@@ -13,6 +13,8 @@ const objects = computed<UsedObject[]>(() => (data.value.type === 'map' && data.
 const isExpanded = ref(false);
 const shownObjects = computed(() => objects.value.slice(0, isExpanded.value ? MAX_COUNT : COLLAPSED_COUNT));
 
+const getModelName = useModelNames(`objects-${data.value.id}`, () => objects.value.slice(0, MAX_COUNT).map(({ id }) => id));
+
 const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) * amount).toFixed(1)}%`;
 </script>
 <template>
@@ -36,7 +38,7 @@ const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) *
 
             <div class="min-w-0 flex-1">
               <div class="flex justify-between gap-2 text-sm font-medium text-highlighted">
-                <span class="truncate">{{ gtasaObjects[object.id]?.name ?? 'Unknown' }}</span>
+                <span class="truncate">{{ getModelName(object.id) ?? 'Unknown' }}</span>
                 <span class="shrink-0 tabular-nums">×{{ object.amount.toLocaleString('en-US') }}</span>
               </div>
 

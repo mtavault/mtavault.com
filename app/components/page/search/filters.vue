@@ -4,7 +4,7 @@ import { difficultyColors, resourceTypes } from '~/utils/resource';
 type Option = { value: string; count: number };
 
 const props = defineProps<{
-  options?: { types: Option[]; gamemodes: Option[]; difficulties: Option[]; tags: Option[]; firstYear: number } | null;
+  options?: { types: Option[]; gamemodes: Option[]; difficulties: Option[]; tags: Option[]; models: { value: number; count: number }[]; firstYear: number } | null;
 }>();
 
 const [DefineRow, ReuseRow] = createReusableTemplate<{ label: string; count: number; selected: boolean; icon?: string; dot?: string; disabled?: boolean; onSelect: () => void }>();
@@ -12,7 +12,7 @@ const [DefineRow, ReuseRow] = createReusableTemplate<{ label: string; count: num
 const POPULAR_TAGS = 12;
 const ANY = 'any';
 
-const { variant, gamemodes, difficulties, tags, author, from, to, featured } = useResourceFilters();
+const { variant, filteredType, gamemodes, difficulties, models, tags, author, from, to, featured } = useResourceFilters();
 
 const countOf = (options: Option[] | undefined, value: string) => options?.find((option) => option.value === value)?.count ?? 0;
 
@@ -30,6 +30,15 @@ const toItems = (labels: Record<string, string>, options?: Option[]) =>
 
 const difficultyItems = computed(() => toItems(difficulty, props.options?.difficulties));
 const gamemodeItems = computed(() => toItems(gamemode, props.options?.gamemodes));
+
+const modelCounts = computed(() => new Map(props.options?.models?.map(({ value, count }) => [String(value), count])));
+// A link can contain a model without any uploads
+const modelIds = computed(() => [...new Set([...modelCounts.value.keys(), ...models.value])]);
+const getModelName = useModelNames('filter-options', () => modelIds.value.map(Number));
+const modelItems = computed(() => modelIds.value.map((id) => ({ value: id, label: getModelName(Number(id)) ?? 'Unknown model', count: modelCounts.value.get(id) ?? 0 })));
+const isDisabled = (type: string) => !!filteredType.value && filteredType.value !== type;
+const isMapDisabled = computed(() => isDisabled('map'));
+const isModelDisabled = computed(() => isDisabled('model'));
 
 const tagItems = computed(() => props.options?.tags.map((tag) => ({ ...tag, label: tag.value })) ?? []);
 const popularTags = computed(() => tagItems.value.slice(0, POPULAR_TAGS));
@@ -85,8 +94,34 @@ watchDebounced(
       />
     </section>
 
-    <section class="flex flex-col gap-0.5" v-if="gamemodeItems.length > 1">
-      <h5 class="mb-1.5 px-2.5 text-sm! font-semibold">Gamemode</h5>
+    <section class="flex flex-col gap-2.5 px-2.5" v-if="modelItems.length" :title="isModelDisabled ? 'Only for models' : undefined">
+      <h5 class="text-sm! font-semibold" :class="{ 'opacity-40': isModelDisabled }">Model</h5>
+      <USelectMenu
+        v-model="models"
+        multiple
+        :disabled="isModelDisabled"
+        :items="modelItems"
+        value-key="value"
+        :filter-fields="['label', 'value']"
+        icon="fas:cube"
+        placeholder="Name or id..."
+        aria-label="Model"
+        :search-input="{ placeholder: 'Search by name or id...' }"
+        :ui="{ leadingIcon: 'size-4' }"
+        class="w-full"
+      >
+        <template #item-label="{ item }">
+          {{ item.label }} <span class="text-xs font-normal text-muted">id {{ item.value }}</span>
+        </template>
+        <template #item-trailing="{ item }">
+          <span class="text-xs text-muted tabular-nums">{{ item.count }}</span>
+        </template>
+        <template #empty>No uploads for this model</template>
+      </USelectMenu>
+    </section>
+
+    <section class="flex flex-col gap-0.5" v-if="gamemodeItems.length > 1" :title="isMapDisabled ? 'Only for maps' : undefined">
+      <h5 class="mb-1.5 px-2.5 text-sm! font-semibold" :class="{ 'opacity-40': isMapDisabled }">Gamemode</h5>
       <ReuseRow
         v-for="item in gamemodeItems"
         :key="item.value"
@@ -94,12 +129,13 @@ watchDebounced(
         :count="item.count"
         dot="bg-inverted/40"
         :selected="gamemodes.includes(item.value)"
+        :disabled="isMapDisabled"
         :on-select="() => (gamemodes = toggled(gamemodes, item.value))"
       />
     </section>
 
-    <section class="flex flex-col gap-0.5" v-if="difficultyItems.length">
-      <h5 class="mb-1.5 px-2.5 text-sm! font-semibold">Difficulty</h5>
+    <section class="flex flex-col gap-0.5" v-if="difficultyItems.length" :title="isMapDisabled ? 'Only for maps' : undefined">
+      <h5 class="mb-1.5 px-2.5 text-sm! font-semibold" :class="{ 'opacity-40': isMapDisabled }">Difficulty</h5>
       <ReuseRow
         v-for="item in difficultyItems"
         :key="item.value"
@@ -107,6 +143,7 @@ watchDebounced(
         :count="item.count"
         :dot="difficultyColors[item.value as keyof typeof difficultyColors].dot"
         :selected="difficulties.includes(item.value)"
+        :disabled="isMapDisabled"
         :on-select="() => (difficulties = toggled(difficulties, item.value))"
       />
     </section>

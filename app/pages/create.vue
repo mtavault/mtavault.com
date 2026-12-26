@@ -80,7 +80,7 @@ useEventListener('beforeunload', (event) => {
         description="Something went wrong while loading. Please try again."
         :actions="[{ label: 'Try again', onClick: () => refresh() }]"
       />
-      <PageCreateDetailsForm
+      <LazyPageCreateDetailsForm
         v-else-if="upload"
         ref="detailsForm"
         :key="upload.id"

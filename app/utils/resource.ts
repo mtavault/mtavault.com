@@ -1,3 +1,20 @@
+export const gamemode = {
+  dm: 'Deathmatch',
+  dd: 'Destruction Derby',
+  race: 'Race',
+  shooter: 'Shooter',
+  ctf: 'Capture The Flag',
+};
+
+export const difficulty = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+  expert: 'Expert',
+  lunatic: 'Lunatic',
+  impossible: 'Impossible',
+};
+
 /** Also used in texts, like "your map" */
 export type VariantType = 'map' | 'resource' | 'model';
 

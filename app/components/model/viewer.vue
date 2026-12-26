@@ -16,6 +16,8 @@ const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const isVisible = useElementVisibility(container);
 const { isFullscreen, isSupported: canFullscreen, toggle: toggleFullscreen } = useFullscreen(container);
+/** In fullscreen, only what is inside of the container is visible */
+const portal = computed(() => (isFullscreen.value && container.value) || true);
 const reducedMotion = usePreferredReducedMotion();
 
 const viewer = shallowRef<ModelViewer>();
@@ -136,45 +138,23 @@ defineExpose({ isReady, capture: () => viewer.value!.capture(MODEL_THUMBNAIL.wid
       <p v-else>This model can't be shown in 3D.</p>
     </div>
 
-    <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" aria-label="Model" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] bg-(--surface-solid)" />
+    <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" aria-label="Model" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] bg-(--surface-solid)" />
 
     <template v-if="isReady">
       <p class="pointer-events-none absolute bottom-3 left-4 text-xs text-white/60 tabular-nums max-sm:hidden">{{ triangles.toLocaleString('en-US') }} triangles</p>
 
       <div class="absolute right-3 bottom-3 flex gap-1 rounded-lg bg-black/40 p-1 backdrop-blur-sm">
-        <UButton icon="fas:plus" color="neutral" variant="ghost" size="sm" class="max-sm:hidden" aria-label="Zoom in" title="Zoom in" @click="viewer?.zoom(1)" />
-        <UButton icon="fas:minus" color="neutral" variant="ghost" size="sm" class="max-sm:hidden" aria-label="Zoom out" title="Zoom out" @click="viewer?.zoom(-1)" />
-        <UButton icon="fas:arrow-rotate-left" color="neutral" variant="ghost" size="sm" aria-label="Reset the view" title="Reset the view" @click="viewer?.resetView()" />
-        <UButton v-if="hasLamps" icon="fas:lightbulb" color="neutral" :variant="isLit ? 'soft' : 'ghost'" size="sm" aria-label="Lights" title="Lights" :aria-pressed="isLit" @click="isLit = !isLit" />
-        <UButton
-          v-if="hasWheels"
-          icon="fas:tire"
-          color="neutral"
-          :variant="isDriving ? 'soft' : 'ghost'"
-          size="sm"
-          aria-label="Turn the wheels"
-          title="Turn the wheels"
-          :aria-pressed="isDriving"
-          @click="isDriving = !isDriving"
-        />
-        <UButton
-          icon="fas:draw-polygon"
-          color="neutral"
-          :variant="isWireframe ? 'soft' : 'ghost'"
-          size="sm"
-          aria-label="Wireframe"
-          title="Wireframe"
-          :aria-pressed="isWireframe"
-          @click="isWireframe = !isWireframe"
-        />
-        <UButton
+        <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
+        <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
+        <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="viewer?.resetView()" />
+        <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
+        <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Turn the wheels" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
+        <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />
+        <ModelViewerButton
           v-if="canFullscreen"
           :icon="isFullscreen ? 'fas:compress' : 'fas:expand'"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :aria-label="isFullscreen ? 'Leave fullscreen' : 'Fullscreen'"
-          :title="isFullscreen ? 'Leave fullscreen' : 'Fullscreen'"
+          :label="isFullscreen ? 'Leave fullscreen' : 'Fullscreen'"
+          :portal="portal"
           @click="toggleFullscreen"
         />
       </div>

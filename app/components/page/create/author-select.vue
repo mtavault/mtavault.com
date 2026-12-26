@@ -7,14 +7,37 @@ const { $api } = useNuxtApp();
 
 const search = ref('');
 
+const term = computed(() => search.value.trim());
+
 const {
-  data: matches,
-  status,
+  data: result,
+  error,
   execute: runSearch,
   clear: clearSearch,
-} = useAsyncData('author-search', () => $api<UploadAuthor[]>('/author/search', { query: { search: search.value.trim() } }), { immediate: false, server: false, default: () => [] });
+} = useAsyncData(
+  'author-search',
+  async () => {
+    const searched = term.value;
 
-const items = computed(() => matches.value.map(({ id, name }) => ({ id, name })));
+    return { term: searched, authors: await $api<UploadAuthor[]>('/author/search', { query: { search: searched } }) };
+  },
+  { immediate: false, server: false, default: () => ({ term: '', authors: [] as UploadAuthor[] }) },
+);
+
+const isSearching = computed(() => !error.value && result.value.term !== term.value);
+
+// The last result stays visible while typing, but only what still matches
+const items = computed(() => result.value.authors.filter(({ name }) => name.toLowerCase().includes(term.value.toLowerCase())).map(({ id, name }) => ({ id, name })));
+
+// A new name can be similar to an existing one. Only known after the search, the author could exist otherwise.
+const createItem = computed(() => (isSearching.value || error.value ? false : 'always'));
+
+const emptyText = computed(() => {
+  if (!term.value) return 'Type to search for authors';
+  if (error.value) return 'The search failed. Please try again.';
+
+  return isSearching.value ? 'Searching...' : 'No author with this name';
+});
 
 watchDebounced(
   search,
@@ -46,13 +69,13 @@ const addNew = (value: string) => {
     :by="isSame"
     multiple
     ignore-filter
-    create-item
-    :loading="status === 'pending'"
+    :create-item="createItem"
+    :loading="isSearching"
     placeholder="Search or add a name..."
     size="lg"
     class="w-full"
     @create="addNew"
   >
-    <template #empty>{{ search.trim() ? 'No author with this name' : 'Type to search for authors' }}</template>
+    <template #empty>{{ emptyText }}</template>
   </UInputMenu>
 </template>

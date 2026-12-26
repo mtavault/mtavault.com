@@ -11,14 +11,16 @@ const { data } = await useResource(computed(() => route.params.id as string));
 const isMap = computed(() => data.value.type === 'map');
 const difficultyColor = computed(() => difficultyColors[data.value.difficulty as keyof typeof difficultyColors]);
 
+const vehicleIds = computed<number[]>(() => data.value.meta?.vehicles ?? []);
+const getModelName = useModelNames(`info-${data.value.id}`, () => (data.value.objectId ? [data.value.objectId] : vehicleIds.value));
 // Uploaded files can contain ids that don't exist in the game
-const vehicles = computed<string[]>(() => (data.value.meta?.vehicles ?? []).map((id: number) => getModelName(id) ?? `id ${id}`));
+const vehicles = computed(() => vehicleIds.value.map((id) => getModelName(id) ?? `id ${id}`));
 
 const showAllVehicles = ref(false);
 const shownVehicles = computed(() => (showAllVehicles.value ? vehicles.value : vehicles.value.slice(0, MAX_VEHICLES)));
 const hiddenVehicles = computed(() => vehicles.value.length - shownVehicles.value.length);
 
-const searchLink = (query: Record<string, string>) => ({ path: '/search', query: { variant: 'map', ...query } });
+const searchLink = (query: Record<string, string>) => ({ path: '/search', query: { variant: data.value.type, ...query } });
 </script>
 <template>
   <DefineRow v-slot="{ icon, label, $slots }">
@@ -87,7 +89,9 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
       </ReuseRow>
 
       <ReuseRow v-else icon="fas:cube" label="Replaces">
-        {{ getModelName(data.objectId) ?? 'Model' }}
+        <ULink raw :to="searchLink({ model: String(data.objectId) })" title="Show all uploads for this model" class="underline-offset-4 hover:underline">
+          {{ getModelName(data.objectId) ?? 'Model' }}
+        </ULink>
         <span class="text-xs font-normal whitespace-nowrap text-muted">id {{ data.objectId }}</span>
       </ReuseRow>
 

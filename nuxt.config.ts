@@ -79,6 +79,18 @@ export default defineNuxtConfig({
     blockNonSeoBots: true,
   },
 
+  app: {
+    head: {
+      // The design is only made for dark mode
+      htmlAttrs: { class: 'dark' },
+    },
+  },
+
+  ui: {
+    // Would use the setting of the system otherwise
+    colorMode: false,
+  },
+
   css: ['~/assets/css/main.css'],
 
   vite: {

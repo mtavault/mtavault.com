@@ -13,7 +13,10 @@ const API_SORT = {
   name: { sortBy: 'name', sortOrder: 'asc' },
 };
 
-const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'tags', 'author', 'exactAuthor', 'from', 'to', 'featured'];
+const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'model', 'tags', 'author', 'exactAuthor', 'from', 'to', 'featured'];
+
+/** These only exist for one type, so they can't be combined with the ones of another type */
+const TYPE_FILTERS: Record<string, string> = { gamemode: 'map', difficulty: 'map', model: 'model' };
 
 /** Filter state of the browse page. The URL is the only source of truth, so links and the back button just work. */
 export function useResourceFilters() {
@@ -47,9 +50,25 @@ export function useResourceFilters() {
     });
 
   const search = single('search');
-  const variant = single('variant');
-  const gamemodes = multiple('gamemode');
-  const difficulties = multiple('difficulty');
+  const variant = computed<string>({
+    get: () => values('variant')[0] ?? '',
+    set: (value) => {
+      const otherFilters = Object.keys(TYPE_FILTERS).filter((key) => value && TYPE_FILTERS[key] !== value);
+      setQuery({ ...Object.fromEntries(otherFilters.map((key) => [key, undefined])), variant: value || undefined });
+    },
+  });
+  // Without a selected type, the first filter decides which other ones fit
+  const filteredType = computed(() => variant.value || TYPE_FILTERS[Object.keys(TYPE_FILTERS).find((key) => values(key).length) ?? ''] || '');
+  const typeFilter = (key: string) =>
+    computed<string[]>({
+      get: () => (filteredType.value === TYPE_FILTERS[key] ? values(key) : []),
+      set: (value) => setQuery({ [key]: value?.length ? value : undefined }),
+    });
+
+  const gamemodes = typeFilter('gamemode');
+  const difficulties = typeFilter('difficulty');
+  const models = typeFilter('model');
+  const getModelName = useModelNames('filters', () => models.value.map(Number));
   const tags = multiple('tags');
   // Links on author names ask for an exact match, typing a name also finds parts of it
   const exactAuthor = flag('exactAuthor');
@@ -75,6 +94,7 @@ export function useResourceFilters() {
     type: variant.value || undefined,
     gamemode: gamemodes.value,
     difficulty: difficulties.value,
+    objectId: models.value,
     tags: tags.value,
     author: author.value || undefined,
     exactAuthor: exactAuthor.value || undefined,
@@ -95,6 +115,7 @@ export function useResourceFilters() {
     if (variant.value) add('variant', resourceTypes[variant.value as keyof typeof resourceTypes] ?? variant.value, () => (variant.value = ''));
     for (const g of gamemodes.value) add(`gamemode-${g}`, gamemode[g as keyof typeof gamemode] ?? g, () => (gamemodes.value = without(gamemodes.value, g)));
     for (const d of difficulties.value) add(`difficulty-${d}`, difficulty[d as keyof typeof difficulty] ?? d, () => (difficulties.value = without(difficulties.value, d)));
+    for (const id of models.value) add(`model-${id}`, `replaces ${getModelName(Number(id)) ?? id}`, () => (models.value = without(models.value, id)));
     for (const t of tags.value) add(`tag-${t}`, `#${t}`, () => (tags.value = without(tags.value, t)));
     if (author.value) add('author', `by ${author.value}`, () => (author.value = ''));
     if (from.value) add('from', `from ${from.value}`, () => (from.value = ''));
@@ -105,5 +126,5 @@ export function useResourceFilters() {
 
   const reset = () => setQuery(Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])));
 
-  return { search, variant, gamemodes, difficulties, tags, author, from, to, featured, page, limit, sort, apiQuery, active, reset };
+  return { search, variant, filteredType, gamemodes, difficulties, models, tags, author, from, to, featured, page, limit, sort, apiQuery, active, reset };
 }
