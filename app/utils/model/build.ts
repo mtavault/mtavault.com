@@ -1,0 +1,353 @@
+import {
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DataTexture,
+  DoubleSide,
+  Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Matrix4,
+  Mesh,
+  MeshLambertMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  MirroredRepeatWrapping,
+  ClampToEdgeWrapping,
+  Object3D,
+  Quaternion,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Vector3,
+  type Material,
+  type Wrapping,
+} from 'three';
+import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './dff';
+import { getLampType, setLampType } from './lamps';
+import { createSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
+import type { TextureImage } from './txd';
+
+/** The game replaces these with the paint and the state of the lights */
+const VEHICLE_COLORS: Record<string, string> = {
+  '60,255,0': '#8f0c14',
+  '255,0,175': '#2b2e36',
+  '0,255,255': '#2b2e36',
+  '255,0,255': '#2b2e36',
+  '255,175,0': '#dfe4ee',
+  '0,255,200': '#dfe4ee',
+  '185,255,0': '#8a0d12',
+  '255,60,0': '#8a0d12',
+};
+const PAINT = ['60,255,0', '255,0,175', '0,255,255', '255,0,255'];
+
+/** Textures every vehicle can use. They are part of the game and missing in the files. */
+const GAME_TEXTURES: [RegExp, string][] = [
+  [/tyre|tire/, '#17181b'],
+  // Real lights have their own colors above, what is left are mirrors
+  [/light/, '#8b919c'],
+  [/plate/, '#c9cac6'],
+  [/./, '#35383f'],
+];
+const GLASS_COLOR = '#14181d';
+
+/** Broken parts and copies for the distance are at the same place as the normal ones, and only one extra is used at a time */
+const HIDDEN_PART = /_(?:dam|vlo|lod)$|^extra[2-9]$/;
+const WHEEL_DUMMY = /^wheel_([lr])[fmb]_dummy$/;
+const MAIN_WHEEL = 'wheel_rf_dummy';
+const BIKE_WHEEL = /^wheel_(?:front|rear)$/;
+
+/** Every skin of the game uses these numbers */
+const Bone = { PELVIS: 1, HEAD: 5, LEFT_LEG: 41, RIGHT_LEG: 51 };
+
+/** Below this, the baked light is empty and would make the whole model black */
+const MIN_BRIGHTNESS = 8;
+
+/** The game adds its daylight to the baked light, without it most objects would be too dark */
+const DAYLIGHT = 0.4;
+
+const WRAPPINGS: Record<number, Wrapping> = { 2: MirroredRepeatWrapping, 3: ClampToEdgeWrapping, 4: ClampToEdgeWrapping };
+
+type Textures = Map<string, TextureImage>;
+
+export const isVehicleModel = ({ frames }: DffModel) => frames.some(({ name }) => WHEEL_DUMMY.test(name) || name === 'chassis_dummy');
+
+export function buildModel(model: DffModel, images: Textures): Group {
+  const isVehicle = isVehicleModel(model);
+  const getTexture = createTextureLoader(isVehicle ? addSteeringWheel(images) : images);
+  const objects = model.frames.map(createObject);
+  const group = new Group();
+
+  model.frames.forEach((frame, index) => (objects[frame.parent] ?? group).add(objects[index]!));
+
+  for (const { frame, geometry } of model.atomics) {
+    const source = model.geometries[geometry];
+    const parent = objects[frame];
+    if (!source?.positions.length || !source.triangles.length || !parent || HIDDEN_PART.test(parent.name)) continue;
+
+    const materials = source.materials.map((material) => createMaterial(material, source, getTexture, isVehicle));
+    const mesh = new Mesh(createGeometry(source), materials);
+    // Light goes through windows
+    mesh.castShadow = materials.some((material) => !material.transparent);
+    parent.add(mesh);
+    if (source.bones) standUp(mesh, source.bones, model.frames);
+  }
+
+  if (isVehicle) addWheels(group);
+
+  // Up is Z in the game and Y in the browser
+  group.rotation.x = -Math.PI / 2;
+  group.updateMatrixWorld(true);
+
+  return group;
+}
+
+const addSteeringWheel = (images: Textures): Textures => (images.has(STEERING_TEXTURE) ? images : new Map([...images, [STEERING_TEXTURE, createSteeringWheel()]]));
+
+export function disposeModel(group: Object3D) {
+  group.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+
+    object.geometry.dispose();
+    getMaterials(object).forEach((material) => {
+      if (material instanceof MeshLambertMaterial || material instanceof MeshStandardMaterial) material.map?.dispose();
+      material.dispose();
+    });
+  });
+}
+
+export const getMaterials = (mesh: Mesh): Material[] => [mesh.material].flat();
+
+function createObject(frame: Frame) {
+  const object = new Object3D();
+  const [rx, ry, rz, ux, uy, uz, ax, ay, az] = frame.rotation as [number, number, number, number, number, number, number, number, number];
+  const [x, y, z] = frame.position as [number, number, number];
+
+  object.name = frame.name;
+  new Matrix4().set(rx, ux, ax, x, ry, uy, ay, y, rz, uz, az, z, 0, 0, 0, 1).decompose(object.position, object.quaternion, object.scale);
+
+  return object;
+}
+
+/** Many skins were made lying down, in the game their animation lets them stand. The position of the bones tells where up is. */
+function standUp(mesh: Mesh, bones: Float32Array[], frames: Frame[]) {
+  const idsByIndex = frames.find((frame) => frame.bone?.idsByIndex.size)?.bone?.idsByIndex;
+  const positions = new Map(bones.map((bone, index) => [idsByIndex?.get(index), getBonePosition(bone)]));
+  const [pelvis, head, leftLeg, rightLeg] = [Bone.PELVIS, Bone.HEAD, Bone.LEFT_LEG, Bone.RIGHT_LEG].map((id) => positions.get(id));
+  if (!pelvis || !head || !leftLeg || !rightLeg) return;
+
+  const up = head.sub(pelvis).normalize();
+  const forward = up.clone().cross(rightLeg.sub(leftLeg)).normalize();
+  if (!up.length() || !forward.length()) return;
+
+  const right = forward.clone().cross(up);
+  const rotation = new Matrix4().makeBasis(right, forward, up).transpose();
+
+  mesh.parent!.updateWorldMatrix(true, false);
+  mesh.applyMatrix4(mesh.parent!.matrixWorld.clone().invert().multiply(rotation));
+}
+
+function getBonePosition(inverted: Float32Array) {
+  const matrix = new Matrix4().fromArray(inverted);
+  // The game leaves random numbers in the last row
+  [matrix.elements[3], matrix.elements[7], matrix.elements[11], matrix.elements[15]] = [0, 0, 0, 1];
+
+  return new Vector3().setFromMatrixPosition(matrix.invert());
+}
+
+/** Vehicles only contain one wheel, the game copies it to the other places */
+function addWheels(group: Group) {
+  const dummies: Object3D[] = [];
+  group.traverse((object) => {
+    if (WHEEL_DUMMY.test(object.name)) dummies.push(object);
+  });
+  dummies.forEach(centerWheel);
+
+  const wheel = dummies.find((dummy) => dummy.name === MAIN_WHEEL);
+  if (!wheel || !hasMesh(wheel)) return;
+
+  for (const dummy of dummies) {
+    if (hasMesh(dummy)) continue;
+
+    const copy = new Group().add(...wheel.children.map((child) => child.clone()));
+    if (dummy.name.match(WHEEL_DUMMY)?.[1] === 'l') copy.rotation.z = Math.PI;
+
+    dummy.add(copy);
+  }
+}
+
+/** Lets the wheels roll forward by a distance, undefined if there are none */
+export function createWheelRoller(group: Object3D) {
+  const wheels = group
+    .getObjectsByProperty('visible', true)
+    .filter((object) => (WHEEL_DUMMY.test(object.name) || BIKE_WHEEL.test(object.name)) && hasMesh(object))
+    .map((object) => {
+      // Dummies can be turned in any direction, but all wheels turn around the axis from the left to the right of the vehicle
+      const axis = new Vector3(-1, 0, 0).transformDirection(object.parent!.matrixWorld.clone().invert());
+      const radius = Math.max(new Box3().setFromObject(object).getSize(new Vector3()).y / 2, 0.01);
+
+      return { object, axis, radius, start: object.quaternion.clone() };
+    });
+  if (!wheels.length) return;
+
+  const rotation = new Quaternion();
+
+  return (distance: number) => {
+    for (const { object, axis, radius, start } of wheels) object.quaternion.copy(rotation.setFromAxisAngle(axis, distance / radius)).multiply(start);
+  };
+}
+
+/** Some wheels are stored with an offset, but the game puts them exactly on their dummy */
+function centerWheel(dummy: Object3D) {
+  dummy.traverse((object) => {
+    if (object === dummy) return;
+
+    object.position.set(0, 0, 0);
+    object.quaternion.identity();
+    object.scale.set(1, 1, 1);
+  });
+}
+
+const hasMesh = (object: Object3D) => object.getObjectsByProperty('isMesh', true).length > 0;
+
+function createGeometry(source: DffGeometry) {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(source.positions, 3));
+  if (source.uvs) geometry.setAttribute('uv', new BufferAttribute(source.uvs, 2));
+  if (hasBakedLight(source)) geometry.setAttribute('color', new BufferAttribute(toLinearColors(source.colors!), 3));
+
+  addTriangles(geometry, source);
+
+  if (source.normals) geometry.setAttribute('normal', new BufferAttribute(source.normals, 3));
+  else geometry.computeVertexNormals();
+
+  return geometry;
+}
+
+/** Sorted by material, as every group is drawn on its own */
+function addTriangles(geometry: BufferGeometry, { triangles, triangleMaterials, materials }: DffGeometry) {
+  const index = new Uint32Array(triangles.length);
+  let position = 0;
+
+  materials.forEach((_, material) => {
+    const start = position;
+
+    triangleMaterials.forEach((value, triangle) => {
+      if (value !== material) return;
+
+      index.set(triangles.subarray(triangle * 3, triangle * 3 + 3), position);
+      position += 3;
+    });
+
+    if (position > start) geometry.addGroup(start, position - start, material);
+  });
+
+  geometry.setIndex(new BufferAttribute(index, 1));
+}
+
+function hasBakedLight({ colors }: DffGeometry) {
+  if (!colors) return false;
+
+  const total = colors.reduce((sum, value, index) => (index % 4 === 3 ? sum : sum + value), 0);
+
+  return total / ((colors.length / 4) * 3) > MIN_BRIGHTNESS;
+}
+
+function toLinearColors(colors: Uint8Array) {
+  const linear = new Float32Array((colors.length / 4) * 3);
+  const color = new Color();
+  const brighten = (value: number) => DAYLIGHT + (1 - DAYLIGHT) * (value / 255);
+
+  for (let i = 0; i < colors.length / 4; i++) color.setRGB(brighten(colors[i * 4]!), brighten(colors[i * 4 + 1]!), brighten(colors[i * 4 + 2]!), SRGBColorSpace).toArray(linear, i * 3);
+
+  return linear;
+}
+
+type LoadedTexture = { map: DataTexture; transparency: Transparency };
+
+function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, getTexture: (texture: DffTexture) => LoadedTexture | undefined, isVehicle: boolean) {
+  const loaded = texture && getTexture(texture);
+  const [red, green, blue, alpha] = color;
+  const key = `${red},${green},${blue}`;
+  const isGlass = isVehicle && alpha < 255;
+  const material = isVehicle ? createVehicleMaterial(PAINT.includes(key), isGlass) : new MeshLambertMaterial();
+  material.side = DoubleSide;
+  material.vertexColors = hasBakedLight(source);
+
+  if (isVehicle && VEHICLE_COLORS[key]) material.color.set(VEHICLE_COLORS[key]);
+  else if (isGlass && !loaded) material.color.set(GLASS_COLOR);
+  else if (isVehicle && texture && !loaded) material.color.set(GAME_TEXTURES.find(([name]) => name.test(texture.name))?.[1] ?? '#ffffff');
+  else if (source.usesMaterialColor) material.color.setRGB(red / 255, green / 255, blue / 255, SRGBColorSpace);
+
+  if (loaded) material.map = loaded.map;
+  if (loaded?.transparency === 'cutout') material.alphaTest = 0.5;
+
+  const lamp = isVehicle && getLampType(key);
+  if (lamp) setLampType(material, lamp);
+
+  if (loaded?.transparency === 'soft' || alpha < 255) {
+    material.transparent = true;
+    material.opacity = alpha / 255;
+    // Glass must not hide what is behind it
+    material.depthWrite = alpha === 255;
+  }
+
+  return material;
+}
+
+/** Unlike everything else, vehicles reflect their surroundings */
+function createVehicleMaterial(isPaint: boolean, isGlass: boolean) {
+  if (isPaint) return new MeshPhysicalMaterial({ metalness: 0.35, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.06 });
+  if (isGlass) return new MeshStandardMaterial({ roughness: 0.05 });
+
+  return new MeshStandardMaterial({ roughness: 0.55 });
+}
+
+/** The same image can be used by many materials */
+function createTextureLoader(images: Textures) {
+  const loaded = new Map<string, LoadedTexture>();
+
+  return ({ name, wrapU, wrapV }: DffTexture) => {
+    const image = images.get(name);
+    if (!image) return;
+
+    const key = `${name}/${wrapU}/${wrapV}`;
+    const existing = loaded.get(key);
+    if (existing) return existing;
+
+    const map = new DataTexture(image.pixels, image.width, image.height);
+    map.colorSpace = SRGBColorSpace;
+    map.wrapS = WRAPPINGS[wrapU] ?? RepeatWrapping;
+    map.wrapT = WRAPPINGS[wrapV] ?? RepeatWrapping;
+    map.magFilter = LinearFilter;
+    map.minFilter = LinearMipmapLinearFilter;
+    map.generateMipmaps = true;
+    map.anisotropy = 8;
+    map.needsUpdate = true;
+
+    const texture = { map, transparency: getTransparency(image) };
+    loaded.set(key, texture);
+
+    return texture;
+  };
+}
+
+type Transparency = 'none' | 'cutout' | 'soft';
+
+/** Leaves and fences only have hard edges. They are drawn differently, as they would cover each other in the wrong order. */
+function getTransparency({ pixels }: TextureImage): Transparency {
+  let transparent = 0;
+  let soft = 0;
+
+  for (let i = 3; i < pixels.length; i += 4) {
+    const alpha = pixels[i]!;
+    if (alpha > 250) continue;
+
+    transparent++;
+    if (alpha > 30 && alpha < 225) soft++;
+  }
+
+  if (!transparent) return 'none';
+
+  return soft > transparent / 2 ? 'soft' : 'cutout';
+}

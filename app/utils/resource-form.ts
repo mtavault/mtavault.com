@@ -1,4 +1,5 @@
 import type { FormError } from '@nuxt/ui';
+import type { UploadAuthor } from '~/composables/useResourceUpload';
 import type { VariantType } from './resource';
 
 export const MAX_NAME_LENGTH = 100;
@@ -26,6 +27,12 @@ export type ResourceForm = {
   isDownloadable: boolean;
   isPrivate: boolean;
 };
+
+/** Authors without an id don't exist yet and are created by the API */
+export const getAuthorBody = (authors: UploadAuthor[]) => ({
+  authorIds: authors.flatMap((author) => author.id ?? []),
+  newAuthors: authors.filter((author) => !author.id).map((author) => author.name),
+});
 
 const requiredFields: Record<VariantType, { name: 'gamemode' | 'difficulty' | 'resourceType' | 'objectId'; message: string }[]> = {
   map: [

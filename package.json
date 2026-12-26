@@ -52,6 +52,7 @@
     "ofetch": "^1.5.1",
     "shaders": "^4.0.4",
     "tailwindcss": "^4.3.3",
+    "three": "^0.188.0",
     "typescript": "^7.0.2",
     "vue": "^3.5.43",
     "vue-router": "^5.3.1",
@@ -59,6 +60,7 @@
   },
   "devDependencies": {
     "@types/markdown-it": "^14.2.0",
+    "@types/three": "^0.188.0",
     "prettier": "^3.9.10"
   },
   "peerDependencies": {

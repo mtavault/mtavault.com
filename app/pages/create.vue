@@ -39,10 +39,18 @@ const onCreated = async (slug: string) => {
 };
 
 const restart = () => {
-  if (window.confirm('Your details will be lost. Choose another file?')) upload.value = undefined;
+  if (window.confirm('Your details will be lost. Discard this upload?')) upload.value = undefined;
 };
 
-onBeforeRouteLeave(() => !upload.value || window.confirm('Your upload is not submitted yet. Leave anyway?'));
+const detailsForm = useTemplateRef('detailsForm');
+
+onBeforeRouteLeave(() => {
+  // Without the form there is nothing to submit or discard, for example after a logout
+  if (!upload.value || !detailsForm.value) return true;
+
+  detailsForm.value.warn();
+  return false;
+});
 
 useEventListener('beforeunload', (event) => {
   if (upload.value) event.preventDefault();
@@ -50,7 +58,8 @@ useEventListener('beforeunload', (event) => {
 </script>
 <template>
   <AppBackdrop />
-  <UContainer class="max-w-3xl">
+  <!-- Keeps the floating bar below the header and menus -->
+  <UContainer class="isolate max-w-3xl">
     <div class="flex flex-col gap-6 md:py-4">
       <header class="flex flex-col gap-1">
         <h1 class="text-3xl! leading-tight font-bold text-highlighted">{{ upload ? `Upload a ${type}` : 'Upload' }}</h1>
@@ -71,7 +80,17 @@ useEventListener('beforeunload', (event) => {
         description="Something went wrong while loading. Please try again."
         :actions="[{ label: 'Try again', onClick: () => refresh() }]"
       />
-      <PageCreateDetailsForm v-else-if="upload" :key="upload.id" :upload="upload" :tags="tags" :own-authors="ownAuthors" :is-reviewed="isReviewed" @created="onCreated" @restart="restart" />
+      <PageCreateDetailsForm
+        v-else-if="upload"
+        ref="detailsForm"
+        :key="upload.id"
+        :upload="upload"
+        :tags="tags"
+        :own-authors="ownAuthors"
+        :is-reviewed="isReviewed"
+        @created="onCreated"
+        @restart="restart"
+      />
       <PageCreateFilePicker v-else v-model:type="type" @uploaded="upload = $event" />
     </div>
   </UContainer>

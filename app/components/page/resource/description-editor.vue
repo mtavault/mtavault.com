@@ -85,7 +85,12 @@ const onFilesPicked = () => {
 
 const getImages = (transfer: DataTransfer | null) => [...(transfer?.files ?? [])].filter((file) => file.type.startsWith('image/'));
 
+// Keeps the line that is typed above the floating save bar
+const SCROLL_SPACE = { top: 5, right: 5, bottom: 96, left: 5 };
+
 const editorProps = {
+  scrollThreshold: SCROLL_SPACE,
+  scrollMargin: SCROLL_SPACE,
   handlePaste: (_view: unknown, event: ClipboardEvent) => {
     const images = getImages(event.clipboardData);
     // Office apps add a picture of the copied text

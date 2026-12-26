@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { formatFileSize } from '~/utils/format';
+import { showFirstError } from '~/utils/form-error';
 import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
 import type { ResourceForm } from '~/utils/resource-form';
 
@@ -69,6 +70,15 @@ const validate = () => {
   return errors;
 };
 
+const submitLabel = computed(() => (props.isReviewed ? 'Submit' : 'Publish'));
+
+const bar = useTemplateRef('bar');
+
+/** Points at the bar when someone tries to leave */
+const warn = () => bar.value?.warn();
+
+defineExpose({ warn });
+
 const submit = async () => {
   isSending.value = true;
 
@@ -76,8 +86,7 @@ const submit = async () => {
   const body = {
     ...fields,
     videoID: getYoutubeId(video) ?? null,
-    authorIds: authors.value.flatMap((author) => author.id ?? []),
-    newAuthors: authors.value.filter((author) => !author.id).map((author) => author.name),
+    ...getAuthorBody(authors.value),
     ownName: ownName.value,
   };
 
@@ -104,33 +113,35 @@ const submit = async () => {
       </div>
     </UPageCard>
 
-    <UPageCard>
-      <!-- Only while typing. A message that comes or goes when a field is left would move the button away while it is clicked. -->
-      <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-6" @submit="submit">
-        <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`">
-          <template #authors>
-            <div v-if="!hasAuthorName" class="flex flex-col gap-2">
-              <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
-                <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
+    <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
+    <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
+      <UPageCard>
+        <div class="flex flex-col gap-6">
+          <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
+            <template #authors>
+              <div v-if="!hasAuthorName" class="flex flex-col gap-2">
+                <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
+                  <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
+                </UFormField>
+                <!-- Outside of the field, its search input would get the same id otherwise -->
+                <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  Already have uploads on this site?
+                  <PageUserAuthorRequests />
+                </p>
+              </div>
+
+              <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
+                <PageCreateAuthorSelect v-model="authors" />
               </UFormField>
-              <!-- Outside of the field, its search input would get the same id otherwise -->
-              <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                Already have uploads on this site?
-                <PageUserAuthorRequests />
-              </p>
-            </div>
-
-            <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
-              <PageCreateAuthorSelect v-model="authors" />
-            </UFormField>
-          </template>
-        </PageResourceFormFields>
-
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-default pt-6">
-          <UButton type="submit" :label="isReviewed ? `Submit ${type}` : `Publish ${type}`" icon="fas:paper-plane" variant="solid" size="lg" :disabled="isUploading" :loading="isSending" />
-          <p v-if="isReviewed" class="text-sm text-muted">Our team checks every upload before it goes public.</p>
+            </template>
+          </PageResourceFormFields>
         </div>
-      </UForm>
-    </UPageCard>
+      </UPageCard>
+
+      <AppFloatingBar ref="bar" open :text="isReviewed ? 'Our team checks it first' : 'Online right away, no review'" :warning="`${submitLabel} or discard it first`">
+        <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSending" @click="emit('restart')" />
+        <UButton type="submit" :label="submitLabel" icon="fas:paper-plane" variant="solid" :disabled="isUploading" :loading="isSending" />
+      </AppFloatingBar>
+    </UForm>
   </div>
 </template>

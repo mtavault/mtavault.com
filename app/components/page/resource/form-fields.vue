@@ -8,6 +8,8 @@ defineProps<{
   resourceId: string;
   /** Where images are sent to, without the last part */
   uploadUrl: string;
+  /** Models get a thumbnail from their 3D view when they are uploaded */
+  isNew?: boolean;
 }>();
 
 const form = defineModel<ResourceForm>({ required: true });
@@ -64,7 +66,15 @@ const videoID = computed(() => getYoutubeId(form.value.video));
   </UFormField>
 
   <UFormField label="Thumbnail" name="thumbnail" description="Shown in lists and at the top of the page. Without one, we use the thumbnail of the video.">
-    <PageResourceThumbnailField v-model="form.thumbnail" v-model:uploading="isUploading" :resource-id="resourceId" :upload-url="`${uploadUrl}/thumbnail`" :video-id="videoID" />
+    <PageResourceThumbnailField
+      v-model="form.thumbnail"
+      v-model:uploading="isUploading"
+      :resource-id="resourceId"
+      :upload-url="`${uploadUrl}/thumbnail`"
+      :video-id="videoID"
+      :model-files-url="type === 'model' ? `${uploadUrl}/files` : undefined"
+      :capture-model="isNew"
+    />
   </UFormField>
 
   <UFormField label="Summary" name="description" description="One or two sentences, shown below the name." :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">

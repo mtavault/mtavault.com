@@ -1,9 +1,13 @@
 <script lang="ts" setup>
+import { useAbility } from '@casl/vue';
+import type { UploadAuthor } from '~/composables/useResourceUpload';
+import { showFirstError } from '~/utils/form-error';
 import type { ResourceForm } from '~/utils/resource-form';
 
 const route = useRoute();
 const toast = useToast();
 const { $api } = useNuxtApp();
+const ability = useAbility();
 
 const { data, refresh } = await useResource(computed(() => route.params.id as string));
 if (!data.value?.canEdit) throw createError({ statusCode: 403, statusMessage: 'Not allowed', fatal: true });
@@ -28,12 +32,26 @@ const getSaved = (): ResourceForm => ({
   isPrivate: data.value.isPrivate as boolean,
 });
 
+const canEditAuthors = computed(() => ability.can('manage', 'author'));
+const getSavedAuthors = (): UploadAuthor[] => data.value.authors.filter((author: any) => author.id).map(({ id, name }: any) => ({ id, name }));
+
 const saved = ref(getSaved());
 const form = ref(getSaved());
+const savedAuthors = ref(getSavedAuthors());
+const authors = ref(getSavedAuthors());
 const isSaving = ref(false);
 const isUploading = ref(false);
 
-const validate = () => validateResourceForm(form.value, data.value.type);
+// The order is not saved, so it doesn't count as a change
+const getAuthorKey = (list: UploadAuthor[]) => JSON.stringify(list.map((author) => author.id ?? author.name).sort());
+const hasNewAuthors = computed(() => getAuthorKey(authors.value) !== getAuthorKey(savedAuthors.value));
+
+const validate = () => {
+  const errors = validateResourceForm(form.value, data.value.type);
+  if (hasNewAuthors.value && !authors.value.length) errors.push({ name: 'authors', message: 'Add at least one author' });
+
+  return errors;
+};
 
 const videoID = computed(() => getYoutubeId(form.value.video));
 
@@ -47,6 +65,7 @@ const changes = computed(() => {
   const body: Record<string, unknown> = Object.fromEntries(entries);
 
   if (video.trim() !== saved.value.video) body.videoID = videoID.value ?? null;
+  if (hasNewAuthors.value) Object.assign(body, getAuthorBody(authors.value));
 
   return body;
 });
@@ -55,6 +74,7 @@ const isChanged = computed(() => Object.keys(changes.value).length > 0);
 
 const reset = () => {
   form.value = structuredClone(toRaw(saved.value));
+  authors.value = [...savedAuthors.value];
 };
 
 const save = async () => {
@@ -69,6 +89,7 @@ const save = async () => {
     await refresh();
 
     saved.value = getSaved();
+    savedAuthors.value = getSavedAuthors();
     reset();
 
     toast.add({
@@ -84,22 +105,37 @@ const save = async () => {
   }
 };
 
-onBeforeRouteLeave(() => !isChanged.value || window.confirm('Your changes are not saved. Leave anyway?'));
+const bar = useTemplateRef('bar');
+
+onBeforeRouteLeave(() => {
+  if (!isChanged.value) return true;
+
+  bar.value?.warn();
+  return false;
+});
 
 useEventListener('beforeunload', (event) => {
   if (isChanged.value) event.preventDefault();
 });
 </script>
 <template>
-  <UPageCard>
-    <!-- Only while typing. A message that comes or goes when a field is left would move the button away while it is clicked. -->
-    <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-6" @submit="save">
-      <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`" />
-
-      <div class="flex flex-wrap items-center gap-3 border-t border-default pt-6">
-        <UButton type="submit" label="Save changes" icon="fas:floppy-disk" variant="solid" size="lg" :disabled="!isChanged || isUploading" :loading="isSaving" />
-        <UButton v-if="isChanged" label="Discard" color="neutral" variant="ghost" size="lg" :disabled="isSaving" @click="reset" />
+  <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
+  <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
+    <UPageCard>
+      <div class="flex flex-col gap-6">
+        <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
+          <template v-if="canEditAuthors" #authors>
+            <UFormField label="Authors" name="authors" description="Everyone who worked on it. Authors with an account can edit this page." required>
+              <PageCreateAuthorSelect v-model="authors" />
+            </UFormField>
+          </template>
+        </PageResourceFormFields>
       </div>
-    </UForm>
-  </UPageCard>
+    </UPageCard>
+
+    <AppFloatingBar ref="bar" :open="isChanged" text="You have unsaved changes" warning="Save or discard your changes first">
+      <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSaving" @click="reset" />
+      <UButton type="submit" label="Save" icon="fas:floppy-disk" variant="solid" :disabled="isUploading" :loading="isSaving" />
+    </AppFloatingBar>
+  </UForm>
 </template>
