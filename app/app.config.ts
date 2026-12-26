@@ -269,12 +269,5 @@ export default defineAppConfig({
         container: 'py-16! gap-4!',
       },
     },
-    footer: {
-      slots: {
-        root: 'mt-8 border-t border-default',
-        container: 'py-4!',
-        right: 'flex-wrap justify-center',
-      },
-    },
   },
 });

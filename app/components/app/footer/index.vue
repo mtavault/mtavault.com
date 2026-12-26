@@ -1,27 +1,38 @@
 <script lang="ts" setup>
-import { communityLinks, supportLink } from '~/utils/links';
+import { communityLinks, pageLinks, supportLink, uploadLink } from '~/utils/links';
 
 const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
+
+const version = [config.public.GIT_BRANCH, config.public.GIT_COMMIT, config.public.GIT_DATE].join('.');
+const footerLinks = [...pageLinks, uploadLink, supportLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
 </script>
 <template>
-  <UFooter>
-    <template #left>
-      <div class="flex gap-4 items-center">
-        <img src="/img/logo.webp" class="w-16" />
-        <div class="flex flex-col">
-          <p class="text-sm text-muted">mtavault.com • © {{ new Date().getFullYear() }}</p>
-          <span class="font-mono text-muted text-xs"> {{ config.public.GIT_BRANCH }}.{{ config.public.GIT_COMMIT }}.{{ config.public.GIT_DATE }}</span>
+  <footer class="glass mt-12 border-t border-default">
+    <UContainer class="py-6">
+      <div class="flex flex-col items-center gap-5 md:flex-row md:justify-between">
+        <NuxtLink to="/" aria-label="mtavault home">
+          <img src="/img/logo-full.webp" alt="" class="h-8 w-auto" />
+        </NuxtLink>
+
+        <nav aria-label="Footer" class="flex flex-wrap justify-center gap-x-4 gap-y-2 sm:gap-x-6 text-sm font-medium">
+          <ULink v-for="link in footerLinks" :key="link.label" raw :to="link.to" :target="link.target" class="text-muted transition-colors hover:text-highlighted">
+            {{ link.label }}
+          </ULink>
+          <!-- Not available yet -->
+          <span class="cursor-not-allowed text-muted opacity-50">API</span>
+        </nav>
+
+        <div class="flex gap-2">
+          <UButton v-for="{ label, ...link } in communityLinks" :key="label" v-bind="link" :aria-label="label" color="neutral" size="lg" class="rounded-full p-2.5" />
         </div>
       </div>
-    </template>
 
-    <template #right>
-      <UButton icon="fas:cookie" label="Manage Cookies" color="neutral" variant="ghost" @click="cookieModal = true" />
-      <USeparator class="h-5" orientation="vertical" />
-      <UButton v-bind="supportLink" color="neutral" variant="ghost" />
-      <UButton to="/" icon="fas:cloud-binary" label="API" aria-label="API" color="neutral" variant="ghost" disabled />
-      <UButton v-for="{ label, ...link } in communityLinks" :key="label" v-bind="link" :aria-label="label" color="neutral" variant="ghost" />
-    </template>
-  </UFooter>
+      <div class="mt-6 flex flex-col items-center justify-between gap-2 border-t border-default pt-4 text-xs text-muted sm:flex-row">
+        <p>© {{ new Date().getFullYear() }} mtavault.com</p>
+        <p class="font-mono opacity-70">{{ version }}</p>
+        <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage Cookies</button>
+      </div>
+    </UContainer>
+  </footer>
 </template>
