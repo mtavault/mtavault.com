@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useResourceUpload, type ResourceUpload } from '~/composables/useResourceUpload';
 import { typeIcons, type VariantType } from '~/utils/resource';
+import { checkZip } from '~/utils/zip';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
@@ -23,6 +24,7 @@ const error = ref<string>();
 const send = async (value: File) => {
   if (!/\.zip$/i.test(value.name)) throw new Error(`Your ${type.value} has to be a .zip file.`);
   if (value.size > MAX_FILE_SIZE) throw new Error(`Your ${type.value} can be up to 100 MB.`);
+  await checkZip(value, type.value);
 
   const result = await upload(value, type.value);
   if (result) emit('uploaded', result);

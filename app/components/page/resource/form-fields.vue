@@ -5,11 +5,14 @@ import type { ResourceForm } from '~/utils/resource-form';
 defineProps<{
   type: VariantType;
   tags: string[];
-  /** Where images of the description are sent to */
-  imageUrl: string;
+  resourceId: string;
+  /** Where images are sent to, without the last part */
+  uploadUrl: string;
 }>();
 
 const form = defineModel<ResourceForm>({ required: true });
+/** The form must not be sent before the thumbnail has arrived */
+const isUploading = defineModel<boolean>('uploading', { default: false });
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const gamemodes = toOptions(gamemode);
@@ -56,9 +59,12 @@ const videoID = computed(() => getYoutubeId(form.value.video));
     />
   </UFormField>
 
-  <UFormField label="YouTube video" name="video" description="Paste a link. The thumbnail comes from this video.">
+  <UFormField label="YouTube video" name="video" description="Paste a link. It is shown at the top of the page.">
     <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
-    <img v-if="videoID" :src="`https://i.ytimg.com/vi/${videoID}/mqdefault.jpg`" alt="Thumbnail of the video" class="mt-3 aspect-video w-48 rounded-md bg-elevated object-cover" />
+  </UFormField>
+
+  <UFormField label="Thumbnail" name="thumbnail" description="Shown in lists and at the top of the page. Without one, we use the thumbnail of the video.">
+    <PageResourceThumbnailField v-model="form.thumbnail" v-model:uploading="isUploading" :resource-id="resourceId" :upload-url="`${uploadUrl}/thumbnail`" :video-id="videoID" />
   </UFormField>
 
   <UFormField label="Summary" name="description" description="One or two sentences, shown below the name." :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">
@@ -66,7 +72,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
   </UFormField>
 
   <UFormField label="Description" name="content">
-    <PageResourceDescriptionEditor v-model="form.content" :image-url="imageUrl" />
+    <PageResourceDescriptionEditor v-model="form.content" :image-url="`${uploadUrl}/images`" />
   </UFormField>
 
   <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">

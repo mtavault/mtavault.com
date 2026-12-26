@@ -59,11 +59,11 @@ useResourceSeo(data.value, 'Map');
 useViewCounter(data.value);
 </script>
 <template>
-  <AppBackdrop :resource-id="data.id" />
+  <AppBackdrop :resource="data" />
   <!-- Keeps the z-index of the video below the header and menus -->
   <UContainer class="isolate">
     <div class="flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start">
-      <div class="max-lg:w-full lg:col-span-9 md:p-4 flex min-w-0 flex-col gap-4">
+      <div class="max-lg:w-full lg:col-span-8 xl:col-span-9 md:p-4 flex min-w-0 flex-col gap-4">
         <!-- Map ID -->
         <PageResourceHeader v-model="data" />
 
@@ -71,7 +71,7 @@ useViewCounter(data.value);
         <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />
       </div>
-      <div class="max-lg:w-full lg:col-span-3 md:p-4 lg:sticky top-(--ui-header-height)">
+      <div class="max-lg:w-full lg:col-span-4 xl:col-span-3 md:p-4 lg:sticky top-(--ui-header-height)">
         <div class="flex flex-col gap-4">
           <!-- Download -->
           <PageResourceDownload :resource="data" />

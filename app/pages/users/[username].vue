@@ -70,7 +70,7 @@ useSeoMeta({
 });
 </script>
 <template>
-  <AppBackdrop :resource-id="data.topResourceId ?? undefined" />
+  <AppBackdrop :resource="data.topResource ?? undefined" />
   <UContainer class="isolate">
     <div class="flex flex-col gap-6 md:p-4">
       <!-- Name & stats -->
@@ -121,7 +121,7 @@ useSeoMeta({
           </UPageCard>
           <UPageCard icon="fas:tags" title="Favorite Tags" v-if="data.tags.length">
             <div class="flex flex-wrap gap-1.5">
-              <ResourceTag v-for="tag in data.tags" :key="tag.value" :tag="tag.value" />
+              <ResourceTag v-for="tag in data.tags" :key="tag.value" :tag="tag.value" :is-special="tag.isSpecial" />
             </div>
           </UPageCard>
         </aside>

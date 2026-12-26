@@ -108,7 +108,7 @@ const move = (step: number) => {
             <li v-for="(item, index) in result.items" :id="`${listId}-${index}`" :key="item.id" role="option" :aria-selected="active === index" @mouseenter="active = index">
               <ResourceLink :id="item.sfu || item.id" :type="item.type" tabindex="-1" class="flex items-center gap-3 rounded-md p-1.5" :class="{ 'bg-elevated': active === index }" @click="close">
                 <div class="aspect-video w-20 shrink-0 overflow-hidden rounded-md">
-                  <ResourceThumbnail :id="item.id" :width="160" alt="" class="size-full scale-125 object-cover" />
+                  <ResourceThumbnail :resource="item" :width="160" alt="" class="size-full object-cover" />
                 </div>
                 <div class="min-w-0">
                   <p class="truncate text-sm font-semibold text-highlighted">{{ item.name }}</p>

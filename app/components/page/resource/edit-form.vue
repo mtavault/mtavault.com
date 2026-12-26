@@ -17,11 +17,12 @@ const getSaved = (): ResourceForm => ({
   description: (data.value.description ?? '') as string,
   content: (data.value.content ?? '') as string,
   video: (data.value.videoID ?? '') as string,
+  thumbnail: (data.value.thumbnail ?? null) as string | null,
   gamemode: data.value.gamemode as string,
   difficulty: data.value.difficulty as string,
   resourceType: data.value.resourceType as string,
   objectId: data.value.objectId as number,
-  // Special tags can't be changed here
+  // Special tags are only in the list for users who can manage them
   tags: data.value.tags.map((tag: { tagId: string }) => tag.tagId).filter((tag: string) => tags.value.includes(tag)) as string[],
   isDownloadable: data.value.isDownloadable as boolean,
   isPrivate: data.value.isPrivate as boolean,
@@ -30,6 +31,7 @@ const getSaved = (): ResourceForm => ({
 const saved = ref(getSaved());
 const form = ref(getSaved());
 const isSaving = ref(false);
+const isUploading = ref(false);
 
 const validate = () => validateResourceForm(form.value, data.value.type);
 
@@ -60,6 +62,7 @@ const save = async () => {
 
   isSaving.value = true;
   const hasNewVideo = Boolean(changes.value.videoID);
+  const newImages = form.value.thumbnail ? 'preview' : 'thumbnail and preview';
 
   try {
     await $api(`/resource/${data.value.id}`, { method: 'PATCH', body: changes.value });
@@ -70,7 +73,7 @@ const save = async () => {
 
     toast.add({
       title: 'Changes saved',
-      description: hasNewVideo ? 'The new thumbnail and preview can take a few minutes.' : undefined,
+      description: hasNewVideo ? `The new ${newImages} can take a few minutes.` : undefined,
       icon: 'fas:check',
       color: 'success',
     });
@@ -91,10 +94,10 @@ useEventListener('beforeunload', (event) => {
   <UPageCard>
     <!-- Only while typing. A message that comes or goes when a field is left would move the button away while it is clicked. -->
     <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-6" @submit="save">
-      <PageResourceFormFields v-model="form" :type="data.type" :tags="tags" :image-url="`/resource/${data.id}/images`" />
+      <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`" />
 
       <div class="flex flex-wrap items-center gap-3 border-t border-default pt-6">
-        <UButton type="submit" label="Save changes" icon="fas:floppy-disk" variant="solid" size="lg" :disabled="!isChanged" :loading="isSaving" />
+        <UButton type="submit" label="Save changes" icon="fas:floppy-disk" variant="solid" size="lg" :disabled="!isChanged || isUploading" :loading="isSaving" />
         <UButton v-if="isChanged" label="Discard" color="neutral" variant="ghost" size="lg" :disabled="isSaving" @click="reset" />
       </div>
     </UForm>

@@ -25,17 +25,17 @@ useResourceSeo(data.value, 'Resource');
 useViewCounter(data.value);
 </script>
 <template>
-  <AppBackdrop :resource-id="data.id" />
+  <AppBackdrop :resource="data" />
   <!-- Keeps the z-index of the video below the header and menus -->
   <UContainer class="isolate">
     <div class="flex flex-col items-start gap-4 lg:grid lg:grid-cols-12">
-      <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-9">
+      <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-8 xl:col-span-9">
         <PageResourceHeader v-model="data" />
 
         <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />
       </div>
-      <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-3">
+      <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-4 xl:col-span-3">
         <PageResourceDownload :resource="data" />
         <PageResourceDataCard />
       </div>

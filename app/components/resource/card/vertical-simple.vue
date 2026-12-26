@@ -12,7 +12,7 @@ const isHovered = useElementHover(wrapper);
     <ResourceLink :id="res.sfu" :type="res.type" class="absolute top-0 left-0 w-full h-full z-50" />
 
     <!-- Image -->
-    <ResourceThumbnail :id="res.id" :type="res.type" class="absolute top-0 left-0 w-full h-full scale-125 -z-2" />
+    <ResourceThumbnail :resource="res" class="absolute top-0 left-0 w-full h-full object-cover -z-2" />
 
     <!-- Preview -->
     <Transition name="fade" v-if="res.videoID">

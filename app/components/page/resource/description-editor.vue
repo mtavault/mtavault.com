@@ -1,15 +1,13 @@
 <script lang="ts" setup>
 import type { EditorToolbarItem } from '@nuxt/ui';
 import editorTheme from '#build/ui/editor';
+import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
 
 const PLACEHOLDER = 'What should people know about it?';
 const TEXT_CLASS = 'rich-text min-h-48 p-4!';
 
 // Shows the toolbar disabled until the editor is ready
 const IDLE_EDITOR = { isEditable: false } as any;
-
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const props = defineProps<{ imageUrl: string }>();
 const content = defineModel<string>({ required: true });
@@ -48,13 +46,7 @@ const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const isUploading = ref(false);
 
 const uploadImage = async (file: File) => {
-  if (!IMAGE_TYPES.includes(file.type)) throw new Error('Use a JPG, PNG, WebP or GIF.');
-  if (file.size > MAX_IMAGE_SIZE) throw new Error('Images can be up to 10 MB.');
-
-  const body = new FormData();
-  body.append('image', file);
-
-  const { path } = await $api<{ path: string }>(props.imageUrl, { method: 'POST', body });
+  const { path } = await $api<{ path: string }>(props.imageUrl, { method: 'POST', body: createImageBody(file) });
 
   // Brackets would end the image text in markdown
   const alt = file.name

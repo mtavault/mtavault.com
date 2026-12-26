@@ -8,7 +8,7 @@ const { data: featured } = await useAsyncData<any[]>('featured-resources', () =>
 const current = ref(0);
 </script>
 <template>
-  <AppBackdrop :resource-id="featured?.[current]?.id" />
+  <AppBackdrop :resource="featured?.[current]" />
   <div class="relative isolate min-h-96 flex items-center py-16">
     <UContainer class="grid grid-cols-12 max-lg:gap-4">
       <div class="lg:col-span-6 col-span-12">

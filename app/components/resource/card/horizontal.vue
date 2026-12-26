@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
+import { formatFileSize } from '~/utils/format';
 import { difficultyColors, typeIcons } from '~/utils/resource';
 
 const props = defineProps<{
@@ -16,13 +17,14 @@ const isHovered = useElementHover(wrapper);
 const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
 
 const MAX_TAGS = 5;
-const tags = computed(() => props.res.tags?.map((tag) => tag.tagId) ?? []);
+const tags = computed<{ tagId: string; isSpecial?: boolean }[]>(() => props.res.tags ?? []);
+const hiddenTags = computed(() => tags.value.slice(MAX_TAGS).map((tag) => tag.tagId));
 
 const size = computed(() => {
   const version = props.res.versions?.find((v: any) => v.isLatest);
   if (!version?.size) return;
-  const mb = version.size / (1024 * 1024);
-  return mb < 0.1 ? `${Math.ceil(version.size / 1024)} KB` : `${mb.toFixed(1)} MB`;
+
+  return formatFileSize(version.size);
 });
 
 const downloadMap = async () => {
@@ -47,12 +49,14 @@ const downloadMap = async () => {
     <ResourceLink :id="res.sfu || res.id" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-10 rounded-lg" />
 
     <!-- Colored by its own cover, like the map page -->
-    <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res.id) }" />
+    <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res) }" />
     <div class="absolute inset-0 -z-10 bg-linear-to-r from-(--surface-solid)/80 to-(--surface-solid)/90 transition-opacity group-hover:opacity-80" />
 
     <!-- Cover, fades into the card -->
     <div class="absolute inset-y-0 left-0 w-36 overflow-hidden mask-r-from-55% mask-r-to-100% sm:w-72">
-      <ResourceThumbnail :id="res.id" :width="450" alt="" class="size-full scale-125 object-cover transition-transform duration-500 group-hover:scale-135" />
+      <div class="size-full transition-transform duration-500 group-hover:scale-108">
+        <ResourceThumbnail :resource="res" :width="450" alt="" class="size-full object-cover" />
+      </div>
       <Transition name="fade">
         <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
       </Transition>
@@ -87,8 +91,8 @@ const downloadMap = async () => {
         {{ difficulty[res.difficulty] }}
       </span>
       <div class="hidden flex-wrap gap-1.5 sm:flex" v-if="tags.length">
-        <ResourceTag v-for="tag in tags.slice(0, MAX_TAGS)" :key="tag" :tag="tag" class="relative z-20" />
-        <span v-if="tags.length > MAX_TAGS" class="relative z-20 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted" :title="tags.slice(MAX_TAGS).join(', ')">+{{ tags.length - MAX_TAGS }}</span>
+        <ResourceTag v-for="tag in tags.slice(0, MAX_TAGS)" :key="tag.tagId" :tag="tag.tagId" :is-special="tag.isSpecial" class="relative z-20" />
+        <span v-if="hiddenTags.length" class="relative z-20 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted" :title="hiddenTags.join(', ')">+{{ hiddenTags.length }}</span>
       </div>
     </div>
 

@@ -13,6 +13,8 @@ export type ResourceForm = {
   content: string;
   /** A link or the id of the video */
   video: string;
+  /** File name of an uploaded image */
+  thumbnail: string | null;
   /** Only for maps */
   gamemode?: string;
   difficulty?: string;

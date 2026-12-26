@@ -12,7 +12,7 @@ const stats = computed(() => [
     <div class="flex gap-4 sm:gap-6 items-stretch max-sm:flex-col">
       <!-- Image -->
       <div class="aspect-video w-full sm:w-64 shrink-0 relative overflow-hidden rounded-lg shadow-lg shadow-black/40">
-        <ResourceThumbnail :id="data.id" :width="500" class="size-full scale-125 object-cover" />
+        <ResourceThumbnail :resource="data" :width="500" class="size-full object-cover" />
       </div>
       <!-- Name & Author -->
       <div class="flex min-w-0 flex-col gap-2 justify-between">

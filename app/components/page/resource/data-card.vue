@@ -34,7 +34,7 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
   </DefineRow>
 
   <UPageCard>
-    <dl class="-my-2.5 divide-y divide-default text-sm">
+    <dl class="-my-2.5 min-w-0 divide-y divide-default text-sm">
       <template v-if="isMap">
         <ReuseRow icon="fas:gamepad-modern" label="Gamemode">
           <ULink raw :to="searchLink({ gamemode: data.gamemode })" title="Show all maps of this gamemode" class="underline-offset-4 hover:underline">
@@ -95,7 +95,7 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
       <div v-if="data.tags?.length" class="py-3">
         <dt class="sr-only">Tags</dt>
         <dd class="flex flex-wrap gap-1.5">
-          <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" />
+          <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" :is-special="tag.isSpecial" />
         </dd>
       </div>
     </dl>

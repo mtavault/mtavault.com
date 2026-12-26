@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { formatFileSize } from '~/utils/format';
 import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
 import type { ResourceForm } from '~/utils/resource-form';
 
@@ -25,6 +26,7 @@ const form = ref<ResourceForm>({
   description: '',
   content: '',
   video: '',
+  thumbnail: null,
   gamemode: suggestion.gamemode,
   difficulty: undefined,
   resourceType: suggestion.resourceType,
@@ -36,18 +38,15 @@ const form = ref<ResourceForm>({
 const authors = ref<UploadAuthor[]>(getAuthors());
 const ownName = ref<string>(hasAuthorName ? '' : (user.value?.displayName ?? ''));
 const isSending = ref(false);
+const isUploading = ref(false);
 
-const size = computed(() => {
-  const mb = props.upload.size / (1024 * 1024);
-  return mb < 0.1 ? `${Math.ceil(props.upload.size / 1024)} KB` : `${mb.toFixed(1)} MB`;
-});
 const contents = computed(() => {
   const { objects, models } = props.upload;
   if (objects !== undefined) return `${objects.toLocaleString('en-US')} objects`;
 
   return models?.slice(0, 3).join(', ');
 });
-const fileInfo = computed(() => [size.value, contents.value].filter(Boolean).join(' • '));
+const fileInfo = computed(() => [formatFileSize(props.upload.size), contents.value].filter(Boolean).join(' • '));
 
 /** Admins can also upload what others made */
 const getAuthorError = () => {
@@ -108,7 +107,7 @@ const submit = async () => {
     <UPageCard>
       <!-- Only while typing. A message that comes or goes when a field is left would move the button away while it is clicked. -->
       <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-6" @submit="submit">
-        <PageResourceFormFields v-model="form" :type="type" :tags="tags" :image-url="`/upload/${upload.id}/images`">
+        <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`">
           <template #authors>
             <div v-if="!hasAuthorName" class="flex flex-col gap-2">
               <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
@@ -128,7 +127,7 @@ const submit = async () => {
         </PageResourceFormFields>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-default pt-6">
-          <UButton type="submit" :label="isReviewed ? `Submit ${type}` : `Publish ${type}`" icon="fas:paper-plane" variant="solid" size="lg" :loading="isSending" />
+          <UButton type="submit" :label="isReviewed ? `Submit ${type}` : `Publish ${type}`" icon="fas:paper-plane" variant="solid" size="lg" :disabled="isUploading" :loading="isSending" />
           <p v-if="isReviewed" class="text-sm text-muted">Our team checks every upload before it goes public.</p>
         </div>
       </UForm>

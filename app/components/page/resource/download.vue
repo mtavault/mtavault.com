@@ -1,16 +1,28 @@
 <script lang="ts" setup>
+import { formatFileSize } from '~/utils/format';
+
+type Version = { number: string; size?: number; createdAt: string; isLatest: boolean };
+
 const props = defineProps<{ resource: any }>();
 
 const toast = useToast();
-const { downloadFile, error: downloadError, downloading } = useFileDownload();
+const { downloadFile, error: downloadError, downloading, progress } = useFileDownload();
 
-const selectedVersion = ref(props.resource.versions?.find((v) => v.isLatest));
+const versions = computed<Version[]>(() => [...(props.resource.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+const selectedVersion = ref(versions.value.find((version) => version.isLatest) ?? versions.value[0]);
 
-const versions = computed(() => [...(props.resource.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+const isAvailable = computed(() => props.resource.isDownloadable && selectedVersion.value);
+
+const formatDate = (date: string) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const joinInfo = (...parts: (string | undefined | 0)[]) => parts.filter(Boolean).join(' • ');
 
 const downloadInfo = computed(() => {
-  const version = selectedVersion.value;
-  return [version && `v${version.number}`, version?.size && `${(version.size / (1024 * 1024)).toFixed(2)} MB`].filter(Boolean).join(' • ');
+  // Stays at 0 if the size of the file is unknown
+  if (downloading.value && progress.value) return `${progress.value}%`;
+
+  const { number, size } = selectedVersion.value!;
+  return joinInfo(`v${number}`, size && formatFileSize(size));
 });
 
 const download = async () => {
@@ -27,16 +39,49 @@ const download = async () => {
 };
 </script>
 <template>
-  <div class="flex items-stretch gap-2" v-if="resource.isDownloadable && resource.versions.length">
-    <UButton @click="download" icon="fas:download" variant="solid" size="xxl" class="flex-1 shadow-lg shadow-primary/20" :loading="downloading">
-      <span class="flex flex-col items-start leading-tight">
-        <span class="font-bold">Download</span>
-        <span class="text-xs opacity-80">{{ downloadInfo }}</span>
+  <div v-if="isAvailable" class="relative flex items-stretch overflow-hidden rounded-lg bg-primary text-white shadow-lg shadow-primary/20">
+    <span v-if="downloading" class="pointer-events-none absolute inset-y-0 left-0 z-10 bg-white/20 transition-[width]" :style="{ width: `${progress}%` }" aria-hidden="true" />
+
+    <UButton icon="fas:download" variant="solid" size="xxl" class="min-w-0 flex-1 rounded-none focus-visible:-outline-offset-4 focus-visible:outline-white" :loading="downloading" @click="download">
+      <span class="flex min-w-0 flex-col items-start leading-tight">
+        <span class="font-bold">{{ downloading ? 'Downloading' : 'Download' }}</span>
+        <span class="text-xs tabular-nums opacity-80">{{ downloadInfo }}</span>
       </span>
     </UButton>
-    <USelectMenu v-model="selectedVersion" :items="versions" label-key="number" :search-input="false" size="xl" aria-label="Version" v-if="resource.versions.length > 1">
-      v{{ selectedVersion?.number }}
-      <template #item-label="{ item }"> v{{ item.number }} </template>
-    </USelectMenu>
+
+    <template v-if="versions.length > 1">
+      <span class="my-3 w-px shrink-0 bg-white/25" />
+
+      <USelectMenu
+        v-model="selectedVersion"
+        :items="versions"
+        :search-input="false"
+        :content="{ align: 'end' }"
+        :disabled="downloading"
+        variant="none"
+        aria-label="Choose a version"
+        title="Choose a version"
+        class="w-12 shrink-0 rounded-none hover:bg-primary-600 focus-visible:bg-primary-600 data-[state=open]:bg-primary-600"
+        :ui="{ content: 'w-60', trailing: 'inset-x-0 justify-center p-0', trailingIcon: 'size-3.5 text-white' }"
+      >
+        <!-- The button already shows the selected version -->
+        <span class="sr-only">v{{ selectedVersion?.number }}</span>
+
+        <template #item-label="{ item }">
+          <span class="flex items-center gap-2 font-medium">
+            v{{ item.number }}
+            <span v-if="item.isLatest" class="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary-300">Latest</span>
+          </span>
+        </template>
+        <template #item-description="{ item }">
+          <span class="text-xs">{{ joinInfo(item.size && formatFileSize(item.size), formatDate(item.createdAt)) }}</span>
+        </template>
+      </USelectMenu>
+    </template>
+  </div>
+
+  <div v-else class="flex items-center justify-center gap-2.5 rounded-lg bg-elevated px-5 py-3.5 text-sm text-muted ring ring-default">
+    <UIcon name="fas:ban" class="size-4 shrink-0" />
+    Download not available
   </div>
 </template>

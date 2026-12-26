@@ -62,13 +62,13 @@ const downloadMap = async () => {
         <ResourceLink :id="res.sfu" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-50" />
 
         <!-- Colored by its own cover, like the map page -->
-        <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res.id) }" />
+        <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res) }" />
         <div class="absolute inset-0 -z-10 bg-linear-to-b from-(--surface-solid)/70 to-(--surface-solid)/82" />
 
         <!-- Image -->
         <div class="p-1 group-hover:p-0 transition-all">
           <div class="w-full rounded-lg overflow-hidden aspect-video relative pointer-events-none shadow-md shadow-(color:--ui-bg-muted)">
-            <ResourceThumbnail :id="res.id" :key="res.id + 'thumb'" :width="450" class="w-full object-cover scale-125 h-full z-1 aspect-video" />
+            <ResourceThumbnail :resource="res" :key="res.id + 'thumb'" :width="450" class="w-full object-cover h-full z-1 aspect-video" />
             <Transition name="fade" v-if="res.videoID">
               <LazyNuxtImg
                 :src="`/${res.id}/images/yt-preview.webp`"
@@ -109,7 +109,7 @@ const downloadMap = async () => {
                 <p class="text-muted text-sm" v-if="res.description">{{ res.description }}</p>
                 <!-- Tags -->
                 <div class="flex items-center gap-1.5 flex-wrap" v-if="res.tags?.length">
-                  <ResourceTag v-for="tag in res.tags" :key="tag.tagId" :tag="tag.tagId" class="z-60" />
+                  <ResourceTag v-for="tag in res.tags" :key="tag.tagId" :tag="tag.tagId" :is-special="tag.isSpecial" class="z-60" />
                 </div>
                 <!-- Stats, date & download -->
                 <div class="flex items-center justify-between gap-4">
