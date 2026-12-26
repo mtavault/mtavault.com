@@ -1,0 +1,105 @@
+import { resourceTypes } from '~/utils/resource';
+
+export const RESOURCE_PAGE_SIZE = 24;
+
+const API_SORT = {
+  latest: { sortBy: 'createdAt', sortOrder: 'desc' },
+  oldest: { sortBy: 'createdAt', sortOrder: 'asc' },
+  popular: { sortBy: 'views', sortOrder: 'desc' },
+  name: { sortBy: 'name', sortOrder: 'asc' },
+};
+
+const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'tags', 'author', 'exactAuthor', 'from', 'to', 'featured'];
+
+/** Filter state of the browse page. The URL is the only source of truth, so links and the back button just work. */
+export function useResourceFilters() {
+  const route = useRoute();
+  const router = useRouter();
+
+  const values = (key: string) => [route.query[key] ?? []].flat().filter(Boolean).map(String);
+
+  // Changing any filter goes back to the first page
+  const setQuery = (patch: Record<string, any>) => router.push({ query: { ...route.query, page: undefined, ...patch } });
+
+  const single = (key: string) =>
+    computed<string>({
+      get: () => values(key)[0] ?? '',
+      set: (value) => setQuery({ [key]: value || undefined }),
+    });
+  const multiple = (key: string) =>
+    computed<string[]>({
+      get: () => values(key),
+      set: (value) => setQuery({ [key]: value?.length ? value : undefined }),
+    });
+  const flag = (key: string) =>
+    computed<boolean>({
+      get: () => values(key)[0] === 'true',
+      set: (value) => setQuery({ [key]: value ? 'true' : undefined }),
+    });
+  const number = (key: string, fallback: number) =>
+    computed<number>({
+      get: () => Math.max(1, parseInt(values(key)[0] ?? '') || fallback),
+      set: (value) => setQuery({ [key]: value === fallback ? undefined : value }),
+    });
+
+  const search = single('search');
+  const variant = single('variant');
+  const gamemodes = multiple('gamemode');
+  const difficulties = multiple('difficulty');
+  const tags = multiple('tags');
+  // Links on author names ask for an exact match, typing a name also finds parts of it
+  const exactAuthor = flag('exactAuthor');
+  const author = computed<string>({
+    get: () => values('author')[0] ?? '',
+    set: (value) => setQuery({ author: value || undefined, exactAuthor: undefined }),
+  });
+  const from = single('from');
+  const to = single('to');
+  const featured = flag('featured');
+  const page = number('page', 1);
+  const limit = number('limit', RESOURCE_PAGE_SIZE);
+
+  // Searches are ordered by relevance unless another order is picked
+  const defaultSort = computed(() => (search.value ? 'relevance' : 'latest'));
+  const sort = computed<string>({
+    get: () => values('sortBy')[0] || defaultSort.value,
+    set: (value) => setQuery({ sortBy: value === defaultSort.value ? undefined : value }),
+  });
+
+  const apiQuery = computed(() => ({
+    search: search.value || undefined,
+    type: variant.value || undefined,
+    gamemode: gamemodes.value,
+    difficulty: difficulties.value,
+    tags: tags.value,
+    author: author.value || undefined,
+    exactAuthor: exactAuthor.value || undefined,
+    createdAfter: from.value ? `${from.value}-01-01` : undefined,
+    createdBefore: to.value ? `${to.value}-12-31T23:59:59.999Z` : undefined,
+    isFeatured: featured.value || undefined,
+    ...API_SORT[sort.value as keyof typeof API_SORT],
+    page: page.value,
+    limit: limit.value,
+  }));
+
+  const without = (list: string[], value: string) => list.filter((entry) => entry !== value);
+
+  const active = computed(() => {
+    const chips: { key: string; label: string; remove: () => void }[] = [];
+    const add = (key: string, label: string, remove: () => void) => chips.push({ key, label, remove });
+
+    if (variant.value) add('variant', resourceTypes[variant.value as keyof typeof resourceTypes] ?? variant.value, () => (variant.value = ''));
+    for (const g of gamemodes.value) add(`gamemode-${g}`, gamemode[g as keyof typeof gamemode] ?? g, () => (gamemodes.value = without(gamemodes.value, g)));
+    for (const d of difficulties.value) add(`difficulty-${d}`, difficulty[d as keyof typeof difficulty] ?? d, () => (difficulties.value = without(difficulties.value, d)));
+    for (const t of tags.value) add(`tag-${t}`, `#${t}`, () => (tags.value = without(tags.value, t)));
+    if (author.value) add('author', `by ${author.value}`, () => (author.value = ''));
+    if (from.value) add('from', `from ${from.value}`, () => (from.value = ''));
+    if (to.value) add('to', `until ${to.value}`, () => (to.value = ''));
+    if (featured.value) add('featured', 'Featured', () => (featured.value = false));
+    return chips;
+  });
+
+  const reset = () => setQuery(Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])));
+
+  return { search, variant, gamemodes, difficulties, tags, author, from, to, featured, page, limit, sort, apiQuery, active, reset };
+}

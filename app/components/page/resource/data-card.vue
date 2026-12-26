@@ -27,10 +27,8 @@ const { data, refresh, error } = await useResource(computed(() => route.params.i
           {{ difficulty[data.difficulty] }}
         </ReuseTemplate>
         <ReuseTemplate icon="fas:tags" label="Tags" v-if="data.tags?.length">
-          <div class="flex items-center gap-2 flex-wrap">
-            <UBadge v-for="tag in data.tags" variant="outline" size="sm">
-              {{ tag.tagId }}
-            </UBadge>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" />
           </div>
         </ReuseTemplate>
         <ReuseTemplate icon="fas:cubes" label="Objects" v-if="data.type === 'map'">

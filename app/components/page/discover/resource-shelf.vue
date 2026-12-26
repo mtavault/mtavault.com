@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { vAutoAnimate } from '@formkit/auto-animate';
 const props = defineProps<{
   resourceVariant: 'map' | 'model' | 'resource';
   sortVariant: 'latest' | 'popular';
@@ -29,11 +30,11 @@ const headers = {
 };
 </script>
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4" v-if="data?.length">
     <div class="flex justify-between">
-      <div class="flex items-center gap-4">
-        <div class="w-8 h-1 rounded-full bg-primary" />
-        <h4>{{ headers[sortVariant][resourceVariant] }}</h4>
+      <div class="flex items-center gap-2">
+        <UIcon :name="sortVariant === 'latest' ? 'fas:clock' : 'fas:fire'" class="size-5 text-primary" />
+        <h4 class="mr-2">{{ headers[sortVariant][resourceVariant] }}</h4>
         <UButton label="View All" :to="`search?variant=${resourceVariant}&sortBy=${sortVariant}`" color="neutral" />
       </div>
       <UPagination v-model:page="page" :items-per-page="4" :total="data?.length || 0" size="sm" variant="soft" :ui="{ root: 'max-md:hidden' }">
@@ -44,11 +45,11 @@ const headers = {
     </div>
     <div
       class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 max-md:grid-flow-col max-md:grid-cols-[unset] max-md:auto-cols-[80%] max-md:overflow-x-auto max-md:overflow-y-hidden max-md:items-start max-md:pb-4 max-md:snap-x max-md:snap-mandatory"
+      v-auto-animate
     >
-      <template v-for="item in pageItems" v-if="data?.length">
+      <template :key="item.id" v-for="item in pageItems">
         <ResourceCardVertical :res="item" class="max-md:snap-start" />
       </template>
-      <div class="font-mono text-muted text-sm" v-else>No data available.</div>
     </div>
   </div>
 </template>

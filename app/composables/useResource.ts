@@ -7,5 +7,6 @@ export function useResource(id: MaybeRefOrGetter<string>) {
   return useAsyncData(
     () => `resource-${resultId.value}`,
     () => $api(`/resource/${resultId.value}`),
+    { deep: true },
   );
 }

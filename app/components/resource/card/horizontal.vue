@@ -1,13 +1,36 @@
 <script lang="ts" setup>
+import { useBlurredCover } from '~/composables/useBlurredCover';
+import { difficultyColors } from '~/utils/resource';
+
 const props = defineProps<{
   res: any;
 }>();
 
 const toast = useToast();
-const { downloadFile, progress, completed, error: downloadError, downloading } = useFileDownload();
+const { downloadFile, error: downloadError, downloading } = useFileDownload();
+
+const { coverImage } = useBlurredCover();
 
 const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
+const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
+
+const MAX_TAGS = 5;
+const tags = computed(() => props.res.tags?.map((tag) => tag.tagId) ?? []);
+
+const compact = (value?: number) => Intl.NumberFormat('en-us', { notation: 'compact' }).format(value || 0);
+const stats = computed(() => [
+  { icon: 'fas:eye', label: 'Views', value: compact(props.res.views) },
+  { icon: 'fas:download', label: 'Downloads', value: compact(props.res.downloads) },
+  { icon: 'fas:heart', label: 'Likes', value: compact(props.res.favs?.length) },
+]);
+
+const size = computed(() => {
+  const version = props.res.versions?.find((v: any) => v.isLatest);
+  if (!version?.size) return;
+  const mb = version.size / (1024 * 1024);
+  return mb < 0.1 ? `${Math.ceil(version.size / 1024)} KB` : `${mb.toFixed(1)} MB`;
+});
 
 const downloadMap = async () => {
   try {
@@ -23,71 +46,78 @@ const downloadMap = async () => {
 };
 </script>
 <template>
-  <ResourceLink ref="wrapper" :id="res.id" :type="res.type" class="rounded-lg border border-default bg-elevated relative">
-    <div class="absolute top-1 right-1 z-10 bg-accented px-2 py-1 rounded-lg text-xs text-muted">
-      {{ res.type }}
+  <article
+    ref="wrapper"
+    class="group relative isolate flex min-h-28 items-center gap-4 overflow-hidden rounded-lg border border-default bg-(--surface-solid) py-3 pr-3 pl-36 transition-colors hover:border-accented sm:min-h-34 sm:pr-5 sm:pl-72"
+  >
+    <!-- Link Overlay -->
+    <ResourceLink :id="res.sfu || res.id" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-10 rounded-lg" />
+
+    <!-- Colored by its own cover, like the map page -->
+    <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res.id) }" />
+    <div class="absolute inset-0 -z-10 bg-linear-to-r from-(--surface-solid)/80 to-(--surface-solid)/90 transition-opacity group-hover:opacity-80" />
+
+    <!-- Cover, fades into the card -->
+    <div class="absolute inset-y-0 left-0 w-36 overflow-hidden mask-r-from-55% mask-r-to-100% sm:w-72">
+      <ResourceThumbnail :id="res.id" :width="450" alt="" class="size-full scale-125 object-cover transition-transform duration-500 group-hover:scale-135" />
+      <Transition name="fade">
+        <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
+      </Transition>
     </div>
-    <div class="flex gap-4 p-2">
-      <div class="rounded-lg overflow-hidden aspect-video relative pointer-events-none h-32">
-        <ResourceThumbnail :id="res.id" :key="res.id + 'thumb'" :width="450" class="w-full object-cover scale-125 h-full z-1 aspect-video" />
-        <Transition name="fade" v-if="res.videoID">
-          <LazyNuxtImg
-            :src="`/${res.id}/images/yt-preview.webp`"
-            :key="res.id + 'anim'"
-            class="w-full h-full object-cover transition-all absolute top-0 left-0 z-20 scale-175"
-            :class="{ 'scale-100!': isHovered }"
-            provider="cdn"
-            placeholder="/img/fallback.webp"
-            v-if="isHovered"
-          />
-        </Transition>
+    <!-- Difficulty, shown below the authors on small screens -->
+    <span
+      class="absolute top-2.5 left-2.5 hidden items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium sm:inline-flex"
+      :class="difficultyColor.text"
+      v-if="difficultyColor"
+    >
+      <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
+      {{ difficulty[res.difficulty] }}
+    </span>
+
+    <!-- Name, authors & tags -->
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <h3 class="truncate text-lg! leading-tight font-bold text-highlighted sm:text-xl!" :title="res.name">{{ res.name }}</h3>
+      <div class="flex max-h-7 flex-wrap items-center gap-1 overflow-hidden text-sm text-muted">
+        <span class="max-sm:hidden">by</span>
+        <ResourceAuthor v-for="author in res.authors" :key="author.id" :author="author" class="relative z-20" />
       </div>
-      <div class="flex gap-8 flex-1">
-        <div class="flex flex-col justify-between">
-          <div class="flex flex-col">
-            <h4 class="text-highlighted">{{ res.name }}</h4>
-            <div class="text-sm text-muted z-60 flex items-center gap-1">
-              by
-              <template v-for="(author, index) in res.authors">
-                <template v-if="index !== 0 && index < res.authors.length - 1">,&nbsp;</template>
-                <template v-else-if="index !== 0 && index === res.authors.length - 1">&nbsp;&&nbsp;</template>
-                <ResourceAuthor :author="author" class="z-60" />
-              </template>
-            </div>
-          </div>
-
-          <div class="flex flex-col">
-            <ul class="flex gap-4">
-              <li>
-                <UUser :avatar="{ icon: 'fas:eye' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(res.views)" />
-              </li>
-              <li>
-                <UUser :avatar="{ icon: 'fas:download' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(res.downloads)" />
-              </li>
-              <li>
-                <UUser :avatar="{ icon: 'fas:hearts' }" :description="res.favs?.length || '0'" />
-              </li>
-              <li>
-                <UUser :avatar="{ icon: 'fas:award' }" :description="res.awardCount || '0'" />
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <USeparator orientation="vertical" class="h-full ml-auto" />
-
-        <div class="flex flex-col justify-center">
-          <div class="flex flex-col justify-between gap-4 z-60">
-            <UUser :avatar="{ icon: 'fas:calendar-days' }">
-              <template #description>
-                {{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
-              </template>
-            </UUser>
-            <UButton label="Download" color="primary" icon="fas:download" variant="solid" size="sm" @click="downloadMap" :disabled="downloading || downloadError?.length > 0" />
-          </div>
-        </div>
-        <div />
+      <span class="inline-flex items-center gap-1.5 text-xs font-medium sm:hidden" :class="difficultyColor.text" v-if="difficultyColor">
+        <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
+        {{ difficulty[res.difficulty] }}
+      </span>
+      <div class="hidden flex-wrap gap-1.5 sm:flex" v-if="tags.length">
+        <ResourceTag v-for="tag in tags.slice(0, MAX_TAGS)" :key="tag" :tag="tag" class="relative z-20" />
+        <span v-if="tags.length > MAX_TAGS" class="relative z-20 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted" :title="tags.slice(MAX_TAGS).join(', ')">+{{ tags.length - MAX_TAGS }}</span>
       </div>
     </div>
-  </ResourceLink>
+
+    <!-- Stats, date & size -->
+    <div class="hidden shrink-0 flex-col items-end gap-2 text-sm text-muted tabular-nums md:flex">
+      <dl class="flex gap-4">
+        <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-1.5" :title="stat.label">
+          <dt>
+            <UIcon :name="stat.icon" class="block size-3.5" />
+            <span class="sr-only">{{ stat.label }}</span>
+          </dt>
+          <dd class="font-medium text-toned">{{ stat.value }}</dd>
+        </div>
+      </dl>
+      <p class="text-xs">
+        <time :datetime="res.createdAt">{{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' }) }}</time>
+        <template v-if="size"> • {{ size }}</template>
+      </p>
+    </div>
+
+    <UButton
+      v-if="res.isDownloadable && res.versions?.length"
+      icon="fas:download"
+      color="neutral"
+      size="xl"
+      class="relative z-20 shrink-0 rounded-full p-3 transition-colors group-hover:bg-primary group-hover:text-white hover:bg-primary-600 active:bg-primary-600"
+      :aria-label="`Download ${res.name}`"
+      :loading="downloading"
+      @click="downloadMap"
+    />
+    <div class="w-12 shrink-0" v-else />
+  </article>
 </template>

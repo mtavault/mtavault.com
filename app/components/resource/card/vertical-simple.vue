@@ -27,13 +27,11 @@ const isHovered = useElementHover(wrapper);
       />
     </Transition>
 
-    <div class="absolute bottom-0 w-full flex flex-col p-2 bg-linear-to-b from-transparent to-default">
+    <div class="absolute bottom-0 w-full flex flex-col p-4 bg-linear-to-b from-transparent to-default">
       <h3 class="font-bold text-highlighted">{{ res.name }}</h3>
       <div class="text-sm text-muted z-60 flex items-center gap-1">
         by
-        <template v-for="(author, index) in res.authors">
-          <template v-if="index !== 0 && index < res.authors.length - 1">,&nbsp;</template>
-          <template v-else-if="index !== 0 && index === res.authors.length - 1">&nbsp;&&nbsp;</template>
+        <template v-for="author in res.authors" :key="author.id">
           <ResourceAuthor :author="author" class="z-60" />
         </template>
       </div>

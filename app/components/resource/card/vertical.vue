@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { useBlurredCover } from '~/composables/useBlurredCover';
+import { difficultyColors } from '~/utils/resource';
+
 const props = defineProps<{
   res: any;
 }>();
@@ -6,9 +9,12 @@ const props = defineProps<{
 const toast = useToast();
 const { downloadFile, progress, completed, error: downloadError, downloading } = useFileDownload();
 
+const { coverImage } = useBlurredCover();
+
 const wrapper = useTemplateRef('wrapper');
 const { elementX, elementY, isOutside } = useMouseInElement(wrapper);
 const isHovered = useElementHover(wrapper);
+const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
 
 const downloadMap = async () => {
   try {
@@ -30,7 +36,7 @@ const downloadMap = async () => {
       <div class="p-1">
         <div class="w-full aspect-video" />
       </div>
-      <div class="flex flex-col gap-2 p-2">
+      <div class="flex flex-col gap-2 p-3">
         <h4 class="font-bold">&thinsp;</h4>
         <p class="text-sm">&thinsp;</p>
       </div>
@@ -45,16 +51,20 @@ const downloadMap = async () => {
         '--spotlight-y': `${elementY}px`,
       }"
     >
-      <!-- Link Overlay -->
-      <ResourceLink :id="res.sfu" :type="res.type" class="absolute top-0 left-0 w-full h-full z-50" />
-
       <!-- <div
         class="absolute top-0 left-0 w-full h-full -z-10 rounded-lg transition-all bg-elevated/50 opacity-0 group-hover:opacity-100 pointer-events-none [--spotlight-size:500px] before:absolute before:-inset-px before:pointer-events-none before:rounded-[inherit] before:bg-[radial-gradient(var(--spotlight-size)_var(--spotlight-size)_at_calc(var(--spotlight-x,0px))_calc(var(--spotlight-y,0px)),var(--spotlight-color),transparent_30%)] [--spotlight-color:var(--ui-primary)]"
       /> -->
 
       <div
-        class="bg-elevated/50 group-hover:shadow-md shadow-(color:--ui-bg-muted) group-hover:bg-elevated backdrop-blur-3xl rounded-lg transition-all group-hover:border-accented/50 border border-transparent"
+        class="relative isolate overflow-hidden bg-(--surface-solid) group-hover:shadow-xl shadow-black/50 rounded-lg transition-all group-hover:border-accented border border-default"
       >
+        <!-- Link Overlay, has to share the stacking context with the buttons and links above it -->
+        <ResourceLink :id="res.sfu" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-50" />
+
+        <!-- Colored by its own cover, like the map page -->
+        <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res.id) }" />
+        <div class="absolute inset-0 -z-10 bg-linear-to-b from-(--surface-solid)/70 to-(--surface-solid)/82" />
+
         <!-- Image -->
         <div class="p-1 group-hover:p-0 transition-all">
           <div class="w-full rounded-lg overflow-hidden aspect-video relative pointer-events-none shadow-md shadow-(color:--ui-bg-muted)">
@@ -70,17 +80,20 @@ const downloadMap = async () => {
                 v-if="isHovered"
               />
             </Transition>
+            <!-- Difficulty -->
+            <span class="absolute top-2 left-2 z-30 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2 py-1 text-xs font-medium" :class="difficultyColor.text" v-if="difficultyColor">
+              <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
+              {{ difficulty[res.difficulty] }}
+            </span>
           </div>
         </div>
 
         <!-- Map Name & Author -->
-        <div class="flex flex-col gap-2 p-2">
+        <div class="flex flex-col gap-2 p-3">
           <h4 class="text-highlighted">{{ res.name }}</h4>
           <div class="text-sm text-muted z-60 flex items-center gap-1">
             by
-            <template v-for="(author, index) in res.authors">
-              <template v-if="index !== 0 && index < res.authors.length - 1">,&nbsp;</template>
-              <template v-else-if="index !== 0 && index === res.authors.length - 1">&nbsp;&&nbsp;</template>
+            <template v-for="author in res.authors" :key="author.id">
               <ResourceAuthor :author="author" class="z-60" />
             </template>
           </div>
@@ -90,17 +103,15 @@ const downloadMap = async () => {
           <!-- Hover Data -->
           <div class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100">
             <div class="overflow-hidden">
-              <div class="flex flex-col gap-4 p-2">
-                <USeparator type="dashed" />
+              <div class="flex flex-col gap-4 p-3 pt-0">
+                <USeparator />
                 <!-- Description -->
                 <p class="text-muted text-sm" v-if="res.description">{{ res.description }}</p>
                 <p class="text-muted text-xs italic" v-else>No description...</p>
-                <USeparator type="dashed" />
+                <USeparator />
                 <!-- Tags -->
-                <div class="flex items-center gap-2 flex-wrap" v-if="res.tags?.length">
-                  <UBadge v-for="tag in res.tags" variant="outline" size="sm">
-                    {{ tag.tagId }}
-                  </UBadge>
+                <div class="flex items-center gap-1.5 flex-wrap" v-if="res.tags?.length">
+                  <ResourceTag v-for="tag in res.tags" :key="tag.tagId" :tag="tag.tagId" class="z-60" />
                 </div>
                 <!-- Data (Views, Downloads, Rating, Awards, Release Date) -->
                 <ul class="flex gap-4">
@@ -117,7 +128,7 @@ const downloadMap = async () => {
                     <UUser :avatar="{ icon: 'fas:award' }" :description="res.awardCount || '0'" />
                   </li>
                 </ul>
-                <USeparator type="dashed" />
+                <USeparator />
                 <!-- Buttons -->
                 <div class="flex justify-between gap-4 z-60">
                   <UUser :avatar="{ icon: 'fas:calendar-days' }">

@@ -4,7 +4,7 @@ export const useFileDownload = () => {
   const progress = ref(0);
   const error = ref<string | null>(null);
 
-  const downloadFile = async (id: string, fileName: string) => {
+  const downloadFile = async (id: string, fileName: string, version?: string) => {
     const config = useRuntimeConfig().public;
     completed.value = false;
     downloading.value = true;
@@ -12,7 +12,8 @@ export const useFileDownload = () => {
     error.value = null;
 
     try {
-      const response = await fetch(`${config.api}/resource/${id}/download`);
+      const query = version ? `?version=${encodeURIComponent(version)}` : '';
+      const response = await fetch(`${config.api}/resource/${id}/download${query}`);
       if (!response.ok) {
         throw new Error(`${response.statusText} (code:${response.status})`);
       }
@@ -48,7 +49,8 @@ export const useFileDownload = () => {
       const link = document.createElement('a');
 
       link.href = blobUrl;
-      link.download = fileName;
+      // Every version is stored as a zip, but the saved file names have no extension
+      link.download = /\.zip$/i.test(fileName) ? fileName : `${fileName}.zip`;
 
       document.body.appendChild(link);
       link.click();

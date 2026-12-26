@@ -1,6 +1,6 @@
 <template>
   <NuxtLink to="/" class="flex items-center gap-4">
-    <img src="/img/logo-full.webp" class="h-12 w-full max-md:hidden" />
-    <img src="/img/logo.webp" class="h-8 w-full md:hidden" />
+    <img src="/img/logo-full.webp" class="h-10 w-auto max-md:hidden" />
+    <img src="/img/logo.webp" class="h-7 w-auto md:hidden" />
   </NuxtLink>
 </template>

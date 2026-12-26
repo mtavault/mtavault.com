@@ -10,7 +10,6 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   }
 
   if (loggedIn.value) {
-    console.log(user.value);
     ability.update(user?.value?.role?.rules || []);
   } else {
   }

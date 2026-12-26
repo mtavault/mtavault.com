@@ -10,11 +10,11 @@ function savePreferences() {
 </script>
 <template>
   <div class="fixed bottom-5 left-0 right-0 z-501 flex justify-center pointer-events-none">
-    <UPageCard class="w-full md:w-auto md:max-w-[36em] pointer-events-auto" variant="solid" title="🍪 Cookies" v-if="isConsentExpired || !hasUserMadeChoice">
+    <UPageCard class="w-full md:w-auto md:max-w-[36em] pointer-events-auto bg-(--surface-solid) ring-accented shadow-xl shadow-black/50" variant="solid" title="🍪 Cookies" v-if="isConsentExpired || !hasUserMadeChoice">
       <template #description>
-        <div class="text-sm">
+        <div class="text-sm text-muted">
           <span>mtavault utilizes cookies to enable essential site functionality and analytics.</span>
-          <span> You may change your settings at and time or accept the default settings.</span>
+          <span> You may change your settings at any time or accept the default settings.</span>
           <span> You may close this banner to continue with only essential cookies.</span>
         </div>
       </template>
@@ -45,8 +45,8 @@ function savePreferences() {
 
     <template #footer>
       <div class="flex justify-between items-center flex-1 gap-4">
-        <UButton color="neutral" variant="outline" label="Cancel" @click="isOpen = false" size="xl" />
-        <UButton variant="outline" label="Save" size="xl" @click="savePreferences" />
+        <UButton color="neutral" variant="ghost" label="Cancel" @click="isOpen = false" size="xl" />
+        <UButton variant="solid" label="Save" size="xl" @click="savePreferences" />
       </div>
     </template>
   </UModal>

@@ -111,28 +111,29 @@ watch(
 const isVariant = (...args) => args.includes(res.value.variant);
 </script>
 <template>
-  <UContainer>
+  <AppBackdrop />
+  <UContainer class="max-w-3xl">
     <UStepper v-model="currentStep" :items="items" disabled>
       <template #general>
         <UPageCard>
           <UForm class="grid grid-cols-12 gap-8 items-start" v-auto-animate>
-            <UFormField label="Variant" required class="col-start-1 col-span-4">
+            <UFormField label="Variant" required class="col-span-full">
               <URadioGroup v-model="res.variant" :items="variants" variant="table" orientation="horizontal" indicator="hidden" :ui="{ wrapper: 'flex-row' }" size="lg" />
             </UFormField>
-            <UFormField label="Name" required class="col-start-1 col-span-4">
-              <UInput v-model="res.name" class="w-full" size="xl" />
+            <UFormField label="Name" required class="col-span-full">
+              <UInput v-model="res.name" variant="outline" class="w-full" size="xl" />
             </UFormField>
 
-            <UFormField label="Authors" required class="col-start-1 col-span-4">
-              <UInputTags v-model="res.authors" class="w-full" size="xl" />
+            <UFormField label="Authors" required class="col-span-full">
+              <UInputTags v-model="res.authors" variant="outline" class="w-full" size="xl" />
             </UFormField>
 
-            <UFormField label="Summary" description="Must be written in English." class="col-span-8 col-start-1">
-              <UInput v-model="res.summary" class="w-full" size="xl" />
+            <UFormField label="Summary" description="Must be written in English." class="col-span-full">
+              <UInput v-model="res.summary" variant="outline" class="w-full" size="xl" />
             </UFormField>
 
-            <UFormField label="YouTube Video ID" class="col-span-4 col-start-1" v-if="isVariant('resource', 'map')">
-              <UInput v-model="res.videoID" placeholder="dQw4w9WgXcQ" minlength="11" maxlength="11" class="w-full" size="xl" />
+            <UFormField label="YouTube Video ID" class="col-span-full" v-if="isVariant('resource', 'map')">
+              <UInput v-model="res.videoID" variant="outline" placeholder="dQw4w9WgXcQ" minlength="11" maxlength="11" class="w-full" size="xl" />
               <template #help v-if="oembed">
                 <div class="flex flex-col">
                   <ULink :to="oembed?.author_url" external>@{{ oembed?.author_name }}</ULink>
@@ -141,12 +142,12 @@ const isVariant = (...args) => args.includes(res.value.variant);
               </template>
             </UFormField>
 
-            <UFormField label="Gamemode" class="col-span-4 col-start-1" required v-if="isVariant('map')">
-              <USelect v-model="res.gamemode" :items="mapGamemodes" placeholder="Select Gamemode" />
+            <UFormField label="Gamemode" class="col-span-full" required v-if="isVariant('map')">
+              <USelect v-model="res.gamemode" :items="mapGamemodes" placeholder="Select Gamemode" variant="outline" size="xl" class="w-full" />
             </UFormField>
 
-            <UFormField label="Resource Type" class="col-span-4 col-start-1" v-if="isVariant('resource')">
-              <USelect v-model="res.resourceType" :items="resourceTypes" placeholder="Select Resource Type" />
+            <UFormField label="Resource Type" class="col-span-full" v-if="isVariant('resource')">
+              <USelect v-model="res.resourceType" :items="resourceTypes" placeholder="Select Resource Type" variant="outline" size="xl" class="w-full" />
             </UFormField>
 
             <UCheckbox v-model="res.allowComments" label="Allow Comments" class="col-start-1 col-span-full" size="lg" />

@@ -13,9 +13,11 @@ const { downloadFile, progress, completed, error: downloadError, downloading } =
 const { data, refresh, error } = await useResource(computed(() => route.params.id as string));
 
 if (error.value || !data.value) {
+  const status = error.value?.statusCode ?? 404;
   throw createError({
-    statusCode: 404,
-    statusMessage: 'Map not found',
+    statusCode: status,
+    statusMessage: status === 404 ? 'Map not found' : 'Could not load map',
+    fatal: true,
   });
 }
 
@@ -53,7 +55,7 @@ const navItems: NavigationMenuItem[] = [
   },
 ];
 
-const selectedVersion = ref(data.value.isDownloadable && data.value.versions.length ? data.value.versions.find((v) => v.isLatest).number : undefined);
+const selectedVersion = ref(data.value.isDownloadable && data.value.versions.length ? data.value.versions?.find((v) => v.isLatest) : undefined);
 
 const seo = {
   title: data.value.name,
@@ -86,18 +88,16 @@ useSeoMeta({
   ogVideoHeight: 720,
 });
 
-const isFavorited = computed(() => {
-  return loggedIn.value && data.value.favs.some((x) => x.userId === user.value.id);
-});
+const versions = computed(() => [...(data.value?.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 
-const fav = async () => {
-  await $api(`/resource/${data.value.id}/fav`, { method: 'PATCH' });
-  await refresh();
-};
+const downloadInfo = computed(() => {
+  const version = selectedVersion.value;
+  return [version && `v${version.number}`, version?.size && `${(version.size / (1024 * 1024)).toFixed(2)} MB`].filter(Boolean).join(' • ');
+});
 
 const downloadMap = async () => {
   try {
-    await downloadFile(data.value.id, data.value.fileName);
+    await downloadFile(data.value.id, data.value.fileName, selectedVersion.value?.number);
   } catch (err) {
     toast.add({
       color: 'error',
@@ -113,32 +113,39 @@ const createGif = async () => {
 };
 </script>
 <template>
-  <UContainer>
+  <AppBackdrop :resource-id="data.id" />
+  <!-- Keeps the z-index of the video below the header and menus -->
+  <UContainer class="isolate">
     <div class="flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start">
-      <div class="max-lg:col-span-full lg:col-span-9 md:p-4 flex flex-col gap-4">
+      <div class="max-lg:w-full lg:col-span-9 md:p-4 flex min-w-0 flex-col gap-4">
         <!-- Map ID -->
         <UPageCard variant="naked">
-          <div class="flex gap-4">
+          <div class="flex gap-4 sm:gap-6 items-stretch max-sm:flex-col">
             <!-- Image -->
-            <div class="aspect-square w-24 h-24 relative overflow-hidden rounded-lg">
-              <ResourceThumbnail :id="data.id" :width="250" class="aspect-square scale-150 object-cover" />
+            <div class="aspect-video w-full sm:w-64 shrink-0 relative overflow-hidden rounded-lg shadow-lg shadow-black/40">
+              <ResourceThumbnail :id="data.id" :width="500" class="size-full scale-125 object-cover" />
             </div>
             <!-- Name & Author -->
-            <div class="flex flex-col justify-between">
-              <div class="flex flex-col">
-                <h4 class="text-highlighted">{{ data.name }}</h4>
-                <div class="text-sm text-muted z-60 flex items-center gap-1">
+            <div class="flex min-w-0 flex-col gap-2 justify-between">
+              <div class="flex flex-col gap-2">
+                <h2 class="text-highlighted font-bold leading-tight wrap-break-word">{{ data.name }}</h2>
+                <div class="text-sm text-muted z-60 flex flex-wrap items-center gap-1">
                   by
-                  <template v-for="(author, index) in data.authors">
-                    <template v-if="index !== 0 && index < data.authors.length - 1">,&nbsp;</template>
-                    <template v-else-if="index !== 0 && index === data.authors.length - 1">&nbsp;&&nbsp;</template>
-                    <ResourceAuthor :author="author" class="z-60" />
-                  </template>
+                  <ResourceAuthor :author="author" :key="author.id" class="z-60" v-for="(author, index) in data.authors" />
                 </div>
               </div>
 
+              <!-- Description -->
+              <p class="text-sm text-muted" v-if="data.description">{{ data.description }}</p>
+            </div>
+
+            <div class="sm:ml-auto flex sm:items-end flex-col justify-between gap-4">
+              <!-- Like Button -->
+              <ResourceLikeButton :resource-id="data.id" v-model:liked="data.isFavorited" v-model:count="data.favCount" />
+
               <!-- Info -->
-              <ul class="flex justify-between gap-4">
+
+              <ul class="flex flex-wrap sm:justify-end gap-x-4 gap-y-2">
                 <li>
                   <UUser :avatar="{ icon: 'fas:eye' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.views)" />
                 </li>
@@ -157,31 +164,6 @@ const createGif = async () => {
                 </li>
               </ul>
             </div>
-
-            <div class="ml-auto flex items-center">
-              <!-- <UPageCard @click="fav" class="cursor-pointer">
-                <div class="flex items-center gap-4">
-                  <UIcon name="fas:heart" class="size-6" :class="isFavorited ? 'text-primary' : 'text-muted'" />
-                  <span class="font-bold">Like</span>
-                  <div class="ml-auto">
-                    <UBadge :label="data.favs?.length" variant="soft" color="neutral" size="lg" />
-                  </div>
-                </div>
-              </UPageCard> -->
-              <!-- Like Button -->
-
-              <UButton @click="fav" color="neutral" variant="ghost" size="xxl" class="group inline-flex items-center gap-3 bg-elevated hover:bg-accented/75 transition-all">
-                <UIcon name="fas:heart" class="size-4 transition-all" :class="isFavorited ? 'text-primary scale-125' : 'text-muted group-hover:text-primary-400 group-hover:scale-110'" />
-
-                <span class="text-sm font-semibold">Like</span>
-
-                <span class="mx-0.5 h-4 w-px bg-white/10" />
-
-                <span class="min-w-[1ch] text-xs tabular-nums transition-colors" :class="isFavorited ? 'text-primary' : 'text-muted'">
-                  {{ Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.favs?.length || 0) }}
-                </span>
-              </UButton>
-            </div>
           </div>
         </UPageCard>
 
@@ -198,33 +180,29 @@ const createGif = async () => {
         />
         <NuxtPage key="resource" keepalive />
       </div>
-      <div class="max-lg:col-span-full lg:col-span-3 md:p-4 sticky top-(--ui-header-height)">
+      <div class="max-lg:w-full lg:col-span-3 md:p-4 lg:sticky top-(--ui-header-height)">
         <div class="flex flex-col gap-4">
-          <UButton label="Generate GIF & Thumbnail" @click="createGif" size="xl" loading-auto v-if="ability.can('manage', 'map')" />
-
-          <!-- Download Card -->
-          <UPageCard @click="downloadMap" class="cursor-pointer" v-if="data.isDownloadable && data.versions.length">
-            <div class="flex items-center gap-4">
-              <UIcon name="fas:download" class="size-6 text-primary" />
-              <div class="flex flex-col">
+          <!-- Download -->
+          <div class="flex items-stretch gap-2" v-if="data.isDownloadable && data.versions.length">
+            <UButton @click="downloadMap" icon="fas:download" variant="solid" size="xxl" class="flex-1 shadow-lg shadow-primary/20" :loading="downloading">
+              <span class="flex flex-col items-start leading-tight">
                 <span class="font-bold">Download</span>
-                <span class="text-xs text-muted font-mono">22.21mb</span>
-              </div>
-              <div class="ml-auto">
-                <USelect v-model="selectedVersion" :items="data.versions.sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))" label-key="number" value-key="number" v-if="data.versions.length > 1">
-                  v{{ selectedVersion }}
-                  <template #item-label="{ item }"> v{{ item.number }} </template>
-                </USelect>
-                <UBadge :label="`v${data.versions.at(-1).number}`" variant="soft" color="neutral" size="lg" v-else />
-              </div>
-            </div>
-          </UPageCard>
+                <span class="text-xs opacity-80">{{ downloadInfo }}</span>
+              </span>
+            </UButton>
+            <USelectMenu v-model="selectedVersion" :items="versions" label-key="number" :search-input="false" size="xl" aria-label="Version" v-if="data.versions.length > 1">
+              v{{ selectedVersion?.number }}
+              <template #item-label="{ item }"> v{{ item.number }} </template>
+            </USelectMenu>
+          </div>
 
           <!-- Data Card -->
           <PageResourceDataCard />
 
           <!-- Most Used Objects Card -->
           <PageResourceMostUsedObjects />
+
+          <UButton label="Generate GIF & Thumbnail" @click="createGif" size="xl" loading-auto v-if="ability.can('manage', 'map')" />
         </div>
       </div>
     </div>
