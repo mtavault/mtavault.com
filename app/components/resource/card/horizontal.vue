@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
-import { difficultyColors } from '~/utils/resource';
+import { difficultyColors, typeIcons } from '~/utils/resource';
 
 const props = defineProps<{
   res: any;
@@ -73,10 +73,18 @@ const downloadMap = async () => {
       <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
       {{ difficulty[res.difficulty] }}
     </span>
+    <span class="absolute top-2.5 left-2.5 hidden items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium capitalize sm:inline-flex" v-else>
+      <UIcon :name="typeIcons[res.type as keyof typeof typeIcons]" class="size-3" />
+      {{ res.type }}
+    </span>
 
     <!-- Name, authors & tags -->
     <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <h3 class="truncate text-lg! leading-tight font-bold text-highlighted sm:text-xl!" :title="res.name">{{ res.name }}</h3>
+      <div class="flex min-w-0 items-center gap-2">
+        <h3 class="truncate text-lg! leading-tight font-bold text-highlighted sm:text-xl!" :title="res.name">{{ res.name }}</h3>
+        <UBadge v-if="res.isPublished === false" label="Waiting" title="Waiting for approval" icon="fas:clock" color="info" variant="soft" size="sm" class="shrink-0 rounded-full px-2" />
+        <UBadge v-if="res.isPrivate" label="Private" icon="fas:lock" color="warning" variant="soft" size="sm" class="shrink-0 rounded-full px-2" />
+      </div>
       <div class="flex max-h-7 flex-wrap items-center gap-1 overflow-hidden text-sm text-muted">
         <span class="max-sm:hidden">by</span>
         <ResourceAuthor v-for="author in res.authors" :key="author.id" :author="author" class="relative z-20" />

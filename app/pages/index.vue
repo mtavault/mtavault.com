@@ -55,7 +55,7 @@ watch(
   <UContainer>
     <div class="flex flex-col gap-16 my-16">
       <PageDiscoverResourceShelf sort-variant="latest" resource-variant="map" />
-      <PageDiscoverResourceShelf sort-variant="popular" resource-variant="map" />
+      <PageDiscoverResourceShelf sort-variant="trending" resource-variant="map" />
 
       <PageDiscoverResourceShelf sort-variant="latest" resource-variant="model" />
       <PageDiscoverResourceShelf sort-variant="popular" resource-variant="model" />

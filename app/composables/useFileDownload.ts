@@ -13,7 +13,7 @@ export const useFileDownload = () => {
 
     try {
       const query = version ? `?version=${encodeURIComponent(version)}` : '';
-      const response = await fetch(`${config.api}/resource/${id}/download${query}`);
+      const response = await fetch(`${config.api}/resource/${id}/download${query}`, { credentials: 'include' });
       if (!response.ok) {
         throw new Error(`${response.statusText} (code:${response.status})`);
       }

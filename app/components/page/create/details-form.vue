@@ -1,0 +1,137 @@
+<script lang="ts" setup>
+import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
+import type { ResourceForm } from '~/utils/resource-form';
+
+const props = defineProps<{ upload: ResourceUpload; tags: string[]; ownAuthors: UploadAuthor[]; isReviewed: boolean }>();
+const emit = defineEmits<{ created: [slug: string]; restart: [] }>();
+
+const { $api } = useNuxtApp();
+const { user } = useUserSession();
+const toast = useToast();
+
+const { type, suggestion } = props.upload;
+
+const hasAuthorName = props.ownAuthors.length > 0;
+const isOwn = (author: UploadAuthor) => props.ownAuthors.some((own) => own.id === author.id);
+
+const getAuthors = () => {
+  if (!hasAuthorName || suggestion.authors.some(isOwn)) return suggestion.authors;
+
+  return [...props.ownAuthors.slice(0, 1), ...suggestion.authors];
+};
+
+const form = ref<ResourceForm>({
+  name: suggestion.name,
+  description: '',
+  content: '',
+  video: '',
+  gamemode: suggestion.gamemode,
+  difficulty: undefined,
+  resourceType: suggestion.resourceType,
+  objectId: findModelId(props.upload.models ?? []),
+  tags: [],
+  isDownloadable: true,
+  isPrivate: false,
+});
+const authors = ref<UploadAuthor[]>(getAuthors());
+const ownName = ref<string>(hasAuthorName ? '' : (user.value?.displayName ?? ''));
+const isSending = ref(false);
+
+const size = computed(() => {
+  const mb = props.upload.size / (1024 * 1024);
+  return mb < 0.1 ? `${Math.ceil(props.upload.size / 1024)} KB` : `${mb.toFixed(1)} MB`;
+});
+const contents = computed(() => {
+  const { objects, models } = props.upload;
+  if (objects !== undefined) return `${objects.toLocaleString('en-US')} objects`;
+
+  return models?.slice(0, 3).join(', ');
+});
+const fileInfo = computed(() => [size.value, contents.value].filter(Boolean).join(' • '));
+
+/** Admins can also upload what others made */
+const getAuthorError = () => {
+  const hasOwnName = Boolean(ownName.value.trim());
+  if (!authors.value.length && !hasOwnName) return { name: hasAuthorName ? 'authors' : 'ownName', message: 'Add at least one author' };
+
+  if (!props.isReviewed) return;
+
+  if (!hasAuthorName && !hasOwnName) return { name: 'ownName', message: 'Your author name is required' };
+
+  if (hasAuthorName && !authors.value.some(isOwn)) return { name: 'authors', message: `One of the authors has to be you: ${props.ownAuthors.map((author) => author.name).join(' or ')}` };
+};
+
+const validate = () => {
+  const errors = validateResourceForm(form.value, type);
+
+  const authorError = getAuthorError();
+  if (authorError) errors.push(authorError);
+
+  return errors;
+};
+
+const submit = async () => {
+  isSending.value = true;
+
+  const { video, ...fields } = form.value;
+  const body = {
+    ...fields,
+    videoID: getYoutubeId(video) ?? null,
+    authorIds: authors.value.flatMap((author) => author.id ?? []),
+    newAuthors: authors.value.filter((author) => !author.id).map((author) => author.name),
+    ownName: ownName.value,
+  };
+
+  try {
+    const { slug } = await $api<{ slug: string }>(`/upload/${props.upload.id}`, { method: 'POST', body });
+    emit('created', slug);
+  } catch (err: any) {
+    toast.add({ title: `Could not create your ${type}`, description: err?.data?.message ?? 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
+  } finally {
+    isSending.value = false;
+  }
+};
+</script>
+<template>
+  <div class="flex flex-col gap-4">
+    <UPageCard>
+      <div class="flex items-center gap-4">
+        <UIcon name="fas:file-zipper" class="size-8 shrink-0 text-primary" />
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold wrap-anywhere text-highlighted">{{ upload.fileName }}</p>
+          <p class="text-sm text-muted">{{ fileInfo }}</p>
+        </div>
+        <UButton label="Change file" color="neutral" :disabled="isSending" class="shrink-0" @click="emit('restart')" />
+      </div>
+    </UPageCard>
+
+    <UPageCard>
+      <!-- Only while typing. A message that comes or goes when a field is left would move the button away while it is clicked. -->
+      <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-6" @submit="submit">
+        <PageResourceFormFields v-model="form" :type="type" :tags="tags" :image-url="`/upload/${upload.id}/images`">
+          <template #authors>
+            <div v-if="!hasAuthorName" class="flex flex-col gap-2">
+              <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
+                <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
+              </UFormField>
+              <!-- Outside of the field, its search input would get the same id otherwise -->
+              <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+                Already have uploads on this site?
+                <PageUserAuthorRequests />
+              </p>
+            </div>
+
+            <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
+              <PageCreateAuthorSelect v-model="authors" />
+            </UFormField>
+          </template>
+        </PageResourceFormFields>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-default pt-6">
+          <UButton type="submit" :label="isReviewed ? `Submit ${type}` : `Publish ${type}`" icon="fas:paper-plane" variant="solid" size="lg" :loading="isSending" />
+          <p v-if="isReviewed" class="text-sm text-muted">Our team checks every upload before it goes public.</p>
+        </div>
+      </UForm>
+    </UPageCard>
+  </div>
+</template>

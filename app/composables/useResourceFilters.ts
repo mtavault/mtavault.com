@@ -6,6 +6,10 @@ const API_SORT = {
   latest: { sortBy: 'createdAt', sortOrder: 'desc' },
   oldest: { sortBy: 'createdAt', sortOrder: 'asc' },
   popular: { sortBy: 'views', sortOrder: 'desc' },
+  'popular-day': { sortBy: 'trending', sortOrder: 'desc', period: 'day' },
+  'popular-week': { sortBy: 'trending', sortOrder: 'desc', period: 'week' },
+  'popular-month': { sortBy: 'trending', sortOrder: 'desc', period: 'month' },
+  'popular-year': { sortBy: 'trending', sortOrder: 'desc', period: 'year' },
   name: { sortBy: 'name', sortOrder: 'asc' },
 };
 

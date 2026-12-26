@@ -2,7 +2,7 @@
 import { vAutoAnimate } from '@formkit/auto-animate';
 const props = defineProps<{
   resourceVariant: 'map' | 'model' | 'resource';
-  sortVariant: 'latest' | 'popular';
+  sortVariant: 'latest' | 'popular' | 'trending';
 }>();
 
 const { $api } = useNuxtApp();
@@ -16,6 +16,9 @@ const pageItems = computed(() => {
   return itemList.slice((page.value - 1) * 4, page.value * 4);
 });
 
+// The names of the same orders on the browse page
+const searchSort = { latest: 'latest', popular: 'popular', trending: 'popular-month' };
+
 const headers = {
   latest: {
     map: 'Latest Maps',
@@ -27,6 +30,11 @@ const headers = {
     model: 'Popular Models',
     resource: 'Popular Resources',
   },
+  trending: {
+    map: 'Recently Popular Maps',
+    model: 'Recently Popular Models',
+    resource: 'Recently Popular Resources',
+  },
 };
 </script>
 <template>
@@ -35,7 +43,7 @@ const headers = {
       <div class="flex items-center gap-2">
         <UIcon :name="sortVariant === 'latest' ? 'fas:clock' : 'fas:fire'" class="size-5 text-primary" />
         <h4 class="mr-2">{{ headers[sortVariant][resourceVariant] }}</h4>
-        <UButton label="View All" :to="`search?variant=${resourceVariant}&sortBy=${sortVariant}`" color="neutral" />
+        <UButton label="View All" :to="`search?variant=${resourceVariant}&sortBy=${searchSort[sortVariant]}`" color="neutral" />
       </div>
       <UPagination v-model:page="page" :items-per-page="4" :total="data?.length || 0" size="sm" variant="soft" :ui="{ root: 'max-md:hidden' }">
         <template #item><div /></template>

@@ -1,0 +1,46 @@
+import type { FormError } from '@nuxt/ui';
+import type { VariantType } from './resource';
+
+export const MAX_NAME_LENGTH = 100;
+export const MAX_SUMMARY_LENGTH = 200;
+export const MAX_CONTENT_LENGTH = 10_000;
+export const MAX_TAGS = 10;
+
+/** Everything an author can change, used to create and to edit */
+export type ResourceForm = {
+  name: string;
+  description: string;
+  content: string;
+  /** A link or the id of the video */
+  video: string;
+  /** Only for maps */
+  gamemode?: string;
+  difficulty?: string;
+  /** Only for resources */
+  resourceType?: string;
+  /** Only for models, the id of the model it replaces */
+  objectId?: number | null;
+  tags: string[];
+  isDownloadable: boolean;
+  isPrivate: boolean;
+};
+
+const requiredFields: Record<VariantType, { name: 'gamemode' | 'difficulty' | 'resourceType' | 'objectId'; message: string }[]> = {
+  map: [
+    { name: 'gamemode', message: 'Select a gamemode' },
+    { name: 'difficulty', message: 'Select a difficulty' },
+  ],
+  resource: [{ name: 'resourceType', message: 'Select what it is' }],
+  model: [{ name: 'objectId', message: 'Enter the id of the model it replaces' }],
+};
+
+export function validateResourceForm(form: ResourceForm, type: VariantType) {
+  const errors: FormError[] = requiredFields[type].filter(({ name }) => !form[name]);
+
+  if (!form.name.trim()) errors.push({ name: 'name', message: `Your ${type} needs a name` });
+  if (form.video.trim() && !getYoutubeId(form.video)) errors.push({ name: 'video', message: 'This is not a YouTube link' });
+  if (form.content.length > MAX_CONTENT_LENGTH) errors.push({ name: 'content', message: `The description can't be longer than ${MAX_CONTENT_LENGTH} characters` });
+  if (form.tags.length > MAX_TAGS) errors.push({ name: 'tags', message: `You can only pick ${MAX_TAGS} tags` });
+
+  return errors;
+}

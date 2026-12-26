@@ -26,6 +26,13 @@ const { data, refresh, error } = await useResource(computed(() => route.params.i
         <ReuseTemplate icon="fas:dial" label="Difficulty" v-if="data.type === 'map'">
           {{ difficulty[data.difficulty] }}
         </ReuseTemplate>
+        <ReuseTemplate icon="fas:code" label="Kind" v-if="data.type === 'resource'">
+          {{ scriptTypes[data.resourceType] }}
+        </ReuseTemplate>
+        <ReuseTemplate icon="fas:cube" label="Replaces" v-if="data.type === 'model'">
+          {{ getModelName(data.objectId) ?? 'Model' }}
+          <p class="text-xs text-muted">id: {{ data.objectId }}</p>
+        </ReuseTemplate>
         <ReuseTemplate icon="fas:tags" label="Tags" v-if="data.tags?.length">
           <div class="flex items-center gap-1.5 flex-wrap">
             <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" />

@@ -25,13 +25,6 @@ watchDebounced(
   { debounce: 400, maxWait: 2000 },
 );
 
-const sortItems = computed(() => [
-  ...(search.value ? [{ label: 'Best match', value: 'relevance' }] : []),
-  { label: 'Latest', value: 'latest' },
-  { label: 'Oldest', value: 'oldest' },
-  { label: 'Most viewed', value: 'popular' },
-  { label: 'Name', value: 'name' },
-]);
 const limitItems = [RESOURCE_PAGE_SIZE, 48, 96].map((value) => ({ label: `${value} per page`, value }));
 
 const range = computed(() => {
@@ -82,22 +75,12 @@ const resetAll = () => {
                 <span class="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs leading-5 text-white">{{ active.length }}</span>
               </template>
             </UButton>
-            <p class="px-3 text-sm whitespace-nowrap text-muted tabular-nums max-sm:ml-auto" aria-live="polite">
+            <p class="px-1 text-sm whitespace-nowrap text-muted tabular-nums max-sm:ml-auto sm:px-3" aria-live="polite">
               <template v-if="range.total">{{ range.total.toLocaleString('en-US') }} {{ range.total === 1 ? 'result' : 'results' }}</template>
               <template v-else-if="!isLoading && !error">No results</template>
             </p>
             <USeparator orientation="vertical" class="h-6" />
-            <USelect
-              v-model="sort"
-              :items="sortItems"
-              variant="ghost"
-              icon="fas:arrow-down-wide-short"
-              aria-label="Sort by"
-              size="lg"
-              :content="{ align: 'end' }"
-              :ui="{ base: 'text-sm', leadingIcon: 'size-4 text-muted', trailingIcon: 'size-3.5' }"
-              class="w-40 font-medium"
-            />
+            <PageSearchSortMenu v-model="sort" :has-search="!!search" />
           </div>
         </div>
 

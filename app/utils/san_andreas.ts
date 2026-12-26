@@ -230,6 +230,20 @@ export const gtasaVehicles = {
   611: { name: 'Utility Trailer', model: 'utiltr1', category: 'Trailers', modifications: 'None', seats: 0 },
 };
 
+/** Name of a vehicle or an object */
+export const getModelName = (id: number): string | undefined => gtasaVehicles[id as keyof typeof gtasaVehicles]?.name ?? gtasaObjects[id]?.name;
+
+/** Files are usually named after the model they replace, or its id */
+export function findModelId(fileNames: string[]) {
+  const vehicles = new Map(Object.entries(gtasaVehicles).map(([id, { model }]) => [model.toLowerCase(), Number(id)]));
+  const objects = new Map(Object.values(gtasaObjects).map(({ id, name }) => [name.toLowerCase(), id]));
+
+  for (const name of fileNames) {
+    const id = vehicles.get(name) ?? objects.get(name) ?? (getModelName(Number(name)) && Number(name));
+    if (id) return id;
+  }
+}
+
 export const gtasaWeathers = (id: number) => {
   switch (id) {
     case 0:

@@ -15,7 +15,7 @@ const current = ref(0);
         <div class="flex flex-col gap-16">
           <div class="flex flex-col gap-4">
             <div class="flex flex-col">
-              <p class="text-muted text-sm font-semibold" v-if="data">{{ data.toLocaleString('en-US') }} resources</p>
+              <p class="text-muted text-sm font-semibold" v-if="data">» {{ data.toLocaleString('en-US') }} resources</p>
               <!-- Title -->
               <h1 class="font-bold text-highlighted">mtavault</h1>
               <!-- Description -->

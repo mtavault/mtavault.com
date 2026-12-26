@@ -3,7 +3,13 @@ const props = defineProps<{
   author: any;
 }>();
 
-const link = computed(() => ({ path: '/search', query: { author: props.author.name, exactAuthor: 'true' } }));
+// Without an account there is no profile, the search lists everything by that name instead
+const link = computed(() => {
+  const { username, name } = props.author;
+  if (username) return { name: 'users-username', params: { username } };
+
+  return { path: '/search', query: { author: name, exactAuthor: 'true' } };
+});
 
 // Most authors have no account and therefore no avatar
 const initial = computed(() => props.author.name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase());
@@ -12,8 +18,8 @@ const initial = computed(() => props.author.name.match(/[\p{L}\p{N}]/u)?.[0].toU
   <ULink
     raw
     :to="link"
-    :title="`Show everything by ${author.name}`"
-    class="group/author inline-flex min-w-0 max-w-56 items-center gap-1.5 rounded-full bg-elevated py-0.5 pr-2.5 pl-0.5 align-middle font-medium text-toned transition-colors hover:bg-primary hover:text-white"
+    :title="author.username ? `Show the profile of ${author.name}` : `Show everything by ${author.name}`"
+    class="group/author inline-flex min-w-0 max-w-56 items-center gap-1.5 rounded-full bg-elevated py-0.5 pr-2.5 pl-0.5 align-middle font-medium text-toned text-xs transition-colors hover:bg-primary hover:text-white"
   >
     <UAvatar
       :src="author.userId ? `/.avatars/${author.userId}.webp` : undefined"

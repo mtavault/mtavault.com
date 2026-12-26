@@ -1,3 +1,17 @@
+/** Also used in texts, like "your map" */
+export type VariantType = 'map' | 'resource' | 'model';
+
+export const typeIcons: Record<VariantType, string> = { map: 'fas:map', resource: 'fas:code', model: 'fas:cube' };
+
+/** First part of the address of their pages */
+export const typePaths: Record<VariantType, string> = { map: 'maps', resource: 'resources', model: 'models' };
+
+export const scriptTypes = {
+  gamemode: 'Gamemode',
+  tool: 'Tool',
+  misc: 'Other',
+};
+
 export const resourceTypes = {
   map: 'Maps',
   resource: 'Resources',

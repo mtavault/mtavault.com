@@ -1,0 +1,3 @@
+<template>
+  <PageAdminLinkedAuthors />
+</template>

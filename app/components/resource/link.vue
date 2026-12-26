@@ -1,17 +1,13 @@
 <script lang="ts" setup>
+import { typePaths, type VariantType } from '~/utils/resource';
+
 const props = defineProps<{
   id: any;
-  type: 'map' | 'model' | 'resource';
+  type: VariantType;
 }>();
-
-const typeLink = {
-  map: 'maps',
-  model: 'models',
-  resource: 'resources',
-};
 </script>
 <template>
-  <NuxtLink :to="`/${typeLink[type]}/${id}`">
+  <NuxtLink :to="`/${typePaths[type]}/${id}`">
     <slot />
   </NuxtLink>
 </template>
