@@ -1,32 +1,76 @@
 <script lang="ts" setup>
+type UsedObject = { id: number; amount: number };
+
+const COLLAPSED_COUNT = 5;
+const MAX_COUNT = 20;
+
 const route = useRoute();
-const { data, refresh, error } = await useResource(computed(() => route.params.id as string));
+const { data } = await useResource(computed(() => route.params.id as string));
+
+// Sorted by amount, so the first one is the most used
+const objects = computed<UsedObject[]>(() => (data.value.type === 'map' && data.value.meta?.objects) || []);
+
+const isExpanded = ref(false);
+const shownObjects = computed(() => objects.value.slice(0, isExpanded.value ? MAX_COUNT : COLLAPSED_COUNT));
+
+const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) * amount).toFixed(1)}%`;
 </script>
 <template>
-  <UPageCard icon="fas:cubes" title="Most Used Objects" v-if="data.type === 'map' && data.meta?.objects.length">
-    <UScrollArea class="max-h-96 pr-3" shadow>
-      <div class="space-y-3">
-        <UPageCard :to="`https://dev.prineside.com/en/gtasa_samp_model_id/model/${object.id}`" target="_blank" external variant="naked" v-for="object in data.meta.objects.slice(0, 20)">
-          <div class="flex gap-2 items-center">
-            <div class="aspect-square relative overflow-hidden rounded-lg size-12">
-              <NuxtImg :src="`/.objects/${object.id}.webp`" provider="cdn" class="scale-250" width="150" lazy />
+  <UPageCard v-if="objects.length" icon="fas:cubes" title="Most Used Objects" :ui="{ container: 'gap-y-3', description: 'text-xs text-muted' }">
+    <template #description>{{ objects.length.toLocaleString('en-US') }} different {{ objects.length === 1 ? 'object' : 'objects' }}</template>
+
+    <!-- Only scrolls next to the page content, where a long list would not fit on the screen. The key updates the fade, which is only set up once. -->
+    <UScrollArea id="most-used-objects" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>
+      <ul class="flex flex-col gap-1">
+        <li v-for="object in shownObjects" :key="object.id">
+          <ULink
+            raw
+            :to="`https://dev.prineside.com/en/gtasa_samp_model_id/model/${object.id}`"
+            target="_blank"
+            external
+            class="group/object flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-elevated focus-visible:bg-elevated"
+          >
+            <div class="size-10 shrink-0 overflow-hidden rounded-md">
+              <NuxtImg :src="`/.objects/${object.id}.webp`" provider="cdn" class="size-full scale-250 object-cover" width="150" height="150" loading="lazy" alt="" />
             </div>
-            <div class="flex flex-col flex-1 gap-1">
-              <div class="flex items-center justify-between">
-                <div class="flex flex-col">
-                  <p class="text-sm font-semibold">{{ gtasaObjects[object.id]?.name ?? 'Unknown' }}</p>
-                  <p class="text-muted text-xs">id: {{ object.id }}</p>
-                </div>
-                <div class="flex flex-col items-end">
-                  <p class="text-sm">×{{ Intl.NumberFormat('en-us', { notation: 'compact' }).format(object.amount) }}</p>
-                  <p class="text-muted text-xs">{{ ((100 / data.meta?.total_objects) * object.amount).toFixed(1) }}%</p>
-                </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex justify-between gap-2 text-sm font-medium text-highlighted">
+                <span class="truncate">{{ gtasaObjects[object.id]?.name ?? 'Unknown' }}</span>
+                <span class="shrink-0 tabular-nums">×{{ object.amount.toLocaleString('en-US') }}</span>
               </div>
-              <UProgress :max="data.meta?.total_objects" :model-value="object.amount" size="xs" />
+
+              <div class="flex justify-between gap-2 text-xs text-muted tabular-nums">
+                <span class="flex items-center gap-1.5">
+                  id {{ object.id }}
+                  <UIcon
+                    name="fas:arrow-up-right-from-square"
+                    class="size-2.5 shrink-0 opacity-0 transition-opacity group-hover/object:opacity-100 group-focus-visible/object:opacity-100 pointer-coarse:opacity-100"
+                  />
+                </span>
+                <span>{{ getShare(object.amount) }}</span>
+              </div>
+
+              <!-- Compared to the most used object, a share of all objects would leave nearly every bar empty -->
+              <UProgress :max="objects[0]!.amount" :model-value="object.amount" size="xs" class="mt-1" aria-hidden="true" />
             </div>
-          </div>
-        </UPageCard>
-      </div>
+          </ULink>
+        </li>
+      </ul>
     </UScrollArea>
+
+    <UButton
+      v-if="objects.length > COLLAPSED_COUNT"
+      :label="isExpanded ? 'Show less' : 'Show more'"
+      :trailing-icon="isExpanded ? 'fas:chevron-up' : 'fas:chevron-down'"
+      :aria-expanded="isExpanded"
+      aria-controls="most-used-objects"
+      color="neutral"
+      size="sm"
+      block
+      class="justify-center"
+      :ui="{ trailingIcon: 'ms-0 size-3' }"
+      @click="isExpanded = !isExpanded"
+    />
   </UPageCard>
 </template>

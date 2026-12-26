@@ -18,13 +18,6 @@ const difficultyColor = computed(() => difficultyColors[props.res.difficulty as 
 const MAX_TAGS = 5;
 const tags = computed(() => props.res.tags?.map((tag) => tag.tagId) ?? []);
 
-const compact = (value?: number) => Intl.NumberFormat('en-us', { notation: 'compact' }).format(value || 0);
-const stats = computed(() => [
-  { icon: 'fas:eye', label: 'Views', value: compact(props.res.views) },
-  { icon: 'fas:download', label: 'Downloads', value: compact(props.res.downloads) },
-  { icon: 'fas:heart', label: 'Likes', value: compact(props.res.favs?.length) },
-]);
-
 const size = computed(() => {
   const version = props.res.versions?.find((v: any) => v.isLatest);
   if (!version?.size) return;
@@ -101,15 +94,7 @@ const downloadMap = async () => {
 
     <!-- Stats, date & size -->
     <div class="hidden shrink-0 flex-col items-end gap-2 text-sm text-muted tabular-nums md:flex">
-      <dl class="flex gap-4">
-        <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-1.5" :title="stat.label">
-          <dt>
-            <UIcon :name="stat.icon" class="block size-3.5" />
-            <span class="sr-only">{{ stat.label }}</span>
-          </dt>
-          <dd class="font-medium text-toned">{{ stat.value }}</dd>
-        </div>
-      </dl>
+      <ResourceStats :res="res" />
       <p class="text-xs">
         <time :datetime="res.createdAt">{{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' }) }}</time>
         <template v-if="size"> • {{ size }}</template>

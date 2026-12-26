@@ -7,7 +7,7 @@ const props = defineProps<{
 }>();
 
 const toast = useToast();
-const { downloadFile, progress, completed, error: downloadError, downloading } = useFileDownload();
+const { downloadFile, error: downloadError, downloading } = useFileDownload();
 
 const { coverImage } = useBlurredCover();
 
@@ -107,44 +107,27 @@ const downloadMap = async () => {
                 <USeparator />
                 <!-- Description -->
                 <p class="text-muted text-sm" v-if="res.description">{{ res.description }}</p>
-                <p class="text-muted text-xs italic" v-else>No description...</p>
-                <USeparator />
                 <!-- Tags -->
                 <div class="flex items-center gap-1.5 flex-wrap" v-if="res.tags?.length">
                   <ResourceTag v-for="tag in res.tags" :key="tag.tagId" :tag="tag.tagId" class="z-60" />
                 </div>
-                <!-- Data (Views, Downloads, Rating, Awards, Release Date) -->
-                <ul class="flex gap-4">
-                  <li>
-                    <UUser :avatar="{ icon: 'fas:eye' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(res.views)" />
-                  </li>
-                  <li>
-                    <UUser :avatar="{ icon: 'fas:download' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(res.downloads)" />
-                  </li>
-                  <li>
-                    <UUser :avatar="{ icon: 'fas:hearts' }" :description="res.favs?.length || '0'" />
-                  </li>
-                  <li>
-                    <UUser :avatar="{ icon: 'fas:award' }" :description="res.awardCount || '0'" />
-                  </li>
-                </ul>
-                <USeparator />
-                <!-- Buttons -->
-                <div class="flex justify-between gap-4 z-60">
-                  <UUser :avatar="{ icon: 'fas:calendar-days' }">
-                    <template #description>
-                      {{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
-                    </template>
-                  </UUser>
+                <!-- Stats, date & download -->
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex flex-col gap-2 text-muted">
+                    <ResourceStats :res="res" />
+                    <time class="text-xs" :datetime="res.createdAt">
+                      {{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' }) }}
+                    </time>
+                  </div>
                   <UButton
-                    label="Download"
-                    color="primary"
+                    v-if="res.isDownloadable && res.versions?.length"
                     icon="fas:download"
                     variant="solid"
-                    size="sm"
+                    size="xl"
+                    class="z-60 shrink-0 rounded-full p-3"
+                    :aria-label="`Download ${res.name}`"
+                    :loading="downloading"
                     @click="downloadMap"
-                    :disabled="downloading || downloadError?.length > 0"
-                    v-if="res.isDownloadable"
                   />
                 </div>
               </div>

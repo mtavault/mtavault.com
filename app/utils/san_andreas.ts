@@ -307,19 +307,19 @@ export const gtasaWeathers = (id: number) => {
     case 38:
       return 'Bright, Foggy, Orange';
     case 39:
-      'Very Bright';
+      return 'Very Bright';
     case 40:
     case 41:
     case 42:
       return 'Blue/Purple, Cloudy';
     case 43:
-      'Toxic, Contaminated Clouds';
+      return 'Toxic, Contaminated Clouds';
     case 44:
-      'Black/White';
+      return 'Black/White';
     case 118:
-      'Pink, Stormy';
+      return 'Pink, Stormy';
     default:
-      return 'Unknown';
+      return 'Custom';
   }
 };
 

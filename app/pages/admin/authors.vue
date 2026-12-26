@@ -14,7 +14,7 @@ const tabs = computed<NavigationMenuItem[]>(() => [
 </script>
 <template>
   <PageAdminPanel title="Authors">
-    <UNavigationMenu :items="tabs" :ui="{ root: 'border-b border-default py-2', item: 'py-0', link: 'px-4 gap-2', linkLabel: 'font-normal' }" />
+    <AppTabs :items="tabs" />
     <NuxtPage />
   </PageAdminPanel>
 </template>

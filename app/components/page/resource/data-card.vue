@@ -1,60 +1,103 @@
 <script lang="ts" setup>
-const [DefineTemplate, ReuseTemplate] = createReusableTemplate();
+import { difficultyColors, scriptTypes } from '~/utils/resource';
+
+const [DefineRow, ReuseRow] = createReusableTemplate<{ icon: string; label: string }>();
+
+const MAX_VEHICLES = 3;
+
 const route = useRoute();
-const { data, refresh, error } = await useResource(computed(() => route.params.id as string));
+const { data } = await useResource(computed(() => route.params.id as string));
+
+const isMap = computed(() => data.value.type === 'map');
+const difficultyColor = computed(() => difficultyColors[data.value.difficulty as keyof typeof difficultyColors]);
+
+// Uploaded files can contain ids that don't exist in the game
+const vehicles = computed<string[]>(() => (data.value.meta?.vehicles ?? []).map((id: number) => getModelName(id) ?? `id ${id}`));
+
+const showAllVehicles = ref(false);
+const shownVehicles = computed(() => (showAllVehicles.value ? vehicles.value : vehicles.value.slice(0, MAX_VEHICLES)));
+const hiddenVehicles = computed(() => vehicles.value.length - shownVehicles.value.length);
+
+const searchLink = (query: Record<string, string>) => ({ path: '/search', query: { variant: 'map', ...query } });
 </script>
 <template>
-  <DefineTemplate v-slot="{ icon, label, $slots }">
-    <div class="grid grid-cols-7 items-baseline">
-      <div class="col-span-1">
-        <UAvatar :icon="icon" />
-      </div>
-      <div class="col-span-2 text-sm font-semibold">
+  <DefineRow v-slot="{ icon, label, $slots }">
+    <div class="flex items-start justify-between gap-4 py-2.5">
+      <dt class="flex shrink-0 items-center gap-2.5 text-muted">
+        <UIcon :name="icon" class="size-4 shrink-0" />
         {{ label }}
-      </div>
-      <div class="col-span-4 text-sm">
+      </dt>
+      <dd class="min-w-0 text-right font-medium text-highlighted wrap-break-word">
         <component :is="$slots.default" />
-      </div>
+      </dd>
     </div>
-  </DefineTemplate>
+  </DefineRow>
+
   <UPageCard>
-    <div class="flex flex-col gap-8">
-      <ul class="flex flex-col gap-4">
-        <ReuseTemplate icon="fas:gamepad-modern" label="Gamemode" v-if="data.type === 'map'">
-          {{ gamemode[data.gamemode] }}
-        </ReuseTemplate>
-        <ReuseTemplate icon="fas:dial" label="Difficulty" v-if="data.type === 'map'">
-          {{ difficulty[data.difficulty] }}
-        </ReuseTemplate>
-        <ReuseTemplate icon="fas:code" label="Kind" v-if="data.type === 'resource'">
-          {{ scriptTypes[data.resourceType] }}
-        </ReuseTemplate>
-        <ReuseTemplate icon="fas:cube" label="Replaces" v-if="data.type === 'model'">
-          {{ getModelName(data.objectId) ?? 'Model' }}
-          <p class="text-xs text-muted">id: {{ data.objectId }}</p>
-        </ReuseTemplate>
-        <ReuseTemplate icon="fas:tags" label="Tags" v-if="data.tags?.length">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" />
-          </div>
-        </ReuseTemplate>
-        <ReuseTemplate icon="fas:cubes" label="Objects" v-if="data.type === 'map'">
-          {{ Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.meta?.total_objects) }}
-        </ReuseTemplate>
+    <dl class="-my-2.5 divide-y divide-default text-sm">
+      <template v-if="isMap">
+        <ReuseRow icon="fas:gamepad-modern" label="Gamemode">
+          <ULink raw :to="searchLink({ gamemode: data.gamemode })" title="Show all maps of this gamemode" class="underline-offset-4 hover:underline">
+            {{ gamemode[data.gamemode] ?? data.gamemode }}
+          </ULink>
+        </ReuseRow>
 
-        <ReuseTemplate icon="fas:clock" label="Time" v-if="data.type === 'map'">
-          {{ data.meta?.time }}
-        </ReuseTemplate>
+        <ReuseRow icon="fas:dial" label="Difficulty">
+          <ULink
+            raw
+            :to="searchLink({ difficulty: data.difficulty })"
+            title="Show all maps of this difficulty"
+            class="inline-flex items-center gap-2 underline-offset-4 hover:underline"
+            :class="difficultyColor?.text"
+          >
+            <span class="size-2 shrink-0 rounded-full" :class="difficultyColor?.dot" />
+            {{ difficulty[data.difficulty] ?? data.difficulty }}
+          </ULink>
+        </ReuseRow>
 
-        <ReuseTemplate icon="fas:cloud" label="Weather" v-if="data.type === 'map'">
-          {{ gtasaWeathers(data.meta?.weather) }}
-          <p class="text-xs text-muted">id: {{ data.meta.weather }}</p>
-        </ReuseTemplate>
+        <ReuseRow v-if="data.meta?.total_objects" icon="fas:cubes" label="Objects">
+          <span class="tabular-nums">{{ data.meta.total_objects.toLocaleString('en-US') }}</span>
+        </ReuseRow>
 
-        <ReuseTemplate icon="fas:cars" label="Vehicles" v-if="data.type === 'map'">
-          {{ data.meta?.vehicles.map((x) => gtasaVehicles[x].name).join(', ') }}
-        </ReuseTemplate>
-      </ul>
-    </div>
+        <ReuseRow v-if="data.meta?.time" icon="fas:clock" label="Time">
+          <span class="tabular-nums">{{ data.meta.time }}</span>
+        </ReuseRow>
+
+        <ReuseRow v-if="data.meta?.weather != null" icon="fas:cloud" label="Weather">
+          {{ gtasaWeathers(data.meta.weather) }}
+          <span class="text-xs font-normal whitespace-nowrap text-muted">id {{ data.meta.weather }}</span>
+        </ReuseRow>
+
+        <ReuseRow v-if="vehicles.length" icon="fas:cars" label="Vehicles">
+          {{ shownVehicles.join(', ') }}
+          <UButton
+            v-if="hiddenVehicles"
+            :label="`+${hiddenVehicles}`"
+            :aria-label="`Show ${hiddenVehicles} more vehicles`"
+            color="neutral"
+            size="xs"
+            class="ml-0.5 rounded-full px-2 py-0 align-middle"
+            @click="showAllVehicles = true"
+          />
+        </ReuseRow>
+      </template>
+
+      <ReuseRow v-else-if="data.type === 'resource'" icon="fas:code" label="Kind">
+        {{ scriptTypes[data.resourceType as keyof typeof scriptTypes] }}
+      </ReuseRow>
+
+      <ReuseRow v-else icon="fas:cube" label="Replaces">
+        {{ getModelName(data.objectId) ?? 'Model' }}
+        <span class="text-xs font-normal whitespace-nowrap text-muted">id {{ data.objectId }}</span>
+      </ReuseRow>
+
+      <!-- Tags need the full width -->
+      <div v-if="data.tags?.length" class="py-3">
+        <dt class="sr-only">Tags</dt>
+        <dd class="flex flex-wrap gap-1.5">
+          <ResourceTag v-for="tag in data.tags" :key="tag.tagId" :tag="tag.tagId" />
+        </dd>
+      </div>
+    </dl>
   </UPageCard>
 </template>

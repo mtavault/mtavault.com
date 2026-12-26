@@ -1,5 +1,11 @@
 <script lang="ts" setup>
 const data = defineModel<any>({ required: true });
+
+const compact = (value: number) => Intl.NumberFormat('en-us', { notation: 'compact' }).format(value);
+const stats = computed(() => [
+  { icon: 'fas:eye', label: 'Views', value: data.value.views || 0 },
+  { icon: 'fas:download', label: 'Downloads', value: data.value.downloads || 0 },
+]);
 </script>
 <template>
   <UPageCard variant="naked">
@@ -18,7 +24,10 @@ const data = defineModel<any>({ required: true });
           </div>
           <div class="text-sm text-muted z-60 flex flex-wrap items-center gap-1">
             by
-            <ResourceAuthor :author="author" :key="author.id" class="z-60" v-for="(author, index) in data.authors" />
+            <ResourceAuthor :author="author" :key="author.id" class="z-60" v-for="author in data.authors" />
+            <span class="ml-1 whitespace-nowrap">
+              • <time class="ml-1" :datetime="data.createdAt">{{ new Date(data.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' }) }}</time>
+            </span>
           </div>
         </div>
 
@@ -26,30 +35,20 @@ const data = defineModel<any>({ required: true });
         <p class="text-sm text-muted" v-if="data.description">{{ data.description }}</p>
       </div>
 
-      <div class="sm:ml-auto flex sm:items-end flex-col justify-between gap-4">
+      <div class="flex items-center justify-between gap-4 sm:ml-auto sm:flex-col sm:items-end">
         <!-- Like Button -->
         <ResourceLikeButton :resource-id="data.id" v-model:liked="data.isFavorited" v-model:count="data.favCount" />
 
-        <!-- Info -->
-
-        <ul class="flex flex-wrap sm:justify-end gap-x-4 gap-y-2">
-          <li>
-            <UUser :avatar="{ icon: 'fas:eye' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.views)" />
-          </li>
-          <li>
-            <UUser :avatar="{ icon: 'fas:download' }" :description="Intl.NumberFormat('en-us', { notation: 'compact' }).format(data.downloads)" />
-          </li>
-          <li>
-            <UUser :avatar="{ icon: 'fas:award' }" :description="data.awardCount || '0'" />
-          </li>
-          <li>
-            <UUser :avatar="{ icon: 'fas:calendar-days' }">
-              <template #description>
-                {{ new Date(data.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric', day: '2-digit' }) }}
-              </template>
-            </UUser>
-          </li>
-        </ul>
+        <!-- Stats -->
+        <dl class="flex gap-4 text-sm text-muted tabular-nums">
+          <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-1.5" :title="`${stat.value.toLocaleString('en-US')} ${stat.label.toLowerCase()}`">
+            <dt>
+              <UIcon :name="stat.icon" class="block size-4" />
+              <span class="sr-only">{{ stat.label }}</span>
+            </dt>
+            <dd class="font-medium text-highlighted">{{ compact(stat.value) }}</dd>
+          </div>
+        </dl>
       </div>
     </div>
   </UPageCard>

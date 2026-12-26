@@ -106,16 +106,7 @@ useSeoMeta({
 
       <div class="flex flex-col gap-6" :class="{ 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start': hasSidebar }">
         <div class="flex min-w-0 flex-col gap-4">
-          <UNavigationMenu
-            :items="navItems"
-            :ui="{
-              root: 'border-b border-default py-2 gap-4',
-              item: 'py-0',
-              link: 'px-4 gap-2',
-              linkLeadingIcon: 'size-5',
-              linkLabel: 'font-normal',
-            }"
-          />
+          <AppTabs :items="navItems" />
           <NuxtPage :is-me="isMe" :user-id="data.id" :user-name="name" />
         </div>
 

@@ -32,7 +32,7 @@ useViewCounter(data.value);
       <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-9">
         <PageResourceHeader v-model="data" />
 
-        <PageResourceTabs :items="navItems" />
+        <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />
       </div>
       <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-3">

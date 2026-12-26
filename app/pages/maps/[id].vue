@@ -68,7 +68,7 @@ useViewCounter(data.value);
         <PageResourceHeader v-model="data" />
 
         <!-- Content Container -->
-        <PageResourceTabs :items="navItems" />
+        <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />
       </div>
       <div class="max-lg:w-full lg:col-span-3 md:p-4 lg:sticky top-(--ui-header-height)">
