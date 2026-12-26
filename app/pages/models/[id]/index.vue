@@ -8,5 +8,6 @@ const { data } = await useResource(computed(() => route.params.id as string));
     <ModelViewer v-if="data.isDownloadable || data.canEdit" :files-url="`/resource/${data.id}/files`" />
     <PageResourceVideo :video-id="data.videoID" />
     <PageResourceDescription v-if="data.content" :content="data.content" />
+    <PageResourceComments />
   </div>
 </template>

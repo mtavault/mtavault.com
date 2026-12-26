@@ -21,25 +21,15 @@ if (error.value || data.value?.type !== 'map') {
 
 const navItems: NavigationMenuItem[] = [
   {
-    label: 'Description',
+    label: 'Map',
     to: {
       name: 'maps-id',
       params: {
         id: route.params.id,
       },
     },
-    icon: 'fas:file-lines',
+    icon: 'fas:map',
     exact: true,
-  },
-  {
-    label: 'Comments',
-    to: {
-      name: 'maps-id-comments',
-      params: {
-        id: route.params.id,
-      },
-    },
-    icon: 'fas:comments',
   },
   {
     label: 'Files',
@@ -79,11 +69,14 @@ useViewCounter(data.value);
           <!-- Data Card -->
           <PageResourceDataCard />
 
-          <!-- Custom Models Card -->
-          <PageResourceModelMatches :resource="data" />
-
           <!-- Most Used Objects Card -->
           <PageResourceMostUsedObjects />
+
+          <!-- Custom Models Card, appears later and would push down the objects -->
+          <PageResourceModelMatches :resource="data" />
+
+          <!-- Similar Maps -->
+          <PageResourceSimilar :resource="data" />
         </div>
       </div>
     </div>

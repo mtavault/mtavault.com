@@ -9,7 +9,10 @@ const props = defineProps<{ resource: any }>();
 
 const { $api } = useNuxtApp();
 
-const { data: matches } = await useAsyncData(`model-matches-${props.resource.id}`, () => $api<{ total: number; data: Match[] }>(`/resource/${props.resource.id}/model-matches`));
+// Loads in the browser, so the page doesn't have to wait for it. Most resources have no matches, so there is no placeholder that would disappear again.
+const { data: matches } = useLazyAsyncData(`model-matches-${props.resource.id}`, () => $api<{ total: number; data: Match[] }>(`/resource/${props.resource.id}/model-matches`), {
+  server: false,
+});
 
 // Models list the maps that use them, and maps the uploaded models they use
 const matchingType = props.resource.type === 'model' ? 'map' : 'model';

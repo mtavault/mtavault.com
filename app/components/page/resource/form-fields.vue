@@ -94,4 +94,6 @@ const videoID = computed(() => getYoutubeId(form.value.video));
   <USwitch v-model="form.isDownloadable" label="Allow downloads" description="Without this, the page stays visible but nobody can download the file." />
 
   <USwitch v-model="form.isPrivate" label="Private" description="Only the authors can open it. For everyone else it disappears from the search and from your profile." />
+
+  <slot name="admin" />
 </template>

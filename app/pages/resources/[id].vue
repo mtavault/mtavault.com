@@ -17,7 +17,7 @@ if (error.value || data.value?.type !== 'resource') {
 }
 
 const params = { id: route.params.id as string };
-const navItems: NavigationMenuItem[] = [{ label: 'Description', to: { name: 'resources-id', params }, icon: 'fas:file-lines', exact: true }];
+const navItems: NavigationMenuItem[] = [{ label: 'Resource', to: { name: 'resources-id', params }, icon: 'fas:code', exact: true }];
 
 if (data.value.canEdit) navItems.push({ label: 'Edit', to: { name: 'resources-id-edit', params }, icon: 'fas:pen' });
 
@@ -38,6 +38,7 @@ useViewCounter(data.value);
       <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-4 xl:col-span-3">
         <PageResourceDownload :resource="data" />
         <PageResourceDataCard />
+        <PageResourceSimilar :resource="data" />
       </div>
     </div>
   </UContainer>

@@ -20,6 +20,8 @@ useSeoMeta({ robots: 'noindex' });
 const getSaved = (): ResourceForm => ({
   name: data.value.name as string,
   sfu: data.value.sfu as string,
+  createdAt: toDay(data.value.createdAt),
+  isFeatured: data.value.isFeatured as boolean,
   description: (data.value.description ?? '') as string,
   content: (data.value.content ?? '') as string,
   video: (data.value.videoID ?? '') as string,
@@ -50,10 +52,15 @@ const canLeave = ref(false);
 const getAuthorKey = (list: UploadAuthor[]) => JSON.stringify(list.map((author) => author.id ?? author.name).sort());
 const hasNewAuthors = computed(() => getAuthorKey(authors.value) !== getAuthorKey(savedAuthors.value));
 
+const today = toDay(new Date());
+const isValidDate = (day?: string) => !!day && day >= MIN_DATE && day <= today;
+
 const validate = () => {
   const errors = validateResourceForm(form.value, data.value.type);
   // Addresses from the old site can look different, they only have to be valid once they are changed
   if (form.value.sfu !== saved.value.sfu && !isValidUrlName(form.value.sfu)) errors.push({ name: 'sfu', message: 'Use lowercase letters, numbers and single dashes between them' });
+  // Some old uploads have a broken date, which must not block other changes. A half typed date is empty.
+  if (form.value.createdAt !== saved.value.createdAt && !isValidDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick a day between 2003 and today' });
   if (hasNewAuthors.value && !authors.value.length) errors.push({ name: 'authors', message: 'Add at least one author' });
 
   return errors;
@@ -140,7 +147,8 @@ useEventListener('beforeunload', (event) => {
 <template>
   <div class="flex flex-col gap-4">
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
-    <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
+    <!-- The browser would also block uploads with a broken old date, so only our own check is used -->
+    <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
       <UPageCard>
         <div class="flex flex-col gap-6">
           <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
@@ -153,6 +161,14 @@ useEventListener('beforeunload', (event) => {
             <template v-if="canEditAuthors" #authors>
               <UFormField label="Authors" name="authors" description="Everyone who worked on it. Authors with an account can edit this page." required>
                 <PageCreateAuthorSelect v-model="authors" />
+              </UFormField>
+            </template>
+
+            <template v-if="canManage" #admin>
+              <USwitch v-model="form.isFeatured" label="Featured" description="Shown in the big slider at the top of the start page." />
+
+              <UFormField label="Release date" name="createdAt" description="Shown on the page and used to sort by newest." required>
+                <UInput v-model="form.createdAt" type="date" :min="MIN_DATE" :max="today" size="lg" class="w-full sm:w-56" />
               </UFormField>
             </template>
           </PageResourceFormFields>

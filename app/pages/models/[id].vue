@@ -17,7 +17,7 @@ if (error.value || data.value?.type !== 'model') {
 }
 
 const params = { id: route.params.id as string };
-const navItems: NavigationMenuItem[] = [{ label: 'Description', to: { name: 'models-id', params }, icon: 'fas:file-lines', exact: true }];
+const navItems: NavigationMenuItem[] = [{ label: 'Model', to: { name: 'models-id', params }, icon: 'fas:cube', exact: true }];
 
 if (data.value.canEdit) navItems.push({ label: 'Edit', to: { name: 'models-id-edit', params }, icon: 'fas:pen' });
 
@@ -39,6 +39,7 @@ useViewCounter(data.value);
         <PageResourceDownload :resource="data" />
         <PageResourceDataCard />
         <PageResourceModelMatches :resource="data" />
+        <PageResourceSimilar :resource="data" />
       </div>
     </div>
   </UContainer>

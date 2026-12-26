@@ -13,6 +13,10 @@ export type ResourceForm = {
   name: string;
   /** Last part of the address, only admins can change it */
   sfu?: string;
+  /** Like 2024-12-31, only admins can change it */
+  createdAt?: string;
+  /** Only admins can change it */
+  isFeatured?: boolean;
   description: string;
   content: string;
   /** A link or the id of the video */
@@ -30,6 +34,12 @@ export type ResourceForm = {
   isDownloadable: boolean;
   isPrivate: boolean;
 };
+
+/** MTA was released in 2003 */
+export const MIN_DATE = '2003-01-01';
+
+/** All dates on the site are shown in UTC */
+export const toDay = (date: string | Date) => new Date(date).toISOString().slice(0, 10);
 
 /** The API checks this too */
 export const isValidUrlName = (value?: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value ?? '');
