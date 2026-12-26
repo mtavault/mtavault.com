@@ -17,7 +17,7 @@ const DRIVING_SPEED = 1.5;
 const MAX_FRAME_TIME = 0.1;
 
 /** From the front, slightly to the side and from above */
-const VIEW_DIRECTION = new Vector3(-0.75, 0.42, -1).normalize();
+const VIEW_DIRECTION = new Vector3(-1, 0.1, -1).normalize();
 
 export type ModelViewer = ReturnType<typeof createModelViewer>;
 

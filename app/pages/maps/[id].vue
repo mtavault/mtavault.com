@@ -79,6 +79,9 @@ useViewCounter(data.value);
           <!-- Data Card -->
           <PageResourceDataCard />
 
+          <!-- Custom Models Card -->
+          <PageResourceModelMatches :resource="data" />
+
           <!-- Most Used Objects Card -->
           <PageResourceMostUsedObjects />
         </div>

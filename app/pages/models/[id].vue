@@ -38,6 +38,7 @@ useViewCounter(data.value);
       <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-4 xl:col-span-3">
         <PageResourceDownload :resource="data" />
         <PageResourceDataCard />
+        <PageResourceModelMatches :resource="data" />
       </div>
     </div>
   </UContainer>
