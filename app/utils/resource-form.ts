@@ -6,10 +6,13 @@ export const MAX_NAME_LENGTH = 100;
 export const MAX_SUMMARY_LENGTH = 200;
 export const MAX_CONTENT_LENGTH = 10_000;
 export const MAX_TAGS = 10;
+export const MAX_URL_LENGTH = 80;
 
 /** Everything an author can change, used to create and to edit */
 export type ResourceForm = {
   name: string;
+  /** Last part of the address, only admins can change it */
+  sfu?: string;
   description: string;
   content: string;
   /** A link or the id of the video */
@@ -27,6 +30,9 @@ export type ResourceForm = {
   isDownloadable: boolean;
   isPrivate: boolean;
 };
+
+/** The API checks this too */
+export const isValidUrlName = (value?: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value ?? '');
 
 /** Authors without an id don't exist yet and are created by the API */
 export const getAuthorBody = (authors: UploadAuthor[]) => ({

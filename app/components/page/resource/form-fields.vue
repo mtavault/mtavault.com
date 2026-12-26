@@ -30,6 +30,8 @@ const videoID = computed(() => getYoutubeId(form.value.video));
     <UInput v-model="form.name" :maxlength="MAX_NAME_LENGTH" size="lg" class="w-full" />
   </UFormField>
 
+  <slot name="url" />
+
   <slot name="authors" />
 
   <div v-if="type === 'map'" class="grid gap-6 sm:grid-cols-2">
