@@ -152,19 +152,19 @@ useEventListener('beforeunload', (event) => {
         <div class="flex flex-col gap-6">
           <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
             <template v-if="canManage" #url>
-              <UFormField label="URL" name="sfu" description="The last part of the link to this page. Links to the old one stop working." required>
+              <UFormField label="URL" name="sfu" description="SEO Friendly URL" required>
                 <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
               </UFormField>
             </template>
 
             <template v-if="canEditAuthors" #authors>
-              <UFormField label="Authors" name="authors" description="Everyone who worked on it. Authors with an account can edit this page." required>
+              <UFormField label="Authors" name="authors" description="List of authors" required>
                 <PageCreateAuthorSelect v-model="authors" />
               </UFormField>
             </template>
 
             <template v-if="canManage" #admin>
-              <USwitch v-model="form.isFeatured" label="Featured" description="Shown in the big slider at the top of the start page." />
+              <USwitch v-model="form.isFeatured" label="Featured" description="Set as featured" />
 
               <PageResourceReleaseDateField v-model="form.createdAt" />
             </template>

@@ -63,11 +63,11 @@ const videoID = computed(() => getYoutubeId(form.value.video));
     />
   </UFormField>
 
-  <UFormField label="YouTube video" name="video" description="Paste a link. It is shown at the top of the page.">
+  <UFormField label="YouTube video" name="video">
     <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
   </UFormField>
 
-  <UFormField label="Thumbnail" name="thumbnail" description="Shown in lists and at the top of the page. Without one, we use the thumbnail of the video.">
+  <UFormField label="Thumbnail" name="thumbnail">
     <PageResourceThumbnailField
       v-model="form.thumbnail"
       v-model:uploading="isUploading"
@@ -79,7 +79,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
     />
   </UFormField>
 
-  <UFormField label="Summary" name="description" description="One or two sentences, shown below the name." :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">
+  <UFormField label="Summary" name="description" description="A short sentence about the resource" :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">
     <UInput v-model="form.description" :maxlength="MAX_SUMMARY_LENGTH" size="lg" class="w-full" />
   </UFormField>
 
@@ -91,11 +91,11 @@ const videoID = computed(() => getYoutubeId(form.value.video));
     <PageResourceTagSelect v-model="form.tags" :tags="tags" />
   </UFormField>
 
-  <USwitch v-model="form.isDownloadable" label="Allow downloads" description="Without this, the page stays visible but nobody can download the file." />
+  <USwitch v-model="form.isDownloadable" label="Allow downloads" description="Page stays visible, downloads are disabled." />
 
-  <USwitch v-model="form.hasCommentsEnabled" label="Allow comments" description="Without this, existing comments are hidden too." />
+  <USwitch v-model="form.hasCommentsEnabled" label="Allow comments" description="Toggle the comment section." />
 
-  <USwitch v-model="form.isPrivate" label="Private" description="Only the authors can open it. For everyone else it disappears from the search and from your profile." />
+  <USwitch v-model="form.isPrivate" label="Private" description="Page stays accessible for authors and admins." />
 
   <slot name="admin" />
 </template>

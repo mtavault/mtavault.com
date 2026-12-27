@@ -39,7 +39,7 @@ const remove = async () => {
 };
 </script>
 <template>
-  <UPageCard :title="`Delete this ${resource.type}`" description="Removes the page with all files, images, likes and views for good. To only hide it, set it to private instead.">
+  <UPageCard :title="`Delete this ${resource.type}`" description="Removes the page with all files, images, likes and views. To only hide it, set it to private instead.">
     <UModal
       v-model:open="isOpen"
       :title="`Delete ${resource.name}?`"
@@ -59,7 +59,7 @@ const remove = async () => {
 
       <template #footer>
         <UButton label="Cancel" color="neutral" variant="ghost" :disabled="isDeleting" @click="isOpen = false" />
-        <UButton type="submit" form="delete-resource" label="Delete for good" color="error" variant="solid" :disabled="!isConfirmed" :loading="isDeleting" />
+        <UButton type="submit" form="delete-resource" label="Delete" color="error" variant="solid" :disabled="!isConfirmed" :loading="isDeleting" />
       </template>
     </UModal>
   </UPageCard>

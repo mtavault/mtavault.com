@@ -49,6 +49,9 @@ const change = async (version: ResourceVersion, title: string, options: { method
 
 const makeLatest = (version: ResourceVersion) => change(version, `Version ${version.number} is the latest one now`, { method: 'PATCH', body: { isLatest: true } });
 
+/** The API reads the file of the latest version again, even if it already was the latest one */
+const rescan = (version: ResourceVersion) => change(version, 'The file was scanned again', { method: 'PATCH', body: { isLatest: true } });
+
 const saveNotes = async () => {
   if (!selected.value || isSaving.value) return;
 
@@ -73,11 +76,17 @@ const openDelete = (version: ResourceVersion) => {
 };
 
 const getMenuItems = (version: ResourceVersion) => {
-  const items = [{ label: 'Edit changes', icon: 'fas:pen', onSelect: () => openNotes(version) }];
-  if (version.isLatest) return items;
+  const items = [{ label: 'Edit description', icon: 'fas:pen', onSelect: () => openNotes(version) }];
+  const canManage = ability.can('manage', data.value.type);
 
-  items.push({ label: 'Make it the latest', icon: 'fas:arrow-up', onSelect: () => makeLatest(version) });
-  if (!ability.can('manage', data.value.type)) return items;
+  if (version.isLatest) {
+    if (canManage) items.push({ label: 'Rescan file', icon: 'fas:arrows-rotate', onSelect: () => rescan(version) });
+
+    return items;
+  }
+
+  items.push({ label: 'Set as latest', icon: 'fas:arrow-up', onSelect: () => makeLatest(version) });
+  if (!canManage) return items;
 
   return [...items, { label: 'Delete', icon: 'fas:trash', color: 'error' as const, onSelect: () => openDelete(version) }];
 };
@@ -137,7 +146,7 @@ const getMenuItems = (version: ResourceVersion) => {
       <UModal
         v-model:open="isDeleteOpen"
         :title="`Delete version ${selected?.number}?`"
-        description="This deletes the file for good. It can't be undone."
+        description="This action cannot be undone."
         :dismissible="!isSaving"
         :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
       >

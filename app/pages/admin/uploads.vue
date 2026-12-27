@@ -56,7 +56,7 @@ const reject = async () => {
     <UModal
       :open="!!rejected"
       :title="`Reject ${rejected?.name}?`"
-      description="This deletes the upload and its files for good. The author is not notified."
+      description="This deletes the upload and its files. The author is not notified."
       :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
       @update:open="rejected = undefined"
     >
