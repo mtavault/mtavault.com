@@ -312,7 +312,7 @@ function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, ge
 
 /** Unlike everything else, vehicles reflect their surroundings */
 function createVehicleMaterial(isPaint: boolean, isGlass: boolean) {
-  if (isPaint) return new MeshPhysicalMaterial({ metalness: 0.15, roughness: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  if (isPaint) return new MeshPhysicalMaterial({ metalness: 1.0, roughness: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.15 });
   if (isGlass) return new MeshStandardMaterial({ roughness: 0.15 });
 
   return new MeshStandardMaterial({ roughness: 0.75 });
