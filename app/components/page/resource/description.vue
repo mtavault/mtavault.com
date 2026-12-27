@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { renderMarkdown } from '~/utils/editor/markdown';
 import { formatDate } from '~/utils/format';
 
 const props = defineProps<{ resource: any }>();

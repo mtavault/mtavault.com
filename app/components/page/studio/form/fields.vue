@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-import { scriptTypes, type VariantType } from '~/utils/resource';
-import type { ResourceForm } from '~/utils/resource-form';
+import { scriptTypeLabels, gamemodeLabels, difficultyLabels, type VariantType } from '~/utils/resource';
+import { MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type ResourceForm } from '~/utils/resource-form';
+import { getYoutubeId } from '~/utils/youtube';
+import { getModelName } from '~/utils/game/model-name';
 
 defineSlots<{ authors?: () => any; admin?: () => any }>();
 defineProps<{
@@ -18,9 +20,9 @@ const form = defineModel<ResourceForm>({ required: true });
 const isUploading = defineModel<boolean>('uploading', { default: false });
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
-const gamemodes = toOptions(gamemode);
-const difficulties = toOptions(difficulty);
-const scriptTypeItems = toOptions(scriptTypes);
+const gamemodes = toOptions(gamemodeLabels);
+const difficulties = toOptions(difficultyLabels);
+const scriptTypeItems = toOptions(scriptTypeLabels);
 
 const modelName = computed(() => (form.value.objectId ? getModelName(form.value.objectId) : undefined));
 
@@ -44,7 +46,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
             </UFormField>
 
             <UFormField label="Description" name="content">
-              <PageResourceDescriptionEditor v-model="form.content" :image-url="`${uploadUrl}/images`" />
+              <PageStudioFormDescriptionEditor v-model="form.content" :image-url="`${uploadUrl}/images`" />
             </UFormField>
           </div>
         </UPageCard>
@@ -81,7 +83,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
             </UFormField>
 
             <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
-              <PageResourceTagSelect v-model="form.tags" :tags="tags" />
+              <PageStudioFormTagSelect v-model="form.tags" :tags="tags" />
             </UFormField>
           </div>
         </UPageCard>
@@ -91,7 +93,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
         <UPageCard icon="fas:image" title="Media">
           <div class="flex flex-col gap-6">
             <UFormField label="Thumbnail" name="thumbnail">
-              <PageResourceThumbnailField
+              <PageStudioFormThumbnailField
                 v-model="form.thumbnail"
                 v-model:uploading="isUploading"
                 :resource-id="resourceId"

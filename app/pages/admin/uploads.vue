@@ -13,7 +13,7 @@ const refresh = () => Promise.all([browser.value?.refresh(), refreshCount()]);
 </script>
 <template>
   <AppDashboardPanel title="Uploads">
-    <PageSearchBrowser ref="browser" url="/upload/pending" first-sort="oldest" is-list hide-popular>
+    <ResourceBrowser ref="browser" url="/upload/pending" first-sort="oldest" is-list hide-popular>
       <template #empty>
         <UEmpty icon="fas:check" title="All done" description="There is nothing waiting for approval." />
       </template>
@@ -25,9 +25,9 @@ const refresh = () => Promise.all([browser.value?.refresh(), refreshCount()]);
           </div>
           <ResourceDifficultyBadge v-if="res.difficulty" :difficulty="res.difficulty" plain class="w-28 text-xs max-md:hidden" />
           <time :datetime="res.createdAt" class="w-24 text-xs text-muted tabular-nums max-md:hidden">{{ formatDate(res.createdAt) }}</time>
-          <PageResourceReviewButtons :resource="res" compact @reviewed="refresh" />
+          <ResourceReviewButtons :resource="res" compact @reviewed="refresh" />
         </div>
       </template>
-    </PageSearchBrowser>
+    </ResourceBrowser>
   </AppDashboardPanel>
 </template>

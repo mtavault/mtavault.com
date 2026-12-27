@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { typeIcons, type VariantType } from '~/utils/resource';
+import { SHELF_ROW_SIZE } from '~/utils/discover';
 
 const props = defineProps<{
   type: VariantType;

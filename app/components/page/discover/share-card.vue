@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { VariantType } from '~/utils/resource';
+import { uploadLink } from '~/utils/links';
 
 defineProps<{ type: VariantType }>();
 </script>

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useModelNames } from '~/composables/useModelNames';
+
 type ModelMeta = {
   models: number;
   triangles?: number | null;

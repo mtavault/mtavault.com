@@ -2,6 +2,7 @@ import { Heading } from '@tiptap/extension-heading';
 import { Paragraph } from '@tiptap/extension-paragraph';
 import type { Editor, JSONContent, MarkdownParseResult, MarkdownToken } from '@tiptap/core';
 import { joinAlign, splitAlign, type Align } from './align';
+import { renderMarkdown } from './markdown';
 
 export const alignAttribute = {
   default: 'left',

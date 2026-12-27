@@ -3,15 +3,15 @@ import { useAbility } from '@casl/vue';
 import { useOwnAuthors } from '~/composables/useOwnAuthors';
 import type { ResourceUpload } from '~/composables/useResourceUpload';
 import { typePaths, type VariantType } from '~/utils/resource';
+import { useResourceTags } from '~/composables/useResourceTags';
 
 definePageMeta({ layout: 'studio' });
 useSeoMeta({ title: 'Upload', robots: 'noindex' });
 
-const { $api } = useNuxtApp();
 const ability = useAbility();
 const toast = useToast();
 
-const [{ data: tags }, { data: ownAuthors, error, refresh }] = await Promise.all([useAsyncData('resource-tags', () => $api<string[]>('/resource/tags'), { default: () => [] }), useOwnAuthors()]);
+const [{ data: tags }, { data: ownAuthors, error, refresh }] = await Promise.all([useResourceTags(), useOwnAuthors()]);
 
 const type = ref<VariantType>('map');
 const upload = ref<ResourceUpload>();
@@ -57,7 +57,7 @@ useEventListener('beforeunload', (event) => {
 <template>
   <AppDashboardPanel :title="upload ? `Upload a ${type}` : 'Upload'">
     <AppLoadError v-if="error" title="Could not load this page" @retry="refresh()" />
-    <LazyPageCreateDetailsForm
+    <LazyPageStudioUploadDetailsForm
       v-else-if="upload"
       ref="detailsForm"
       :key="upload.id"
@@ -68,7 +68,7 @@ useEventListener('beforeunload', (event) => {
       @created="onCreated"
       @restart="isDiscardOpen = true"
     />
-    <PageCreateFilePicker v-else v-model:type="type" @uploaded="upload = $event" />
+    <PageStudioUploadFilePicker v-else v-model:type="type" @uploaded="upload = $event" />
 
     <AppConfirmModal v-model:open="isDiscardOpen" title="Discard this upload?" description="Your details will be lost." confirm-label="Discard" @confirm="discard" />
   </AppDashboardPanel>

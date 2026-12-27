@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { FormError } from '@nuxt/ui';
 import { useFileUpload } from '~/composables/useFileUpload';
-import { isValidVersion, suggestVersion } from '~/utils/version';
+import { isValidVersion, suggestVersion, MAX_VERSION_NOTES } from '~/utils/version';
 import { checkUploadFile } from '~/utils/zip';
 
 const props = defineProps<{ resource: any }>();

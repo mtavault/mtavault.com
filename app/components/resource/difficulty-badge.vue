@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { difficultyColors } from '~/utils/resource';
+import { difficultyColors, difficultyLabels } from '~/utils/resource';
 
 const props = defineProps<{
   difficulty?: string | null;
@@ -10,7 +10,7 @@ const props = defineProps<{
 }>();
 
 const color = computed(() => difficultyColors[props.difficulty as keyof typeof difficultyColors]);
-const label = computed(() => difficulty[props.difficulty as keyof typeof difficulty]);
+const label = computed(() => difficultyLabels[props.difficulty as keyof typeof difficultyLabels]);
 
 const style = computed(() => {
   if (props.plain) return 'gap-1.5 font-medium';

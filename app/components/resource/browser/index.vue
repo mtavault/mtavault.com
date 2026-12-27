@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { RESOURCE_PAGE_SIZE, useResourceFilters } from '~/composables/useResourceFilters';
+
 const props = defineProps<{
   /** Where the results come from, the filter options are in the same place */
   url: string;
@@ -67,7 +69,7 @@ const resetAll = () => {
     <div class="flex flex-col gap-6" :class="{ 'lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]': !isList }">
       <UPageAside v-if="!isList" :ui="{ root: 'py-4 lg:ms-0 lg:ps-0 lg:pe-0 [scrollbar-width:none]' }">
         <div class="rounded-lg border border-default bg-elevated p-2 py-3">
-          <PageSearchFilters :options="options" />
+          <ResourceBrowserFilters :options="options" />
         </div>
       </UPageAside>
 
@@ -99,7 +101,7 @@ const resetAll = () => {
               <template v-else-if="!isLoading && !error">No results</template>
             </p>
             <USeparator orientation="vertical" class="h-6" />
-            <PageSearchSortMenu v-model="sort" :has-search="!!search" :hide-popular="hidePopular" />
+            <ResourceBrowserSortMenu v-model="sort" :has-search="!!search" :hide-popular="hidePopular" />
           </div>
         </div>
 
@@ -196,7 +198,7 @@ const resetAll = () => {
     <!-- Filters on small screens -->
     <USlideover v-model:open="isFilterOpen" title="Filters" side="left" :ui="{ overlay: 'z-500', content: 'z-501' }">
       <template #body>
-        <PageSearchFilters :options="options" />
+        <ResourceBrowserFilters :options="options" />
       </template>
       <template #footer>
         <UButton :label="`Show ${range.total.toLocaleString('en-US')} results`" variant="solid" size="lg" block @click="isFilterOpen = false" />

@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import { gtasaWeathers } from '~/utils/game/weather';
+import { useModelNames } from '~/composables/useModelNames';
+import { gamemodeLabels } from '~/utils/resource';
+
 const props = defineProps<{ resource: any }>();
 
 const vehicleIds = computed<number[]>(() => props.resource.meta?.vehicles ?? []);
@@ -11,7 +15,7 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
 <template>
   <PageResourceDataRow icon="fas:gamepad-modern" label="Gamemode">
     <ULink raw :to="searchLink({ gamemode: resource.gamemode })" title="Show all maps of this gamemode" class="underline-offset-4 hover:underline">
-      {{ gamemode[resource.gamemode as keyof typeof gamemode] ?? resource.gamemode }}
+      {{ gamemodeLabels[resource.gamemode as keyof typeof gamemodeLabels] ?? resource.gamemode }}
     </ULink>
   </PageResourceDataRow>
 

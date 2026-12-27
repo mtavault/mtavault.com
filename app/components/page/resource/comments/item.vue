@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { formatTimeAgo } from '~/utils/format';
 import type { Comment, CommentPage } from '~/utils/comment';
+import { useCommentList } from '~/composables/useCommentList';
+import { useUserSession } from '~/composables/useUserSession';
 
 const props = defineProps<{ resourceId: string; isReply?: boolean }>();
 const comment = defineModel<Comment>({ required: true });

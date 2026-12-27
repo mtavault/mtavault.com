@@ -2,7 +2,10 @@
 import { formatFileSize } from '~/utils/format';
 import { showFirstError } from '~/utils/form-error';
 import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
-import type { ResourceForm } from '~/utils/resource-form';
+import { toDay, isValidReleaseDate, validateResourceForm, getAuthorBody, type ResourceForm } from '~/utils/resource-form';
+import { useUserSession } from '~/composables/useUserSession';
+import { getYoutubeId } from '~/utils/youtube';
+import { findModelId } from '~/utils/game/model-name';
 
 const props = defineProps<{ upload: ResourceUpload; tags: string[]; ownAuthors: UploadAuthor[]; isReviewed: boolean }>();
 const emit = defineEmits<{ created: [slug: string, isPublished: boolean]; restart: [] }>();
@@ -138,7 +141,7 @@ const submit = async () => {
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would show its own message for a wrong date -->
     <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
-      <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
+      <PageStudioFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
         <template #authors>
           <div v-if="!hasAuthorName" class="flex flex-col gap-2">
             <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
@@ -152,16 +155,16 @@ const submit = async () => {
           </div>
 
           <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
-            <PageCreateAuthorSelect v-model="authors" />
+            <PageStudioFormAuthorSelect v-model="authors" />
           </UFormField>
         </template>
 
         <template v-if="!isReviewed" #admin>
           <USwitch v-model="isPublishedNow" label="Publish right away" description="Without this, it stays hidden until it is approved on the Uploads page of the admin area." />
 
-          <PageResourceReleaseDateField v-model="form.createdAt" />
+          <PageStudioFormReleaseDateField v-model="form.createdAt" />
         </template>
-      </PageResourceFormFields>
+      </PageStudioFormFields>
 
       <AppFloatingBar ref="bar" open :text="statusText" :warning="`${submitLabel} or discard it first`">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSending" @click="emit('restart')" />

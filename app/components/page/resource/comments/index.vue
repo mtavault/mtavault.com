@@ -1,5 +1,8 @@
 <script lang="ts" setup>
 import type { Comment, CommentPage } from '~/utils/comment';
+import { useCommentList } from '~/composables/useCommentList';
+import { useDiscordLogin } from '~/composables/useDiscordLogin';
+import { useUserSession } from '~/composables/useUserSession';
 
 type Sort = 'top' | 'newest';
 

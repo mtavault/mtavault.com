@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { resourceTypes, type VariantType } from '~/utils/resource';
+import { typePlurals, type VariantType } from '~/utils/resource';
 
 const props = defineProps<{ resource: any }>();
 

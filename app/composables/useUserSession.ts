@@ -1,32 +1,47 @@
+import type { RawRule } from '@casl/ability';
+
+const REFRESH_AFTER = 60_000;
+
+export type SessionUser = { id: string; username: string; displayName?: string | null; role?: { name: string; rules: RawRule[] } | null };
+
 export const useUserSession = () => {
   const { $api } = useNuxtApp();
-  const requestFetch = useRequestFetch();
-  const readyState = useState('mv-auth-ready', () => false);
-  const user = useState('mv-session', () => null);
+  const user = useState<SessionUser | null>('mv-session', () => null);
+  /** Stays false until the API has said whether the visitor is logged in */
+  const ready = useState('mv-auth-ready', () => false);
+  const loadedAt = useState('mv-session-loaded-at', () => 0);
 
-  const fetch = async () => {
+  const load = async () => {
+    // Set before the request, so quick page changes don't send it twice
+    loadedAt.value = Date.now();
+
     try {
-      user.value = await $api('/auth/me', {
-        headers: {
-          accept: 'application/json',
-        },
-      });
-    } catch (err) {}
-    if (!readyState.value) {
-      readyState.value = true;
+      user.value = await $api<SessionUser>('/auth/me');
+      ready.value = true;
+    } catch (error: any) {
+      if (error?.statusCode === 401) {
+        user.value = null;
+        ready.value = true;
+        return;
+      }
+
+      // The API has a problem, which says nothing about the login. The next page change tries again.
+      loadedAt.value = 0;
     }
-    return;
   };
 
-  const clear = async (): Promise<void> => {
-    user.value = null;
+  /** Notices a changed role or an expired login */
+  const refresh = async () => {
+    // The first time comes from the server, whose clock can be ahead of the one of the visitor
+    const age = Math.abs(Date.now() - loadedAt.value);
+    if (age > REFRESH_AFTER) await load();
   };
 
   return {
     loggedIn: computed(() => Boolean(user.value)),
-    ready: computed(() => readyState.value),
+    ready: computed(() => ready.value),
     user: computed(() => user.value),
-    clear,
-    fetch,
+    load,
+    refresh,
   };
 };

@@ -2,7 +2,10 @@
 import { useAbility } from '@casl/vue';
 import type { UploadAuthor } from '~/composables/useResourceUpload';
 import { showFirstError } from '~/utils/form-error';
-import type { ResourceForm } from '~/utils/resource-form';
+import { MAX_URL_LENGTH, toDay, isValidReleaseDate, isValidUrlName, getAuthorBody, validateResourceForm, type ResourceForm } from '~/utils/resource-form';
+import { useResource } from '~/composables/useResource';
+import { useResourceTags } from '~/composables/useResourceTags';
+import { getYoutubeId } from '~/utils/youtube';
 
 const route = useRoute();
 const toast = useToast();
@@ -11,7 +14,7 @@ const ability = useAbility();
 
 const { data, refresh } = await useResource(computed(() => route.params.id as string));
 
-const { data: tags, refresh: refreshTags } = await useAsyncData('resource-tags', () => $api<string[]>('/resource/tags'), { default: () => [] });
+const { data: tags, refresh: refreshTags } = await useResourceTags();
 
 const getSaved = (): ResourceForm => ({
   name: data.value.name as string,
@@ -138,10 +141,10 @@ useEventListener('beforeunload', (event) => {
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would also block uploads with a broken old date, so only our own check is used -->
     <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
-      <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
+      <PageStudioFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
         <template v-if="canEditAuthors" #authors>
           <UFormField label="Authors" name="authors" required>
-            <PageCreateAuthorSelect v-model="authors" />
+            <PageStudioFormAuthorSelect v-model="authors" />
           </UFormField>
         </template>
 
@@ -150,11 +153,11 @@ useEventListener('beforeunload', (event) => {
             <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
           </UFormField>
 
-          <PageResourceReleaseDateField v-model="form.createdAt" />
+          <PageStudioFormReleaseDateField v-model="form.createdAt" />
 
           <USwitch v-model="form.isFeatured" label="Featured" />
         </template>
-      </PageResourceFormFields>
+      </PageStudioFormFields>
 
       <AppFloatingBar ref="bar" :open="isChanged" text="You have unsaved changes" warning="Save or discard your changes first">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSaving" @click="reset" />

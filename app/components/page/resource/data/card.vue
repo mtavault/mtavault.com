@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useResource } from '~/composables/useResource';
+
 const route = useRoute();
 const { data } = await useResource(computed(() => route.params.id as string));
 </script>

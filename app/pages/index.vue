@@ -1,5 +1,5 @@
 <template>
-  <Hero />
+  <PageDiscoverHero />
   <UContainer>
     <div class="my-16 flex flex-col gap-16">
       <PageDiscoverResourceShelf type="map" title="Maps" popular-by="trending" />

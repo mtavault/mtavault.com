@@ -2,6 +2,7 @@
 import { useResourceSeo } from '~/composables/useResourceSeo';
 import { useViewCounter } from '~/composables/useViewCounter';
 import { typeLabels, typePaths, type VariantType } from '~/utils/resource';
+import { useResource } from '~/composables/useResource';
 
 // Has to list the values of typePaths, any other address is not a resource page
 definePageMeta({ path: '/:variant(maps|models|resources)/:id' });
@@ -36,7 +37,7 @@ useViewCounter(data.value);
   <UContainer class="isolate">
     <div class="flex flex-col items-start gap-4 lg:grid lg:grid-cols-12">
       <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-8 xl:col-span-9">
-        <PageResourceReviewBar />
+        <ResourceReviewBar />
 
         <PageResourceMedia :resource="data" :has-scene="hasScene" @empty="isSceneEmpty = true" />
 

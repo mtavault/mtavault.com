@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useAdminSections } from '~/composables/useAdminSections';
 import { useLinkedAuthors } from '~/composables/useLinkedAuthors';
-import { resourceTypes, typeIcons } from '~/utils/resource';
+import { typePlurals, typeIcons } from '~/utils/resource';
 
 definePageMeta({ layout: 'admin', middleware: 'admin' });
 useSeoMeta({ title: 'Admin', robots: 'noindex' });
@@ -16,7 +16,7 @@ const canReviewAuthors = canOpen('/admin/authors');
 const [{ data: filters }, linked] = await Promise.all([useAsyncData('resource-filters', () => $api<any>('/resource/filters')), canReviewAuthors ? useLinkedAuthors() : undefined]);
 
 const content = computed(() => [
-  ...Object.entries(resourceTypes).map(([type, label]) => ({
+  ...Object.entries(typePlurals).map(([type, label]) => ({
     label,
     icon: typeIcons[type as keyof typeof typeIcons],
     count: filters.value?.types.find((entry: any) => entry.value === type)?.count ?? 0,

@@ -1,4 +1,4 @@
-export const gamemode = {
+export const gamemodeLabels = {
   dm: 'Deathmatch',
   dd: 'Destruction Derby',
   race: 'Race',
@@ -6,7 +6,7 @@ export const gamemode = {
   ctf: 'Capture The Flag',
 };
 
-export const difficulty = {
+export const difficultyLabels = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
   advanced: 'Advanced',
@@ -25,16 +25,13 @@ export const typeLabels: Record<VariantType, string> = { map: 'Map', resource: '
 /** First part of the address of their pages */
 export const typePaths: Record<VariantType, string> = { map: 'maps', resource: 'resources', model: 'models' };
 
-/** How many cards of a row on the Discover page fit next to each other on a large screen */
-export const SHELF_ROW_SIZE = 4;
-
-export const scriptTypes = {
+export const scriptTypeLabels = {
   gamemode: 'Gamemode',
   tool: 'Tool',
   misc: 'Other',
 };
 
-export const resourceTypes = {
+export const typePlurals = {
   map: 'Maps',
   resource: 'Resources',
   model: 'Models',

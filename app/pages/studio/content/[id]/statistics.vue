@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { labelMetrics, uploadMetrics, type UploadActivity } from '~/utils/activity';
+import { useResource } from '~/composables/useResource';
 
 const route = useRoute();
 const { $api } = useNuxtApp();

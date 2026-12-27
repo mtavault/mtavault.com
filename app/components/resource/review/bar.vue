@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
+import { useResource } from '~/composables/useResource';
 
 const route = useRoute();
 const ability = useAbility();
@@ -20,7 +21,7 @@ const onReviewed = async (status: 'approved' | 'rejected') => {
   <UPageCard v-if="isWaiting">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <p class="font-semibold text-highlighted">Waiting for approval</p>
-      <PageResourceReviewButtons :resource="data" @reviewed="onReviewed" />
+      <ResourceReviewButtons :resource="data" @reviewed="onReviewed" />
     </div>
   </UPageCard>
 </template>

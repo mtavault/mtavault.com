@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { MAX_TAG_LENGTH, isValidTag, getTagKey } from '~/utils/resource-form';
+
 const props = defineProps<{
   /** The existing tags this user can pick */
   tags: string[];

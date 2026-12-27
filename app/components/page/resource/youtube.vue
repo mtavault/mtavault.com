@@ -1,14 +1,14 @@
 <script lang="ts" setup>
+import YT from 'youtube-player';
+
 const props = defineProps<{
   id: string;
 }>();
 
-const { $YT } = useNuxtApp();
-
 const ready = ref(false);
 
 onMounted(() => {
-  const player = $YT('video', {
+  const player = YT('video', {
     videoId: props.id,
     width: '100%',
     height: '100%',

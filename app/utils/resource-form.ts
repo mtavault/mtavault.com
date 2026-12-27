@@ -1,6 +1,7 @@
 import type { FormError } from '@nuxt/ui';
 import type { UploadAuthor } from '~/composables/useResourceUpload';
 import type { VariantType } from './resource';
+import { getYoutubeId } from './youtube';
 
 export const MAX_NAME_LENGTH = 100;
 export const MAX_SUMMARY_LENGTH = 200;

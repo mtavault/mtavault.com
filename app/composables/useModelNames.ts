@@ -1,4 +1,4 @@
-import { gtasaVehicles } from '~/utils/vehicles';
+import { gtasaVehicles } from '~/utils/game/vehicles';
 
 /**
  * Names of the models with these ids. The list of all objects is large, so the server only sends the names a page needs.
@@ -14,7 +14,7 @@ export function useModelNames(key: string, ids: MaybeRefOrGetter<number[]>) {
       const needed = objectIds.value;
       if (!needed.length) return {};
 
-      const { objectNames } = await import('~/utils/object-names');
+      const { objectNames } = await import('~/utils/game/object-names');
 
       return Object.fromEntries(needed.map((id) => [id, objectNames[id]]));
     },

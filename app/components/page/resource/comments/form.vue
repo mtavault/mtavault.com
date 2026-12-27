@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { MAX_COMMENT_LENGTH } from '~/utils/comment';
+import { useMentionSuggestions } from '~/composables/useMentionSuggestions';
 
 const props = defineProps<{
   placeholder: string;

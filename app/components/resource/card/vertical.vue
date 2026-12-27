@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
+import { useFileDownload } from '~/composables/useFileDownload';
 
 defineProps<{
   res: any;

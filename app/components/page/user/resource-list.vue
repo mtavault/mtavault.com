@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { RESOURCE_PAGE_SIZE, useResourceFilters } from '~/composables/useResourceFilters';
+
 const props = defineProps<{
   userId: string;
   source: 'resources' | 'likes';

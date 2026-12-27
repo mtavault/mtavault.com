@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from '@nuxt/ui';
+import { useUserProfile } from '~/composables/useUserProfile';
+import { useUserSession } from '~/composables/useUserSession';
 
 // Another user needs a fresh setup, switching tabs or pages of the list does not
 definePageMeta({ key: (route) => `user-${route.params.username}` });

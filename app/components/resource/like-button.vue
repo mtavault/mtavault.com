@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useUserSession } from '~/composables/useUserSession';
+
 const props = defineProps<{
   resourceId: string;
 }>();

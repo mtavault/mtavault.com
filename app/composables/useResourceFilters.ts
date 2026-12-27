@@ -1,4 +1,5 @@
-import { resourceTypes } from '~/utils/resource';
+import { typePlurals, gamemodeLabels, difficultyLabels } from '~/utils/resource';
+import { useModelNames } from './useModelNames';
 
 export const RESOURCE_PAGE_SIZE = 24;
 
@@ -115,9 +116,9 @@ export function useResourceFilters(firstSort = 'latest') {
     const chips: { key: string; label: string; remove: () => void }[] = [];
     const add = (key: string, label: string, remove: () => void) => chips.push({ key, label, remove });
 
-    if (variant.value) add('variant', resourceTypes[variant.value as keyof typeof resourceTypes] ?? variant.value, () => (variant.value = ''));
-    for (const g of gamemodes.value) add(`gamemode-${g}`, gamemode[g as keyof typeof gamemode] ?? g, () => (gamemodes.value = without(gamemodes.value, g)));
-    for (const d of difficulties.value) add(`difficulty-${d}`, difficulty[d as keyof typeof difficulty] ?? d, () => (difficulties.value = without(difficulties.value, d)));
+    if (variant.value) add('variant', typePlurals[variant.value as keyof typeof typePlurals] ?? variant.value, () => (variant.value = ''));
+    for (const g of gamemodes.value) add(`gamemode-${g}`, gamemodeLabels[g as keyof typeof gamemodeLabels] ?? g, () => (gamemodes.value = without(gamemodes.value, g)));
+    for (const d of difficulties.value) add(`difficulty-${d}`, difficultyLabels[d as keyof typeof difficultyLabels] ?? d, () => (difficulties.value = without(difficulties.value, d)));
     for (const id of models.value) add(`model-${id}`, `replaces ${getModelName(Number(id)) ?? id}`, () => (models.value = without(models.value, id)));
     for (const t of tags.value) add(`tag-${t}`, `#${t}`, () => (tags.value = without(tags.value, t)));
     if (author.value) add('author', `by ${author.value}`, () => (author.value = ''));

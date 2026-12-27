@@ -4,14 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['nuxt-simple-cookie-consent', '@nuxt/eslint', '@nuxt/image', '@nuxt/scripts', '@nuxt/ui', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
+  modules: ['nuxt-simple-cookie-consent', '@nuxt/eslint', '@nuxt/image', '@nuxt/ui', '@nuxtjs/seo', '@vueuse/nuxt', 'motion-v/nuxt'],
 
   routeRules: {
     '/': {
       // prerender: true,
-      // swr: true,
-    },
-    '/res/**': {
       // swr: true,
     },
     '/login/oauth2': {

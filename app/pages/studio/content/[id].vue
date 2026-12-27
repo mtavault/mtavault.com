@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { typePaths, type VariantType } from '~/utils/resource';
+import { useResource } from '~/composables/useResource';
 
 // Another upload needs a fresh form, switching tabs does not
 definePageMeta({ layout: 'studio', key: (route) => `studio-${route.params.id}` });
@@ -36,7 +37,7 @@ const tabs: NavigationMenuItem[] = [
       <UButton :to="pageLink" icon="fas:arrow-up-right-from-square" color="neutral" variant="ghost" aria-label="View page"><span class="max-sm:hidden">View page</span></UButton>
     </template>
 
-    <PageResourceReviewBar />
+    <ResourceReviewBar />
 
     <div class="flex flex-wrap items-center gap-3">
       <AppTabs :items="tabs" class="max-sm:w-full" />

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useContentProblems } from '~/composables/useContentProblems';
 import { contentProblems, type ContentProblem } from '~/utils/admin';
+import type { VariantType } from '~/utils/resource';
 
 type AffectedList = { total: number; pageSize: number; data: { id: string; sfu: string; type: VariantType; name: string; authors: any[] }[] };
 

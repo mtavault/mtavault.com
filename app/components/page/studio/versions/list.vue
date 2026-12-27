@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { formatDate, formatFileSize } from '~/utils/format';
 import { sortVersions, type ResourceVersion } from '~/utils/version';
+import { useFileDownload } from '~/composables/useFileDownload';
+import { useResource } from '~/composables/useResource';
 
 defineSlots<{ actions?: (props: { version: ResourceVersion }) => any }>();
 

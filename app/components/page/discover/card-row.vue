@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { SHELF_ROW_SIZE } from '~/utils/discover';
+
 const props = defineProps<{
   icon: string;
   title: string;

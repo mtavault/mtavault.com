@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { scriptTypes } from '~/utils/resource';
+import { scriptTypeLabels } from '~/utils/resource';
 
 type ResourceMeta = {
   clientScripts: number;
@@ -37,7 +37,7 @@ const rights = computed(() => meta.value?.rights.map((right) => right.replace(/^
 </script>
 <template>
   <PageResourceDataRow icon="fas:code" label="Type">
-    {{ scriptTypes[resource.resourceType as keyof typeof scriptTypes] }}
+    {{ scriptTypeLabels[resource.resourceType as keyof typeof scriptTypeLabels] }}
   </PageResourceDataRow>
 
   <!-- Missing on resources that were uploaded before it was saved -->

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { labelMetrics, type ActivityMetric } from '~/utils/activity';
-import { resourceTypes, type VariantType } from '~/utils/resource';
+import { typePlurals, type VariantType } from '~/utils/resource';
 
 type MetricKey = 'views' | 'downloads' | 'uploads' | 'users' | 'comments';
 type Activity = { since: string; uploadTypes: { type: VariantType; count: number }[]; metrics: Record<MetricKey, ActivityMetric> };
@@ -10,7 +10,7 @@ const labels: Record<MetricKey, string> = { views: 'Views', downloads: 'Download
 const { $api } = useNuxtApp();
 const { data, error, refresh } = await useAsyncData('admin-activity', () => $api<Activity>('/admin/activity'));
 
-const uploadTypes = computed(() => data.value?.uploadTypes.map(({ type, count }) => `${count.toLocaleString('en-US')} ${count === 1 ? type : resourceTypes[type].toLowerCase()}`).join(', '));
+const uploadTypes = computed(() => data.value?.uploadTypes.map(({ type, count }) => `${count.toLocaleString('en-US')} ${count === 1 ? type : typePlurals[type].toLowerCase()}`).join(', '));
 </script>
 <template>
   <AppLoadError v-if="error" title="Could not load the activity" @retry="refresh()" />

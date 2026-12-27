@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import type { EditorToolbarItem } from '@nuxt/ui';
 import editorTheme from '#build/ui/editor';
+import { AlignedHeading, AlignedParagraph, setAlign } from '~/utils/editor/aligned-text';
+import { createEditorImage } from '~/utils/editor/image';
+import { renderMarkdown } from '~/utils/editor/markdown';
 import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
 
 const PLACEHOLDER = 'What should people know about it?';

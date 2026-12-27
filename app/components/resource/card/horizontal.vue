@@ -2,6 +2,7 @@
 import { useBlurredCover } from '~/composables/useBlurredCover';
 import { formatFileSize } from '~/utils/format';
 import { typeIcons } from '~/utils/resource';
+import { useFileDownload } from '~/composables/useFileDownload';
 
 const props = defineProps<{
   res: any;

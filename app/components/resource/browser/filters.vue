@@ -1,5 +1,7 @@
 <script lang="ts" setup>
-import { difficultyColors, resourceTypes } from '~/utils/resource';
+import { difficultyColors, typePlurals, gamemodeLabels, difficultyLabels } from '~/utils/resource';
+import { useModelNames } from '~/composables/useModelNames';
+import { useResourceFilters } from '~/composables/useResourceFilters';
 
 type Option = { value: string; count: number };
 
@@ -18,9 +20,9 @@ const countOf = (options: Option[] | undefined, value: string) => options?.find(
 
 const typeItems = computed(() => [
   { value: '', label: 'Everything', icon: 'fas:layer-group', count: props.options?.types.reduce((sum, type) => sum + type.count, 0) ?? 0 },
-  { value: 'map', label: resourceTypes.map, icon: 'fas:map', count: countOf(props.options?.types, 'map') },
-  { value: 'resource', label: resourceTypes.resource, icon: 'fas:code', count: countOf(props.options?.types, 'resource') },
-  { value: 'model', label: resourceTypes.model, icon: 'fas:cube', count: countOf(props.options?.types, 'model') },
+  { value: 'map', label: typePlurals.map, icon: 'fas:map', count: countOf(props.options?.types, 'map') },
+  { value: 'resource', label: typePlurals.resource, icon: 'fas:code', count: countOf(props.options?.types, 'resource') },
+  { value: 'model', label: typePlurals.model, icon: 'fas:cube', count: countOf(props.options?.types, 'model') },
 ]);
 
 const toItems = (labels: Record<string, string>, options?: Option[]) =>
@@ -28,8 +30,8 @@ const toItems = (labels: Record<string, string>, options?: Option[]) =>
     .map(([value, label]) => ({ value, label, count: countOf(options, value) }))
     .filter((item) => item.count > 0);
 
-const difficultyItems = computed(() => toItems(difficulty, props.options?.difficulties));
-const gamemodeItems = computed(() => toItems(gamemode, props.options?.gamemodes));
+const difficultyItems = computed(() => toItems(difficultyLabels, props.options?.difficulties));
+const gamemodeItems = computed(() => toItems(gamemodeLabels, props.options?.gamemodes));
 
 const modelCounts = computed(() => new Map(props.options?.models?.map(({ value, count }) => [String(value), count])));
 // A link can contain a model without any uploads

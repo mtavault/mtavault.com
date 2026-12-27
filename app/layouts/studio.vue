@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useDiscordLogin } from '~/composables/useDiscordLogin';
+import { useUserSession } from '~/composables/useUserSession';
 
 const { loggedIn } = useUserSession();
 const login = useDiscordLogin();

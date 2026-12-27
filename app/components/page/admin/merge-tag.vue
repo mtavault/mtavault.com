@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { getTagKey } from '~/utils/resource-form';
+
 type MergeTag = { id: string; count: number };
 
 const props = defineProps<{

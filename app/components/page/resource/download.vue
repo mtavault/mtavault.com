@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { formatDate, formatFileSize } from '~/utils/format';
 import { sortVersions } from '~/utils/version';
+import { useFileDownload } from '~/composables/useFileDownload';
 
 const props = defineProps<{ resource: any }>();
 

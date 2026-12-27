@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { uploadLink } from '~/utils/links';
+
 const { $api } = useNuxtApp();
 
 const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('resource/count'));
@@ -47,6 +49,6 @@ const features = [
       </ul>
     </div>
 
-    <HeroCarousel v-if="featured?.length" v-model="current" :items="featured" class="min-w-0 self-center" />
+    <PageDiscoverHeroCarousel v-if="featured?.length" v-model="current" :items="featured" class="min-w-0 self-center" />
   </UContainer>
 </template>

@@ -11,6 +11,7 @@ useHead({
   meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
   link: [
     { rel: 'icon', href: '/favicon.ico' },
+    { rel: 'manifest', href: '/site.webmanifest' },
     { rel: 'preconnect', href: config.cdn },
   ],
   htmlAttrs: {

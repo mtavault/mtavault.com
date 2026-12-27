@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { FetchError } from 'ofetch';
 import vAutoAnimate from '@formkit/auto-animate';
+import { useUserSession } from '~/composables/useUserSession';
 
 definePageMeta({
   layout: 'blank',
@@ -11,6 +12,7 @@ useHead({
 });
 
 const { $api } = useNuxtApp();
+const { load } = useUserSession();
 const route = useRoute();
 const toast = useToast();
 
@@ -39,6 +41,7 @@ try {
       redirect_uri: requestURL.protocol + '//' + requestURL.host + requestURL.pathname,
     },
   });
+  await load();
 } catch (err) {
   let description: string = 'Unknown Reason';
 

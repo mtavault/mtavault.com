@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
-import type { ResourceVersion } from '~/utils/version';
+import { MAX_VERSION_NOTES, type ResourceVersion } from '~/utils/version';
+import { useResource } from '~/composables/useResource';
 
 const route = useRoute();
 const ability = useAbility();
@@ -83,15 +84,15 @@ const getMenuItems = (version: ResourceVersion) => {
   <div class="flex flex-col gap-4">
     <UButton label="Upload new version" icon="fas:cloud-arrow-up" variant="solid" class="self-start" @click="isUploadOpen = true" />
 
-    <PageStudioVersionList>
+    <PageStudioVersionsList>
       <template #actions="{ version }">
         <UDropdownMenu :items="getMenuItems(version)" :content="{ align: 'end' }">
           <UButton icon="fas:ellipsis" color="neutral" variant="ghost" :aria-label="`Options for version ${version.number}`" :disabled="isSaving" />
         </UDropdownMenu>
       </template>
-    </PageStudioVersionList>
+    </PageStudioVersionsList>
 
-    <PageStudioVersionUpload v-model:open="isUploadOpen" :resource="data" @uploaded="refresh()" />
+    <PageStudioVersionsUpload v-model:open="isUploadOpen" :resource="data" @uploaded="refresh()" />
 
     <UModal v-model:open="isNotesOpen" :title="`What changed in version ${selected?.number}?`" :dismissible="!isSaving" :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }">
       <template #body>

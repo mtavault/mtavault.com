@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { difficultyColors } from '~/utils/resource';
+import { difficultyColors, difficultyLabels } from '~/utils/resource';
 
 const { $api } = useNuxtApp();
 
@@ -8,7 +8,7 @@ const { data: counts } = await useAsyncData('difficulty-counts', () => $api<any>
   transform: (filters): { value: string; count: number }[] => filters.difficulties,
 });
 
-const levels = Object.keys(difficulty) as (keyof typeof difficulty)[];
+const levels = Object.keys(difficultyLabels) as (keyof typeof difficultyLabels)[];
 
 // The level stays the same if a difficulty without maps is left out
 const items = computed(() => levels.map((value, index) => ({ value, level: index + 1, count: counts.value?.find((entry) => entry.value === value)?.count ?? 0 })).filter((item) => item.count > 0));
@@ -24,7 +24,7 @@ const items = computed(() => levels.map((value, index) => ({ value, level: index
           class="flex h-full flex-col gap-3 rounded-lg border border-default bg-default p-4 transition-colors hover:border-accented hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span>
-            <span class="block font-semibold" :class="difficultyColors[item.value].text">{{ difficulty[item.value] }}</span>
+            <span class="block font-semibold" :class="difficultyColors[item.value].text">{{ difficultyLabels[item.value] }}</span>
             <span class="text-sm text-muted tabular-nums">{{ item.count.toLocaleString('en-US') }} {{ item.count === 1 ? 'map' : 'maps' }}</span>
           </span>
 

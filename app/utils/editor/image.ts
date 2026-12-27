@@ -1,7 +1,8 @@
 import { Image } from '@tiptap/extension-image';
 import type { NodeViewRendererProps } from '@tiptap/core';
-import { alignAttribute } from './editor-align';
+import { alignAttribute } from './aligned-text';
 import { MIN_IMAGE_WIDTH, formatImageLayout, getContentImage, parseImageLayout } from './content-image';
+import { renderMarkdown } from './markdown';
 
 /** Uploaded images for the description editor, with handles to resize them. The text only holds the path, so it survives a new address of the CDN. */
 export const createEditorImage = (cdn: string) =>

@@ -2,6 +2,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui';
 import { useAdminSections } from '~/composables/useAdminSections';
 import { useDiscordLogin } from '~/composables/useDiscordLogin';
+import { useUserSession } from '~/composables/useUserSession';
 
 const { $api } = useNuxtApp();
 const { ready, loggedIn, user } = useUserSession();

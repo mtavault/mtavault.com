@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { useModelNames } from '~/composables/useModelNames';
+import { useResource } from '~/composables/useResource';
+
 type UsedObject = { id: number; amount: number };
 
 const COLLAPSED_COUNT = 5;

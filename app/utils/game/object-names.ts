@@ -1,4 +1,4 @@
-/** Names of all objects by id. Only the names, as the full data in san_andreas.ts is far too large to load on a page. */
+/** Names of all objects of the game by id. Large, so only load it where it is needed. */
 export const objectNames: Record<number, string> = {
   321: 'Regular_Dildo',
   322: 'Vibrator',

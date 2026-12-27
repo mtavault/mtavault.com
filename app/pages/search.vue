@@ -7,6 +7,6 @@ useSeoMeta({
 <template>
   <AppBackdrop />
   <UContainer>
-    <PageSearchBrowser url="/resource" />
+    <ResourceBrowser url="/resource" />
   </UContainer>
 </template>

@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { useResourceFilters } from '~/composables/useResourceFilters';
+
 definePageMeta({ layout: 'studio' });
 useSeoMeta({ title: 'Content', robots: 'noindex' });
 
@@ -15,7 +17,7 @@ const getStatuses = (options: any) => [
 </script>
 <template>
   <AppDashboardPanel title="Content">
-    <PageSearchBrowser url="/studio/content" is-list>
+    <ResourceBrowser url="/studio/content" is-list>
       <template #top="{ options }">
         <div class="flex flex-wrap gap-1" role="group" aria-label="Status">
           <UButton
@@ -37,6 +39,6 @@ const getStatuses = (options: any) => [
       <template #default="{ res }">
         <PageStudioContentRow :res="res" />
       </template>
-    </PageSearchBrowser>
+    </ResourceBrowser>
   </AppDashboardPanel>
 </template>
