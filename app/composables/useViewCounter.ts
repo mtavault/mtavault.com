@@ -5,7 +5,6 @@ export const useViewCounter = (resource: any) => {
 
   // Only runs in the browser, so crawlers and link previews are not counted
   onMounted(async () => {
-    console.log(resource);
     if (resource.canEdit) return;
 
     const day = new Date().toISOString().slice(0, 10);

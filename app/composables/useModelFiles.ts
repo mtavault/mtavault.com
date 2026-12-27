@@ -33,9 +33,15 @@ export const useModelFiles = (filesUrl: () => string) => {
   const readFile = (path: string) => $api<ArrayBuffer>(`${filesUrl()}/content`, { query: { path }, responseType: 'arrayBuffer' });
 
   const readTextures = async (path: string) => {
-    const [{ parseTxd }, txd] = await Promise.all([import('~/utils/model/txd'), readFile(path)]);
+    const [{ parseModelFile }, txd] = await Promise.all([import('~/utils/model/parser'), readFile(path)]);
 
-    return parseTxd(txd);
+    return parseModelFile('txd', txd);
+  };
+
+  const readModel = async (path: string) => {
+    const [{ parseModelFile }, dff] = await Promise.all([import('~/utils/model/parser'), readFile(path)]);
+
+    return parseModelFile('dff', dff);
   };
 
   const loadTextures = async ({ textures }: ModelSkin) => {
@@ -55,13 +61,13 @@ export const useModelFiles = (filesUrl: () => string) => {
         0,
       );
     const { textures } = skins[findIndex(skins)]!;
-    const [{ parseDff }, dff, ...files] = await Promise.all([import('~/utils/model/dff'), readFile(path), ...textures.map(readTextures)]);
+    const [dff, ...files] = await Promise.all([readModel(path), ...textures.map(readTextures)]);
     const isSplit = areSkins(files);
     const loadedSkins = isSplit ? toSkins(textures) : skins;
     const skinIndex = findIndex(loadedSkins);
 
     return {
-      dff: parseDff(dff),
+      dff,
       images: isSplit ? files[skinIndex]! : new Map(files.flatMap((file) => [...file])),
       skins: loadedSkins,
       skinIndex,
@@ -78,7 +84,7 @@ export const useModelFiles = (filesUrl: () => string) => {
 
     try {
       viewer.resize(MODEL_THUMBNAIL.width / 4, MODEL_THUMBNAIL.height / 4);
-      viewer.show(dff, images);
+      viewer.show(await viewer.prepare(dff, images));
 
       return await viewer.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height);
     } finally {

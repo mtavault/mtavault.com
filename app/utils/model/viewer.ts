@@ -1,23 +1,48 @@
-import { Box3, Mesh, NeutralToneMapping, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from 'three';
+import { Box3, MathUtils, Mesh, NeutralToneMapping, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildModel, createWheelRoller, disposeModel, getMaterials, isVehicleModel } from './build';
+import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
+import { STREET_RADIUS } from './street';
 import { createStudio } from './studio';
+import { createCut, createSweep, ease, SWEEP_DURATION } from './sweep';
 import type { TextureImage } from './txd';
 
 const FIELD_OF_VIEW = 35;
 const MARGIN = 1.2;
 const ZOOM_STEP = 1.3;
 const MAX_PIXEL_RATIO = 2;
+/** The camera stays this far above the ground, compared to the size of the model */
+const GROUND_DISTANCE = 0.03;
 
 /** Meters per second, slow enough to still see the rims */
-const DRIVING_SPEED = 1.5;
+const DRIVING_SPEED = 2.5;
+/** Seconds until a vehicle has reached this speed or stands still again */
+const ACCELERATION_DURATION = 1.8;
 /** Seconds, so that nothing jumps after the page was in the background */
 const MAX_FRAME_TIME = 0.1;
 
 /** From the front, slightly to the side and from above */
 const VIEW_DIRECTION = new Vector3(-1, 0.1, -1).normalize();
+
+/** As large as a normal car, so the scene hardly changes once the model is there */
+const EMPTY_BOX = new Box3(new Vector3(-1, 0, -2.3), new Vector3(1, 1.3, 2.3));
+
+/** The light on the floor gets brighter and darker while something is loading */
+const PULSE_DURATION = 1.8;
+const PULSE_BRIGHTNESS = 0.8;
+
+/** Seconds until it is dark after the lights of a vehicle were turned on */
+const NIGHTFALL = 0.7;
+/** Seconds until the street has replaced the room, as long as a model needs to appear */
+const SCENE_CHANGE = SWEEP_DURATION;
+
+type PreparedModel = { object: Object3D; isVehicle: boolean; cut: ReturnType<typeof createCut> };
+type ShowOptions = {
+  /** Another skin or variant of the same model keeps the view and the position of the wheels */
+  isSameModel?: boolean;
+  isAnimated?: boolean;
+};
 
 export type ModelViewer = ReturnType<typeof createModelViewer>;
 
@@ -35,56 +60,163 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   controls.enableDamping = true;
   controls.autoRotateSpeed = 1;
 
-  let model: Object3D | undefined;
+  let model: PreparedModel | undefined;
+  let sweep: ReturnType<typeof createSweep> | undefined;
+  /** The model before this one, only until it is completely replaced */
+  let leaving: { model: PreparedModel; rollWheels: ReturnType<typeof createWheelRoller> } | undefined;
+  let glide: ReturnType<typeof createGlide> | undefined;
+  let isLoading = false;
+  let isLit = false;
+  let darkness = 0;
+  let isStreet = false;
+  /** Drawing it for the first time would freeze the scene otherwise */
+  let isStreetReady = false;
+  let streetAmount = 0;
+  let pulseTime = 0;
   let hasChanged = true;
   let rollWheels: ReturnType<typeof createWheelRoller>;
   let lamps: ReturnType<typeof createLamps>;
   let isDriving = false;
+  /** From 0 (stands still) to 1 (full speed) */
+  let pace = 0;
   let distance = 0;
   let lastTime = 0;
+  let ground = 0;
 
   const requestRender = () => {
     hasChanged = true;
   };
   controls.addEventListener('change', requestRender);
 
-  const resetView = () => {
-    if (!model) return;
+  const stopGlide = () => {
+    glide = undefined;
+  };
+  controls.addEventListener('start', stopGlide);
 
-    const box = new Box3().setFromObject(model);
-    const center = box.getCenter(new Vector3());
+  const getBox = () => (model ? new Box3().setFromObject(model.object) : EMPTY_BOX);
+
+  const setRange = (box: Box3) => {
     const size = Math.max(box.getSize(new Vector3()).length(), 0.01);
 
-    camera.position.copy(center).addScaledVector(VIEW_DIRECTION, getFitDistance(box, camera));
     camera.near = size / 100;
-    camera.far = size * 50;
+    // The street has the same size for small models
+    camera.far = Math.max(size * 50, STREET_RADIUS * 1.5);
     camera.updateProjectionMatrix();
 
-    controls.target.copy(center);
     controls.minDistance = size / 10;
     controls.maxDistance = size * 8;
+    ground = box.min.y + size * GROUND_DISTANCE;
+  };
+
+  /** The camera would get below the ground otherwise */
+  const updateControls = () => {
+    const { target } = controls;
+    // Can be moved too
+    target.y = Math.max(target.y, ground);
+
+    const height = (ground - target.y) / camera.position.distanceTo(target);
+    controls.maxPolarAngle = Math.acos(MathUtils.clamp(height, -1, 0));
+    controls.update();
+  };
+
+  const resetView = () => {
+    const box = getBox();
+    const center = box.getCenter(new Vector3());
+
+    stopGlide();
+    setRange(box);
+    camera.position.copy(center).addScaledVector(VIEW_DIRECTION, getFitDistance(box, camera));
+    controls.target.copy(center);
     controls.update();
     requestRender();
   };
 
-  const drive = (time: number) => {
-    const seconds = Math.min((time - lastTime) / 1000, MAX_FRAME_TIME);
-    lastTime = time;
-    if (!isDriving || !rollWheels) return;
+  /** Moves the floor to another model without a visible change, then the camera slowly gets to the right place */
+  const glideTo = (box: Box3) => {
+    const { position, scale } = studio.floor;
+    const previous = { position: position.clone(), scale: scale.x };
+    studio.place(box);
 
-    distance += seconds * DRIVING_SPEED;
+    for (const point of [camera.position, controls.target]) {
+      point
+        .sub(previous.position)
+        .multiplyScalar(scale.x / previous.scale)
+        .add(position);
+    }
+
+    setRange(box);
+    glide = createGlide(camera, controls, box);
+  };
+
+  const remove = ({ object }: PreparedModel) => {
+    scene.remove(object);
+    disposeModel(object);
+  };
+
+  const finishSweep = () => {
+    if (!sweep) return;
+
+    if (leaving) remove(leaving.model);
+    leaving = undefined;
+    sweep = undefined;
+    model?.cut.remove();
+    studio.setShadow(1);
+    requestRender();
+  };
+
+  const dim = (seconds: number) => {
+    const target = isLit ? 1 : 0;
+    if (darkness === target || !model) return;
+
+    darkness = approach(darkness, target, seconds / NIGHTFALL);
+    studio.setLight(model.isVehicle, ease(darkness));
+    requestRender();
+  };
+
+  const changeScene = (seconds: number) => {
+    const target = isStreet && isStreetReady ? 1 : 0;
+    if (streetAmount === target) return;
+
+    streetAmount = approach(streetAmount, target, seconds / SCENE_CHANGE);
+    studio.setStreet(ease(streetAmount));
+    requestRender();
+  };
+
+  const animate = (seconds: number) => {
+    if (glide && glide.advance(seconds) === 1) stopGlide();
+    if (!sweep) return;
+
+    const progress = sweep.advance(seconds);
+    if (!leaving) studio.setShadow(progress);
+    if (progress === 1) finishSweep();
+    requestRender();
+  };
+
+  const pulse = (seconds: number) => {
+    // Always finishes the last one, so the light doesn't jump
+    if (!isLoading && !pulseTime) return;
+
+    pulseTime += seconds;
+    if (pulseTime >= PULSE_DURATION) pulseTime = isLoading ? pulseTime % PULSE_DURATION : 0;
+
+    studio.setFloorLight(1 + (PULSE_BRIGHTNESS * (1 - Math.cos((pulseTime / PULSE_DURATION) * Math.PI * 2))) / 2);
+    requestRender();
+  };
+
+  const drive = (seconds: number) => {
+    if (!rollWheels) return;
+
+    pace = approach(pace, isDriving ? 1 : 0, seconds / ACCELERATION_DURATION);
+    if (!pace) return;
+
+    distance += seconds * DRIVING_SPEED * ease(pace);
     rollWheels(distance);
+    leaving?.rollWheels?.(distance);
     studio.drive(distance);
     requestRender();
   };
 
-  const clear = () => {
-    if (!model) return;
-
-    scene.remove(model);
-    disposeModel(model);
-    model = undefined;
-
+  const clearLamps = () => {
     if (!lamps) return;
 
     scene.remove(lamps.group);
@@ -92,59 +224,162 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     lamps = undefined;
   };
 
+  const clear = () => {
+    finishSweep();
+    clearLamps();
+    if (model) remove(model);
+    model = undefined;
+  };
+
+  /** Keeps the current model until the next one has taken its place */
+  const startSweep = (next: PreparedModel) => {
+    finishSweep();
+    clearLamps();
+    sweep = createSweep(next, model);
+    if (!model) return;
+
+    // There is only one shadow, it already belongs to the next model
+    model.object.traverse((object) => {
+      object.castShadow = false;
+    });
+    leaving = { model, rollWheels };
+  };
+
+  /** Only the room */
+  const empty = () => {
+    clear();
+    rollWheels = undefined;
+    isLit = false;
+    darkness = 0;
+    studio.setLight(true);
+    studio.setShadow(0);
+    isStreet = false;
+    changeScene(SCENE_CHANGE);
+    studio.place(EMPTY_BOX);
+    renderer.toneMapping = getToneMapping(true);
+    renderer.shadowMap.needsUpdate = true;
+    resetView();
+  };
+  empty();
+
+  /** The graphics card creates its programs in the background, for the view and for the reflection */
+  const compile = async (objects: Object3D[], isVehicle: boolean) => {
+    const { toneMapping } = renderer;
+    renderer.toneMapping = getToneMapping(isVehicle);
+
+    const compiled = [null, studio.reflection].flatMap((target) => {
+      renderer.setRenderTarget(target);
+
+      return objects.map((item) => renderer.compileAsync(item, camera, scene));
+    });
+
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = toneMapping;
+    await Promise.all(compiled);
+    if (objects.includes(studio.street)) isStreetReady = true;
+  };
+
   return {
     controls,
     resetView,
+    empty,
 
-    /** Another skin of the same model keeps the view and the position of the wheels */
-    show(dff: DffModel, images: Map<string, TextureImage>, isSameModel = false) {
-      clear();
-      model = buildModel(dff, images);
-      if (new Box3().setFromObject(model).isEmpty()) throw new Error('There is nothing to see in this model');
+    setLoading(value: boolean) {
+      isLoading = value;
+    },
 
-      scene.add(model);
-      const isVehicle = isVehicleModel(dff);
-      studio.setLight(isVehicle);
-      studio.place(model);
-      // Keeps shiny paint from turning into a flat area, but it would make dark skins even darker
-      renderer.toneMapping = isVehicle ? NeutralToneMapping : NoToneMapping;
-      renderer.shadowMap.needsUpdate = true;
-      if (!isSameModel) {
-        resetView();
-        distance = 0;
+    /** Does the slow part of showing a model in small steps, so the current one keeps moving */
+    async prepare(dff: DffModel, images: Map<string, TextureImage>): Promise<PreparedModel> {
+      const object = buildModel(dff, images);
+      if (new Box3().setFromObject(object).isEmpty()) throw new Error('There is nothing to see in this model');
+
+      const prepared = { object, isVehicle: isVehicleModel(dff), cut: createCut(object) };
+
+      for (const texture of getTextures(prepared.object)) {
+        await pause();
+        renderer.initTexture(texture);
       }
 
-      rollWheels = isVehicle ? createWheelRoller(model) : undefined;
+      await pause();
+      await compile(prepared.isVehicle ? [object, studio.street] : [object], prepared.isVehicle);
+
+      return prepared;
+    },
+
+    show(next: PreparedModel, { isSameModel = false, isAnimated = false }: ShowOptions = {}) {
+      const isFirst = !model;
+      if (isAnimated && (isFirst || isSameModel)) startSweep(next);
+      else clear();
+
+      const { object, isVehicle } = next;
+      const box = new Box3().setFromObject(object);
+      model = next;
+
+      scene.add(object);
+      // Stays dark while switching between vehicles
+      if (!isVehicle) darkness = 0;
+      studio.setLight(isVehicle, ease(darkness));
+      studio.setShadow(isFirst && isAnimated ? 0 : 1);
+      // Another variant stays where the model was
+      if (!isSameModel || isFirst) isStreet = isVehicle;
+      if (!isAnimated) changeScene(SCENE_CHANGE);
+      if (isFirst && isAnimated) glideTo(box);
+      else studio.place(box);
+
+      renderer.toneMapping = getToneMapping(isVehicle);
+      renderer.shadowMap.needsUpdate = true;
+      // The first one glides into view
+      if (isFirst ? !isAnimated : !isSameModel) resetView();
+      if (!isSameModel) distance = pace = 0;
+
+      rollWheels = isVehicle ? createWheelRoller(object) : undefined;
       rollWheels?.(distance);
       studio.drive(distance);
       requestRender();
 
-      lamps = isVehicle ? createLamps(model, new Box3().setFromObject(model).min.y) : undefined;
+      lamps = isVehicle ? createLamps(object, box.min.y) : undefined;
       if (lamps) scene.add(lamps.group);
+      isLit = false;
 
-      return { hasWheels: !!rollWheels, hasLamps: !!lamps };
+      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isStreet };
+    },
+
+    /** For a prepared model that is not needed anymore */
+    discard({ object }: PreparedModel) {
+      disposeModel(object);
     },
 
     setDriving(value: boolean) {
       isDriving = value;
     },
 
+    /** The street or the plain room */
+    async setStreet(value: boolean, isAnimated = false) {
+      if (value === isStreet) return;
+
+      isStreet = value;
+      if (value && !isStreetReady) await compile([studio.street], !!model?.isVehicle);
+      if (!isAnimated) changeScene(SCENE_CHANGE);
+    },
+
     setLamps(isOn: boolean) {
       if (!lamps) return;
 
       lamps.toggle(isOn);
-      studio.setLight(true, isOn);
+      isLit = isOn;
       requestRender();
     },
 
     setWireframe(wireframe: boolean) {
-      model?.traverse((object) => {
+      model?.object.traverse((object) => {
         if (object instanceof Mesh) getMaterials(object).forEach((material) => Object.assign(material, { wireframe }));
       });
       requestRender();
     },
 
     zoom(direction: 1 | -1) {
+      stopGlide();
+
       const offset = camera.position.clone().sub(controls.target);
       camera.position.copy(controls.target).add(offset.multiplyScalar(direction > 0 ? 1 / ZOOM_STEP : ZOOM_STEP));
       controls.update();
@@ -165,8 +400,15 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       renderer.setAnimationLoop(
         isRunning
           ? (time) => {
-              controls.update();
-              drive(time);
+              updateControls();
+
+              const seconds = Math.min((time - lastTime) / 1000, MAX_FRAME_TIME);
+              lastTime = time;
+              animate(seconds);
+              dim(seconds);
+              changeScene(seconds);
+              pulse(seconds);
+              drive(seconds);
               if (!hasChanged) return;
 
               hasChanged = false;
@@ -178,6 +420,12 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
     /** Image of the current view */
     async capture(width: number, height: number): Promise<File> {
+      finishSweep();
+      dim(NIGHTFALL);
+      changeScene(SCENE_CHANGE);
+      glide?.advance(SWEEP_DURATION);
+      stopGlide();
+
       const shot = camera.clone();
       shot.aspect = width / height;
       shot.updateProjectionMatrix();
@@ -208,6 +456,37 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       renderer.forceContextLoss();
     },
   };
+}
+
+/** Lets the browser draw and react in between */
+const pause = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Moves a value to its target, but not further than one step */
+const approach = (value: number, target: number, step: number) => (value < target ? Math.min(value + step, target) : Math.max(value - step, target));
+
+/** Keeps shiny paint from turning into a flat area, but it would make dark skins even darker */
+const getToneMapping = (isVehicle: boolean) => (isVehicle ? NeutralToneMapping : NoToneMapping);
+
+/** Brings the whole box into view, but still lets the camera turn around it */
+function createGlide(camera: PerspectiveCamera, controls: OrbitControls, box: Box3) {
+  const start = { target: controls.target.clone(), distance: camera.position.distanceTo(controls.target) };
+  const end = { target: box.getCenter(new Vector3()), distance: getFitDistance(box, camera) };
+  let time = 0;
+
+  /** Returns the progress from 0 to 1 */
+  const advance = (seconds: number) => {
+    time += seconds;
+    const progress = Math.min(time / SWEEP_DURATION, 1);
+    const direction = camera.position.clone().sub(controls.target).normalize();
+
+    controls.target.lerpVectors(start.target, end.target, ease(progress));
+    camera.position.copy(controls.target).addScaledVector(direction, MathUtils.lerp(start.distance, end.distance, ease(progress)));
+    controls.update(0);
+
+    return progress;
+  };
+
+  return { advance };
 }
 
 /** Distance at which all corners of the box are visible */

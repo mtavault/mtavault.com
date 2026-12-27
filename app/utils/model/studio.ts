@@ -9,6 +9,7 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  MathUtils,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -18,60 +19,114 @@ import {
   ShadowMaterial,
   SRGBColorSpace,
   Vector3,
-  type Object3D,
   type WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { createSky } from './sky';
+import { createStreet, createStreetUniforms, ROAD_FRAGMENT, STREET_FRAGMENT, STREET_RADIUS, STREET_VERTEX, SUN_DIRECTION, type StreetUniforms } from './street';
 
-/** Where the sun comes from, so that the shadow falls to the side and stays visible from the front */
-const SUN_DIRECTION = new Vector3(0.55, 1, -0.5).normalize();
+/** At day, the sun above the street is warmer than the lamps in the room */
+const SUN_COLOR = { street: new Color('#ffe6c0'), room: new Color('#ffffff') };
 const SHADOW_MAP_SIZE = 2048;
 const DARK_BRIGHTNESS = 0.35;
+/** What shines on a vehicle. The lights of it would hardly be visible at day. */
+const VEHICLE_LIGHT = {
+  room: { sky: 0.4, sun: 1.6, fill: 0.5, reflections: 0.5 },
+  day: { sky: 1.1, sun: 3, fill: 0.5, reflections: 0.6 },
+  night: { sky: 0.14, sun: 0.56, fill: 0.175, reflections: 0.175 },
+};
+const OBJECT_LIGHT = { sky: 1.4, sun: 1.7, fill: 0.8, reflections: 0.5 };
 
-/** Compared to the ring around the model */
+/** Compared to the lit area around the model */
 const FLOOR_SIZE = 4;
+const SHADOW_OPACITY = 0.5;
 const TILE_SIZE = 0.5;
 const REFLECTION_WIDTH = 1024;
 const REFLECTION_HEIGHT = 576;
 
-/** The room around the model: background, floor, lights and what shiny surfaces reflect */
+/** The room around the model: background, floor, lights and what shiny surfaces reflect. It can be replaced by a street. */
 export function createStudio(renderer: WebGLRenderer, scene: Scene) {
   const background = createBackground();
   const reflections = createReflections(renderer);
   const lights = createLights();
-  const floor = createFloor();
+  const streetUniforms = createStreetUniforms();
+  const street = createStreet(streetUniforms);
+  const sky = createSky(streetUniforms);
+  street.group.add(sky);
+  const floor = createFloor(streetUniforms, street.group);
 
   scene.background = background;
   scene.environment = reflections.texture;
-  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group);
+  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group, street.group);
+
+  let isVehicle = true;
+  let darkness = 0;
+  let streetAmount = 0;
+
+  /** Vehicles are also lit by what they reflect. Everything else has no reflections and needs more light from all sides. */
+  const updateLight = () => {
+    const brightness = MathUtils.lerp(1, DARK_BRIGHTNESS, darkness);
+    const vehicleLight = mixLight(mixLight(VEHICLE_LIGHT.room, VEHICLE_LIGHT.day, streetAmount), VEHICLE_LIGHT.night, darkness);
+    const { sky, sun, fill, reflections } = isVehicle ? vehicleLight : OBJECT_LIGHT;
+
+    lights.ambient.intensity = isVehicle ? 0 : 1.3;
+    lights.sky.intensity = sky;
+    lights.sun.intensity = sun;
+    lights.sun.color.lerpColors(SUN_COLOR.room, SUN_COLOR.street, streetAmount * (1 - darkness));
+    lights.fill.intensity = fill;
+    floor.contact.visible = isVehicle;
+
+    scene.environmentIntensity = reflections;
+    scene.backgroundIntensity = brightness;
+    (floor.surface.material as ShaderMaterial).uniforms.brightness!.value = brightness;
+  };
 
   return {
-    /**
-     * Vehicles are also lit by what they reflect. Everything else has no reflections and needs more light from all sides.
-     * The room gets darker for the lights of a vehicle, they would hardly be visible otherwise.
-     */
-    setLight(isVehicle: boolean, isDark = false) {
-      const brightness = isDark ? DARK_BRIGHTNESS : 1;
+    /** What the floor reflects is drawn into this first */
+    reflection: floor.surface.getRenderTarget(),
 
-      lights.ambient.intensity = isVehicle ? 0 : 1.3;
-      lights.sky.intensity = (isVehicle ? 0.4 : 1.4) * brightness;
-      lights.sun.intensity = (isVehicle ? 1.6 : 1.7) * brightness;
-      lights.fill.intensity = (isVehicle ? 0.5 : 0.8) * brightness;
-      floor.contact.visible = isVehicle;
+    /** It gets dark for the lights of a vehicle (from 0 to 1) */
+    setLight(newIsVehicle: boolean, newDarkness = 0) {
+      isVehicle = newIsVehicle;
+      darkness = newDarkness;
+      street.setDarkness(darkness);
+      updateLight();
+    },
 
-      scene.environmentIntensity = 0.5 * brightness;
-      scene.backgroundIntensity = brightness;
-      (floor.surface.material as ShaderMaterial).uniforms.brightness!.value = brightness;
+    /** Everything on the floor is placed around this */
+    floor: floor.group,
+    street: street.group,
+
+    /** From 0 to 1, the street replaces the floor of the room */
+    setStreet(amount: number) {
+      streetAmount = amount;
+      street.setAmount(amount);
+      updateLight();
+    },
+
+    /** From 0 to 1, there is nothing that could throw a shadow without a model */
+    setShadow(strength: number) {
+      floor.shadow.material.opacity = SHADOW_OPACITY * strength;
+      floor.contact.material.opacity = strength;
+    },
+
+    /** The light on the floor, compared to its normal brightness */
+    setFloorLight(brightness: number) {
+      (floor.surface.material as ShaderMaterial).uniforms.lightBrightness!.value = brightness;
     },
 
     /** Puts the floor below the model and lets the sun shine on all of it */
-    place(model: Object3D) {
-      const box = new Box3().setFromObject(model);
+    place(box: Box3) {
       const size = box.getSize(new Vector3());
       const center = box.getCenter(new Vector3());
       const length = size.length();
 
       placeFloor(floor, box, size);
+      street.place(floor.group.position, size.x);
+      // Large enough for both the room and the street
+      const radius = Math.max(FLOOR_SIZE, (STREET_RADIUS * streetUniforms.streetScale.value) / floor.group.scale.x);
+      floor.surface.scale.setScalar(radius);
+      (floor.surface.material as ShaderMaterial).uniforms.radius!.value = radius;
       placeSun(lights.sun, center, length);
     },
 
@@ -79,6 +134,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     drive(distance: number) {
       const { uniforms } = floor.surface.material as ShaderMaterial;
       uniforms.offset!.value = (distance / floor.group.scale.y) % TILE_SIZE;
+      street.drive(distance);
     },
 
     dispose() {
@@ -86,7 +142,22 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
       reflections.dispose();
       lights.sun.dispose();
       disposeFloor(floor);
+      street.dispose();
+      sky.geometry.dispose();
+      sky.material.dispose();
     },
+  };
+}
+
+type Light = typeof OBJECT_LIGHT;
+
+/** From the first (0) to the second (1) */
+function mixLight(first: Light, second: Light, amount: number): Light {
+  return {
+    sky: MathUtils.lerp(first.sky, second.sky, amount),
+    sun: MathUtils.lerp(first.sun, second.sun, amount),
+    fill: MathUtils.lerp(first.fill, second.fill, amount),
+    reflections: MathUtils.lerp(first.reflections, second.reflections, amount),
   };
 }
 
@@ -149,9 +220,9 @@ function createReflections(renderer: WebGLRenderer) {
 
 type Floor = ReturnType<typeof createFloor>;
 
-function createFloor() {
-  const surface = createSurface();
-  const shadow = new Mesh(new CircleGeometry(FLOOR_SIZE, 64), new ShadowMaterial({ opacity: 0.5, depthWrite: false }));
+function createFloor(uniforms: StreetUniforms, street: Group) {
+  const surface = createSurface(uniforms, street);
+  const shadow = new Mesh(new CircleGeometry(FLOOR_SIZE, 64), new ShadowMaterial({ opacity: SHADOW_OPACITY, depthWrite: false }));
   shadow.receiveShadow = true;
   const contact = createContactShadow();
 
@@ -167,7 +238,7 @@ function createFloor() {
 }
 
 function placeFloor({ group, contact }: Floor, box: Box3, size: Vector3) {
-  // Everything on the floor is measured in the radius of the ring
+  // Everything on the floor is measured in the radius around the model
   const radius = Math.max(Math.hypot(size.x, size.z) * 0.53, size.y * 0.3);
 
   box.getCenter(group.position);
@@ -187,9 +258,9 @@ function disposeFloor({ surface, shadow, contact }: Floor) {
   contact.material.dispose();
 }
 
-/** Polished floor with a ring of light. It is only visible from above, so the lower side of a model can still be seen. */
-function createSurface() {
-  const surface = new Reflector(new CircleGeometry(FLOOR_SIZE, 64), {
+/** Polished floor */
+function createSurface(uniforms: StreetUniforms, street: Group) {
+  const surface = new Reflector(new CircleGeometry(1, 64), {
     textureWidth: REFLECTION_WIDTH,
     textureHeight: REFLECTION_HEIGHT,
     shader: FLOOR_SHADER,
@@ -197,15 +268,23 @@ function createSurface() {
   const material = surface.material as ShaderMaterial;
   material.transparent = true;
   material.depthWrite = false;
+  // Shared with the rest of the street, the reflector only takes copies
+  Object.assign(material.uniforms, uniforms);
 
   const renderReflection = surface.onBeforeRender;
   surface.onBeforeRender = function (renderer, scene, ...rest) {
+    // The road reflects nothing
+    if (uniforms.streetAmount.value === 1) return;
+
     const { background } = scene as Scene;
+    const { visible } = street;
 
     // Only the model should be reflected, the background would light up the whole floor
     (scene as Scene).background = null;
+    street.visible = false;
     renderReflection.call(this, renderer, scene, ...rest);
     (scene as Scene).background = background;
+    street.visible = visible;
   };
 
   return surface;
@@ -218,15 +297,20 @@ const FLOOR_SHADER = {
     tDiffuse: { value: null },
     textureMatrix: { value: null },
     offset: { value: 0 },
+    radius: { value: 1 },
     brightness: { value: 1 },
+    lightBrightness: { value: 1 },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
+    uniform float radius;
     varying vec4 vReflection;
     varying vec2 vPosition;
+    ${STREET_VERTEX}
 
     void main() {
-      vPosition = position.xy;
+      setStreetPosition();
+      vPosition = position.xy * radius;
       vReflection = textureMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
@@ -235,12 +319,14 @@ const FLOOR_SHADER = {
     uniform sampler2D tDiffuse;
     uniform float offset;
     uniform float brightness;
+    uniform float lightBrightness;
     varying vec4 vReflection;
     varying vec2 vPosition;
+    ${STREET_FRAGMENT}
+    ${ROAD_FRAGMENT}
 
     const vec3 FLOOR = vec3(0.012, 0.014, 0.024);
     const vec3 LIGHT = vec3(0.05, 0.057, 0.088);
-    const vec3 RING = vec3(0.55, 0.6, 0.78);
     const float TILE = ${TILE_SIZE.toFixed(1)};
 
     // Slightly blurred, as no floor is a perfect mirror
@@ -265,15 +351,14 @@ const FLOOR_SHADER = {
       // Not measured on the tile, which jumps from one end to the other
       vec2 blur = fwidth(vPosition);
       float seam = max(getLine(tile.x, 0.003, blur.x), getLine(tile.y, 0.003, blur.y));
-      float ring = getLine(radius - 1.0, 0.0035, fwidth(radius));
-      float glow = exp(-abs(radius - 1.0) * 14.0);
 
-      vec3 color = FLOOR + LIGHT * exp(-radius * radius * 0.55);
+      vec3 color = FLOOR + LIGHT * lightBrightness * exp(-radius * radius * 0.55);
       color *= (1.0 - seam * 0.4) * brightness;
       color += getReflection() * 0.22;
-      color += RING * (ring * 0.5 + glow * 0.035) * brightness;
+      color = mix(color, getRoad(), streetAmount);
 
-      gl_FragColor = vec4(color, 1.0 - smoothstep(1.2, ${FLOOR_SIZE.toFixed(1)}, radius));
+      float roomFade = 1.0 - smoothstep(1.2, ${FLOOR_SIZE.toFixed(1)}, radius);
+      gl_FragColor = vec4(color, max(roomFade * (1.0 - streetAmount), getStreetFade()));
 
       #include <colorspace_fragment>
     }

@@ -11,11 +11,17 @@ const RIM_WIDTH = 0.1;
 const HUB_RADIUS = 0.26;
 const SPOKE_WIDTH = 0.09;
 
+let steeringWheel: TextureImage | undefined;
+
 /**
  * The wheel is only a flat square in most models. Without the picture of the game it would be a solid board, so this draws another one.
  * Like the original, it contains four wheels. A model can use any of them.
  */
-export function createSteeringWheel(): TextureImage {
+export function getSteeringWheel(): TextureImage {
+  return (steeringWheel ??= createSteeringWheel());
+}
+
+function createSteeringWheel(): TextureImage {
   const size = WHEEL_SIZE * 2;
   const pixels = new Uint8Array(size * size * 4);
 

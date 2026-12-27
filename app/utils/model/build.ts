@@ -21,11 +21,12 @@ import {
   SRGBColorSpace,
   Vector3,
   type Material,
+  type Texture,
   type Wrapping,
 } from 'three';
 import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './dff';
 import { getLampType, setLampType } from './lamps';
-import { createSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
+import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
 import type { TextureImage } from './txd';
 
 /** The game replaces these with the paint and the state of the lights */
@@ -102,7 +103,7 @@ export function buildModel(model: DffModel, images: Textures): Group {
   return group;
 }
 
-const addSteeringWheel = (images: Textures): Textures => (images.has(STEERING_TEXTURE) ? images : new Map([...images, [STEERING_TEXTURE, createSteeringWheel()]]));
+const addSteeringWheel = (images: Textures): Textures => (images.has(STEERING_TEXTURE) ? images : new Map([...images, [STEERING_TEXTURE, getSteeringWheel()]]));
 
 export function disposeModel(group: Object3D) {
   group.traverse((object) => {
@@ -117,6 +118,20 @@ export function disposeModel(group: Object3D) {
 }
 
 export const getMaterials = (mesh: Mesh): Material[] => [mesh.material].flat();
+
+export function getTextures(group: Object3D) {
+  const textures = new Set<Texture>();
+
+  group.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+
+    for (const material of getMaterials(object)) {
+      if ((material instanceof MeshLambertMaterial || material instanceof MeshStandardMaterial) && material.map) textures.add(material.map);
+    }
+  });
+
+  return textures;
+}
 
 function createObject(frame: Frame) {
   const object = new Object3D();
@@ -297,10 +312,10 @@ function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, ge
 
 /** Unlike everything else, vehicles reflect their surroundings */
 function createVehicleMaterial(isPaint: boolean, isGlass: boolean) {
-  if (isPaint) return new MeshPhysicalMaterial({ metalness: 0.35, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.06 });
-  if (isGlass) return new MeshStandardMaterial({ roughness: 0.05 });
+  if (isPaint) return new MeshPhysicalMaterial({ metalness: 0.15, roughness: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  if (isGlass) return new MeshStandardMaterial({ roughness: 0.15 });
 
-  return new MeshStandardMaterial({ roughness: 0.55 });
+  return new MeshStandardMaterial({ roughness: 0.75 });
 }
 
 /** The same image can be used by many materials */

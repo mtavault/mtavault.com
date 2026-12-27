@@ -36,7 +36,10 @@ const isWireframe = ref(false);
 const hasLamps = ref(false);
 const isLit = ref(false);
 const hasWheels = ref(false);
-const canSpin = computed(() => !props.still && reducedMotion.value !== 'reduce');
+/** Vehicles start on a street, everything else in a plain room */
+const isStreet = ref(false);
+const isAnimated = computed(() => reducedMotion.value !== 'reduce');
+const canSpin = computed(() => !props.still && isAnimated.value);
 const isDriving = ref(canSpin.value);
 /** The wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
@@ -59,24 +62,43 @@ const skinItems = computed(() => [{ type: 'label' as const, label: 'Skin' }, ...
 
 const createViewer = async () => {
   const { createModelViewer } = await import('~/utils/model/viewer');
-  if (isUnmounted || viewer.value || !canvas.value) return;
+  if (isUnmounted || viewer.value || !canvas.value || status.value === 'empty') return;
 
   const created = createModelViewer(canvas.value);
-  created.controls.autoRotate = canSpin.value;
   created.controls.addEventListener('start', () => {
     created.controls.autoRotate = false;
   });
   viewer.value = created;
+  resize();
 };
 
-const draw = (dff: DffModel, images: Map<string, TextureImage>, isSameModel = false) => {
-  if (!viewer.value) return;
+/** Leaves only the room */
+const clearScene = () => {
+  viewer.value?.empty();
+  shownPath.value = undefined;
+};
 
-  const shown = viewer.value.show(dff, images, isSameModel);
-  hasWheels.value = shown.hasWheels;
-  hasLamps.value = shown.hasLamps;
+/** Returns false if something else was selected in the meantime */
+const draw = async (dff: DffModel, images: Map<string, TextureImage>, isWanted: () => boolean, isSameModel = false) => {
+  if (!viewer.value || !isWanted()) return false;
+
+  const prepared = await viewer.value.prepare(dff, images);
+  if (isUnmounted || !isWanted()) {
+    viewer.value.discard(prepared);
+    return false;
+  }
+
+  // The empty room doesn't turn, so the model always appears from the same side
+  if (!shownPath.value) viewer.value.controls.autoRotate = canSpin.value;
+
+  const features = viewer.value.show(prepared, { isSameModel, isAnimated: isAnimated.value });
+  hasWheels.value = features.hasWheels;
+  hasLamps.value = features.hasLamps;
+  isStreet.value = features.isStreet;
   viewer.value.setWireframe(isWireframe.value);
   viewer.value.setLamps(isLit.value);
+
+  return true;
 };
 
 const show = async (model: ModelEntry) => {
@@ -88,11 +110,8 @@ const show = async (model: ModelEntry) => {
 
   try {
     const [loaded] = await Promise.all([loadModel(model, wantedSkin), createViewer()]);
-    // Another model could have been selected in the meantime
-    if (!viewer.value || selected.value !== model) return;
+    if (!(await draw(loaded.dff, loaded.images, () => selected.value === model, isVariant))) return;
 
-    resize();
-    draw(loaded.dff, loaded.images, isVariant);
     shownDff.value = loaded.dff;
     shownName = name;
     shownPath.value = model.path;
@@ -104,7 +123,7 @@ const show = async (model: ModelEntry) => {
     if (selected.value !== model) return;
 
     console.warn('Could not show this model', err);
-    shownPath.value = undefined;
+    clearScene();
     status.value = 'error';
   }
 };
@@ -118,10 +137,9 @@ const showSkin = async (index: number) => {
 
   try {
     const images = await loadTextures(skin);
-    // Another model could have been selected in the meantime
-    if (!shownDff.value || shown.value !== model || !isReady.value) return;
+    if (!shownDff.value) return;
+    if (!(await draw(shownDff.value, images, () => shown.value === model && isReady.value, true))) return;
 
-    draw(shownDff.value, images, true);
     skinIndex.value = index;
     pickedSkin = skin.name;
   } catch (err) {
@@ -144,7 +162,17 @@ const resize = () => {
   if (container.value) viewer.value?.resize(container.value.clientWidth, container.value.clientHeight);
 };
 
+/** There is nothing to show, like in a zip that only has textures */
+const hide = () => {
+  status.value = 'empty';
+  viewer.value?.dispose();
+  viewer.value = undefined;
+};
+
 onMounted(async () => {
+  // Without waiting for the model. Showing it tries this again and tells if it doesn't work.
+  createViewer().catch(() => {});
+
   try {
     models.value = await getModels();
   } catch {
@@ -153,15 +181,20 @@ onMounted(async () => {
   }
 
   if (models.value.length) selectedPath.value = models.value[0]!.path;
-  else status.value = 'empty';
+  else hide();
 });
 
 watch(selected, (model) => {
   if (!model) return;
 
-  if (model === shown.value) status.value = 'ready';
-  else if (model.size > MAX_AUTO_LOAD_SIZE) status.value = 'large';
-  else show(model);
+  if (model === shown.value) {
+    status.value = 'ready';
+  } else if (model.size > MAX_AUTO_LOAD_SIZE) {
+    clearScene();
+    status.value = 'large';
+  } else {
+    show(model);
+  }
 });
 
 useResizeObserver(container, resize);
@@ -169,8 +202,10 @@ onClickOutside(container, () => {
   isActive.value = false;
 });
 
+watchEffect(() => viewer.value?.setLoading(status.value === 'loading' && isAnimated.value));
 watch([viewer, isVisible], () => viewer.value?.setRunning(isVisible.value));
 watch(isWireframe, (value) => viewer.value?.setWireframe(value));
+watch(isStreet, (value) => viewer.value?.setStreet(value, isAnimated.value));
 watch(isLit, (value) => viewer.value?.setLamps(value));
 watch([viewer, isDriving], () => viewer.value?.setDriving(isDriving.value));
 watchEffect(() => {
@@ -192,14 +227,14 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
   <div v-if="status !== 'empty'" ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true">
     <canvas
       ref="canvas"
-      class="absolute inset-0 size-full cursor-grab transition-opacity active:cursor-grabbing"
-      :class="{ 'pointer-events-none opacity-0': !isReady }"
+      class="absolute inset-0 size-full cursor-grab transition-opacity duration-500 active:cursor-grabbing"
+      :class="{ 'pointer-events-none': !isReady, 'opacity-0': !viewer }"
       role="img"
       :aria-label="`3D view of ${selected?.name ?? 'the model'}`"
     />
 
     <div v-if="!isReady" class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted" role="status">
-      <Loader v-if="status === 'loading'" role="img" aria-label="Loading the 3D view" />
+      <span v-if="status === 'loading'" class="sr-only">Loading the 3D view</span>
       <UButton v-else-if="status === 'large' && selected" :label="`Load the 3D view (${formatFileSize(selected.size)})`" icon="fas:cube" color="neutral" @click="show(selected)" />
       <p v-else>This model can't be shown in 3D.</p>
     </div>
@@ -234,8 +269,9 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
+        <ModelViewerButton icon="fas:road" label="Street" :portal="portal" :is-pressed="isStreet" @click="isStreet = !isStreet" />
         <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
-        <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Turn the wheels" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
+        <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Drive" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />
         <ModelViewerButton
           v-if="canFullscreen"
