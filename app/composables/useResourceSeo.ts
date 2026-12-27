@@ -8,9 +8,11 @@ export const useResourceSeo = (resource: any, label: string) => {
     if (resource.videoID) return img(`/${resource.id}/images/yt-preview.webp`, {}, { provider: 'cdn' });
   };
 
+  const authorNames = resource.authors.flatMap((author: { name?: string }) => author.name ?? []);
+
   const seo = {
     title: resource.name,
-    description: resource.description || `by ${new Intl.ListFormat('en', { style: 'short' }).format(resource.authors.map((x) => x.name))}`,
+    description: resource.description || (authorNames.length ? `by ${new Intl.ListFormat('en', { style: 'short' }).format(authorNames)}` : undefined),
     image: getImage(),
     video: resource.videoID ? `https://www.youtube.com/embed/${resource.videoID}` : undefined,
   };
