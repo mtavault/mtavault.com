@@ -64,8 +64,14 @@ const Bone = { PELVIS: 1, HEAD: 5, LEFT_LEG: 41, RIGHT_LEG: 51 };
 /** Below this, the baked light is empty and would make the whole model black */
 const MIN_BRIGHTNESS = 8;
 
-/** The game adds its daylight to the baked light, without it most objects would be too dark */
+/** The game adds its daylight to the baked light, without it most objects would be too dark. The tint of the baked light stays the same. */
 const DAYLIGHT = 0.4;
+/** For models that only have baked light and no normals. It already contains the sun, all of the light in the room would be too much. */
+const BAKED_BRIGHTNESS = 0.55;
+/** The light of the night is much darker, but often has more of the real tint */
+const NIGHT_STRENGTH = 2;
+/** Almost black light has no visible tint */
+const MIN_LIGHT = 4;
 
 const WRAPPINGS: Record<number, Wrapping> = { 2: MirroredRepeatWrapping, 3: ClampToEdgeWrapping, 4: ClampToEdgeWrapping };
 
@@ -229,7 +235,7 @@ function createGeometry(source: DffGeometry) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(source.positions, 3));
   if (source.uvs) geometry.setAttribute('uv', new BufferAttribute(source.uvs, 2));
-  if (hasBakedLight(source)) geometry.setAttribute('color', new BufferAttribute(toLinearColors(source.colors!), 3));
+  if (hasBakedLight(source)) geometry.setAttribute('color', new BufferAttribute(toLinearColors(source), 3));
 
   addTriangles(geometry, source);
 
@@ -268,12 +274,26 @@ function hasBakedLight({ colors }: DffGeometry) {
   return total / ((colors.length / 4) * 3) > MIN_BRIGHTNESS;
 }
 
-function toLinearColors(colors: Uint8Array) {
-  const linear = new Float32Array((colors.length / 4) * 3);
+/** Many models only have their real tint in the light of the night, so both are used */
+function toLinearColors({ colors, nightColors, normals }: DffGeometry) {
+  const count = colors!.length / 4;
+  const linear = new Float32Array(count * 3);
   const color = new Color();
-  const brighten = (value: number) => DAYLIGHT + (1 - DAYLIGHT) * (value / 255);
+  const brightness = normals ? 1 : BAKED_BRIGHTNESS;
 
-  for (let i = 0; i < colors.length / 4; i++) color.setRGB(brighten(colors[i * 4]!), brighten(colors[i * 4 + 1]!), brighten(colors[i * 4 + 2]!), SRGBColorSpace).toArray(linear, i * 3);
+  for (let i = 0; i < count; i++) {
+    const getLight = (channel: number) => (colors![i * 4 + channel]! + (nightColors?.[i * 4 + channel] ?? 0) * NIGHT_STRENGTH + MIN_LIGHT) / 255;
+    const [red, green, blue] = [getLight(0), getLight(1), getLight(2)];
+    const brightest = Math.max(red, green, blue);
+    // As bright as during the day, the night only adds its tint
+    const day = Math.max(colors![i * 4]!, colors![i * 4 + 1]!, colors![i * 4 + 2]!) / 255;
+    const strength = (DAYLIGHT + (1 - DAYLIGHT) * day) / brightest;
+
+    color
+      .setRGB(red * strength, green * strength, blue * strength, SRGBColorSpace)
+      .multiplyScalar(brightness)
+      .toArray(linear, i * 3);
+  }
 
   return linear;
 }

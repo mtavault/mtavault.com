@@ -17,6 +17,7 @@ export const ChunkType = {
   GEOMETRY_LIST: 0x1a,
   SKIN: 0x116,
   BONE: 0x11e,
+  NIGHT_COLORS: 0x253f2f9,
   FRAME_NAME: 0x253f2fe,
 };
 

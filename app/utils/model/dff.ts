@@ -15,6 +15,8 @@ export type DffGeometry = {
   uvs?: Float32Array;
   /** Light that is baked into the model, four bytes for every vertex */
   colors?: Uint8Array;
+  /** The same for the night */
+  nightColors?: Uint8Array;
   /** Three vertices for every triangle */
   triangles: Uint32Array;
   /** One material for every triangle */
@@ -131,6 +133,7 @@ function readGeometry(geometry: Chunk): DffGeometry {
     normals: hasNormals ? new Float32Array(read(vertexCount * 12)) : undefined,
     uvs,
     colors,
+    nightColors: readNightColors(chunks, vertexCount),
     triangles,
     triangleMaterials,
     materials: readMaterials(findChunk(chunks, ChunkType.MATERIAL_LIST)),
@@ -155,9 +158,22 @@ function cleanPositions(values: Float32Array, triangles: Uint32Array) {
   return positions;
 }
 
-function readSkin(chunks: Chunk[], vertexCount: number) {
+function findPlugin(chunks: Chunk[], type: number) {
   const extension = chunks.find((chunk) => chunk.type === ChunkType.EXTENSION);
-  const skin = extension && readChunks(extension.data).find((chunk) => chunk.type === ChunkType.SKIN);
+
+  return extension && readChunks(extension.data).find((chunk) => chunk.type === type);
+}
+
+function readNightColors(chunks: Chunk[], vertexCount: number) {
+  const data = findPlugin(chunks, ChunkType.NIGHT_COLORS)?.data;
+  // Starts with a number that is 0 if there are no colors
+  if (!data || data.byteLength < 4 + vertexCount * 4 || !data.getUint32(0, true)) return;
+
+  return new Uint8Array(data.buffer, data.byteOffset + 4, vertexCount * 4).slice();
+}
+
+function readSkin(chunks: Chunk[], vertexCount: number) {
+  const skin = findPlugin(chunks, ChunkType.SKIN);
   if (!skin) return;
 
   const { data } = skin;

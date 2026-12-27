@@ -12,7 +12,7 @@ const FIELD_OF_VIEW = 35;
 const MARGIN = 1.2;
 const ZOOM_STEP = 1.3;
 const MAX_PIXEL_RATIO = 2;
-/** The camera stays this far above the ground, compared to the size of the model */
+/** The camera stays this far above the ground for vehicles, compared to their size */
 const GROUND_DISTANCE = 0.03;
 
 /** Meters per second, slow enough to still see the rims */
@@ -69,8 +69,6 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let isLit = false;
   let darkness = 0;
   let isStreet = false;
-  /** Drawing it for the first time would freeze the scene otherwise */
-  let isStreetReady = false;
   let streetAmount = 0;
   let pulseTime = 0;
   let hasChanged = true;
@@ -108,8 +106,14 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     ground = box.min.y + size * GROUND_DISTANCE;
   };
 
-  /** The camera would get below the ground otherwise */
+  /** The camera would get below the street otherwise. Everything else can be seen from all sides. */
   const updateControls = () => {
+    if (model && !model.isVehicle) {
+      controls.maxPolarAngle = Math.PI;
+      controls.update();
+      return;
+    }
+
     const { target } = controls;
     // Can be moved too
     target.y = Math.max(target.y, ground);
@@ -174,7 +178,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   };
 
   const changeScene = (seconds: number) => {
-    const target = isStreet && isStreetReady ? 1 : 0;
+    const target = isStreet ? 1 : 0;
     if (streetAmount === target) return;
 
     streetAmount = approach(streetAmount, target, seconds / SCENE_CHANGE);
@@ -263,10 +267,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   empty();
 
   /** The graphics card creates its programs in the background, for the view and for the reflection */
-  const compile = async (objects: Object3D[], isVehicle: boolean) => {
+  const compile = async ({ object, isVehicle }: PreparedModel) => {
     const { toneMapping } = renderer;
     renderer.toneMapping = getToneMapping(isVehicle);
 
+    const objects = isVehicle ? [object, studio.street] : [object];
     const compiled = [null, studio.reflection].flatMap((target) => {
       renderer.setRenderTarget(target);
 
@@ -276,7 +281,6 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     renderer.setRenderTarget(null);
     renderer.toneMapping = toneMapping;
     await Promise.all(compiled);
-    if (objects.includes(studio.street)) isStreetReady = true;
   };
 
   return {
@@ -301,7 +305,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       }
 
       await pause();
-      await compile(prepared.isVehicle ? [object, studio.street] : [object], prepared.isVehicle);
+      await compile(prepared);
 
       return prepared;
     },
@@ -341,7 +345,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       if (lamps) scene.add(lamps.group);
       isLit = false;
 
-      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isStreet };
+      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isStreet, isVehicle };
     },
 
     /** For a prepared model that is not needed anymore */
@@ -353,12 +357,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       isDriving = value;
     },
 
-    /** The street or the plain room */
-    async setStreet(value: boolean, isAnimated = false) {
+    /** The street or the plain room, only for vehicles */
+    setStreet(value: boolean, isAnimated = false) {
       if (value === isStreet) return;
 
       isStreet = value;
-      if (value && !isStreetReady) await compile([studio.street], !!model?.isVehicle);
       if (!isAnimated) changeScene(SCENE_CHANGE);
     },
 

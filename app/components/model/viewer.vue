@@ -36,8 +36,9 @@ const isWireframe = ref(false);
 const hasLamps = ref(false);
 const isLit = ref(false);
 const hasWheels = ref(false);
-/** Vehicles start on a street, everything else in a plain room */
+/** Vehicles start on a street, everything else is always in a plain room */
 const isStreet = ref(false);
+const isVehicle = ref(false);
 const isAnimated = computed(() => reducedMotion.value !== 'reduce');
 const canSpin = computed(() => !props.still && isAnimated.value);
 const isDriving = ref(canSpin.value);
@@ -95,6 +96,7 @@ const draw = async (dff: DffModel, images: Map<string, TextureImage>, isWanted: 
   hasWheels.value = features.hasWheels;
   hasLamps.value = features.hasLamps;
   isStreet.value = features.isStreet;
+  isVehicle.value = features.isVehicle;
   viewer.value.setWireframe(isWireframe.value);
   viewer.value.setLamps(isLit.value);
 
@@ -269,7 +271,7 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
-        <ModelViewerButton icon="fas:road" label="Street" :portal="portal" :is-pressed="isStreet" @click="isStreet = !isStreet" />
+        <ModelViewerButton v-if="isVehicle" icon="fas:road" label="Street" :portal="portal" :is-pressed="isStreet" @click="isStreet = !isStreet" />
         <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
         <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Drive" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />

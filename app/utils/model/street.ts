@@ -1,4 +1,19 @@
-import { AdditiveBlending, BoxGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type BufferGeometry } from 'three';
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  MathUtils,
+  Mesh,
+  PlaneGeometry,
+  PointLight,
+  ShaderMaterial,
+  Vector3,
+  type BufferGeometry,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPalm } from './palm';
 
@@ -22,6 +37,10 @@ export const STREET_RADIUS = 90;
 const STREET_LENGTH = LAMP_SPACING * 75;
 /** Wider vehicles than this get a larger street */
 const MAX_VEHICLE_WIDTH = 2.4;
+
+const LAMP_COLOR = new Color(1, 0.6, 0.28);
+/** How bright a lamp shines on the vehicle, the ground has its own light */
+const LAMP_INTENSITY = 80;
 
 const format = (value: number) => value.toFixed(3);
 
@@ -87,7 +106,7 @@ export const STREET_FRAGMENT = /* glsl */ `
   uniform float streetDarkness;
   varying vec3 vStreet;
 
-  const vec3 LAMP_COLOR = vec3(1.0, 0.6, 0.28);
+  const vec3 LAMP_COLOR = vec3(${LAMP_COLOR.toArray().map(format).join(', ')});
   const vec3 SUN_COLOR = vec3(3.5, 2.95, 2.2);
   const vec3 NIGHT_COLOR = vec3(0.075, 0.09, 0.13);
 
@@ -383,12 +402,15 @@ export function createStreet(uniforms: StreetUniforms) {
   cones.renderOrder = -0.4;
   halos.renderOrder = -0.3;
 
+  const lampLights = createLampLights(uniforms);
   const moving = new Group().add(trunks, leaves, lamps, cones, halos);
   const group = new Group().add(sidewalks, moving);
   group.visible = false;
 
   return {
     group,
+    /** Not part of the group. Hiding a light changes all materials, which takes a while. */
+    lights: lampLights.group,
 
     place(center: Vector3, width: number) {
       const scale = Math.max(width / MAX_VEHICLE_WIDTH, 1);
@@ -397,17 +419,20 @@ export function createStreet(uniforms: StreetUniforms) {
       group.scale.setScalar(scale);
       uniforms.streetCenter.value.copy(center);
       uniforms.streetScale.value = scale;
+      lampLights.update();
     },
 
     /** From 0 to 1 */
     setAmount(amount: number) {
       group.visible = amount > 0;
       uniforms.streetAmount.value = amount;
+      lampLights.update();
     },
 
     /** From 0 at day to 1 at night, which also turns on the lamps */
     setDarkness(darkness: number) {
       uniforms.streetDarkness.value = darkness;
+      lampLights.update();
     },
 
     drive(distance: number) {
@@ -416,6 +441,7 @@ export function createStreet(uniforms: StreetUniforms) {
       uniforms.streetTravel.value = travel % STREET_LENGTH;
       // All lamps look the same, so moving them by more than one is not needed
       moving.position.z = travel % LAMP_SPACING;
+      lampLights.update();
     },
 
     dispose() {
@@ -425,6 +451,28 @@ export function createStreet(uniforms: StreetUniforms) {
       }
     },
   };
+}
+
+/** The closest lamp on each side shines on the vehicle, all others are too far away */
+function createLampLights(uniforms: StreetUniforms) {
+  const sides = LAMP_SIDES.map(({ x, direction, offset }) => ({ light: new PointLight(LAMP_COLOR, 0), x: x + direction * LAMP.arm, offset }));
+  const group = new Group().add(...sides.map(({ light }) => light));
+
+  const update = () => {
+    const scale = uniforms.streetScale.value;
+    const strength = LAMP_INTENSITY * scale ** 2 * uniforms.streetDarkness.value * uniforms.streetAmount.value;
+
+    for (const { light, x, offset } of sides) {
+      const z = MathUtils.euclideanModulo(offset + uniforms.streetTravel.value + LAMP_SPACING / 2, LAMP_SPACING) - LAMP_SPACING / 2;
+      // Halfway to the next lamp, the light has to change its place without being seen
+      const distance = Math.abs(z) / (LAMP_SPACING / 2);
+
+      light.position.set(x, LAMP.height, z).multiplyScalar(scale).add(uniforms.streetCenter.value);
+      light.intensity = strength * (1 - distance ** 2) ** 2;
+    }
+  };
+
+  return { group, update };
 }
 
 /** How much a part shines on its own */

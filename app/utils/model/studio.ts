@@ -57,7 +57,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
 
   scene.background = background;
   scene.environment = reflections.texture;
-  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group, street.group);
+  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group, street.group, street.lights);
 
   let isVehicle = true;
   let darkness = 0;
