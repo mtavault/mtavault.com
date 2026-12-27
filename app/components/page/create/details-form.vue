@@ -5,7 +5,7 @@ import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUplo
 import type { ResourceForm } from '~/utils/resource-form';
 
 const props = defineProps<{ upload: ResourceUpload; tags: string[]; ownAuthors: UploadAuthor[]; isReviewed: boolean }>();
-const emit = defineEmits<{ created: [slug: string]; restart: [] }>();
+const emit = defineEmits<{ created: [slug: string, isPublished: boolean]; restart: [] }>();
 
 const { $api } = useNuxtApp();
 const { user } = useUserSession();
@@ -22,8 +22,11 @@ const getAuthors = () => {
   return [...props.ownAuthors.slice(0, 1), ...suggestion.authors];
 };
 
+const today = toDay(new Date());
+
 const form = ref<ResourceForm>({
   name: suggestion.name,
+  createdAt: today,
   description: '',
   content: '',
   video: '',
@@ -39,6 +42,8 @@ const form = ref<ResourceForm>({
 });
 const authors = ref<UploadAuthor[]>(getAuthors());
 const ownName = ref<string>(hasAuthorName ? '' : (user.value?.displayName ?? ''));
+/** Only admins can turn it off, everyone else has to wait for the approval anyway */
+const isPublishedNow = ref(!props.isReviewed);
 const isSending = ref(false);
 const isUploading = ref(false);
 
@@ -65,13 +70,27 @@ const getAuthorError = () => {
 const validate = () => {
   const errors = validateResourceForm(form.value, type);
 
+  if (!isValidReleaseDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick today or an earlier day' });
+
   const authorError = getAuthorError();
   if (authorError) errors.push(authorError);
 
   return errors;
 };
 
-const submitLabel = computed(() => (props.isReviewed ? 'Submit' : 'Publish'));
+const submitLabel = computed(() => (isPublishedNow.value ? 'Publish' : 'Submit'));
+const statusText = computed(() => {
+  if (props.isReviewed) return 'Our team checks it first';
+
+  return isPublishedNow.value ? 'Online right away, no review' : 'Hidden until it is approved';
+});
+
+const getReleaseBody = () => {
+  if (props.isReviewed) return {};
+
+  // Without a date, it gets the exact time and stays above older uploads of the same day
+  return { isPublished: isPublishedNow.value, createdAt: form.value.createdAt === today ? undefined : form.value.createdAt };
+};
 
 const bar = useTemplateRef('bar');
 
@@ -83,17 +102,18 @@ defineExpose({ warn });
 const submit = async () => {
   isSending.value = true;
 
-  const { video, ...fields } = form.value;
+  const { video, createdAt: _, ...fields } = form.value;
   const body = {
     ...fields,
     videoID: getYoutubeId(video) ?? null,
     ...getAuthorBody(authors.value),
+    ...getReleaseBody(),
     ownName: ownName.value,
   };
 
   try {
-    const { slug } = await $api<{ slug: string }>(`/upload/${props.upload.id}`, { method: 'POST', body });
-    emit('created', slug);
+    const { slug, isPublished } = await $api<{ slug: string; isPublished: boolean }>(`/upload/${props.upload.id}`, { method: 'POST', body });
+    emit('created', slug, isPublished);
   } catch (err: any) {
     toast.add({ title: `Could not create your ${type}`, description: err?.data?.message ?? 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
   } finally {
@@ -115,7 +135,8 @@ const submit = async () => {
     </UPageCard>
 
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
-    <UForm :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
+    <!-- The browser would show its own message for a wrong date -->
+    <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
       <UPageCard>
         <div class="flex flex-col gap-6">
           <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
@@ -135,11 +156,17 @@ const submit = async () => {
                 <PageCreateAuthorSelect v-model="authors" />
               </UFormField>
             </template>
+
+            <template v-if="!isReviewed" #admin>
+              <USwitch v-model="isPublishedNow" label="Publish right away" description="Without this, it stays hidden until it is approved on the Uploads page of the admin area." />
+
+              <PageResourceReleaseDateField v-model="form.createdAt" />
+            </template>
           </PageResourceFormFields>
         </div>
       </UPageCard>
 
-      <AppFloatingBar ref="bar" open :text="isReviewed ? 'Our team checks it first' : 'Online right away, no review'" :warning="`${submitLabel} or discard it first`">
+      <AppFloatingBar ref="bar" open :text="statusText" :warning="`${submitLabel} or discard it first`">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSending" @click="emit('restart')" />
         <UButton type="submit" :label="submitLabel" icon="fas:paper-plane" variant="solid" :disabled="isUploading" :loading="isSending" />
       </AppFloatingBar>

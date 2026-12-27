@@ -84,6 +84,8 @@ watch(file, async (value) => {
       :ui="{ base: 'min-h-72 bg-elevated hover:bg-accented transition-colors' }"
     />
 
+    <PageCreateModelFolders v-if="type === 'model' && !isUploading" />
+
     <UAlert v-if="error" color="error" variant="soft" icon="fas:triangle-exclamation" :title="`This ${type} could not be uploaded`" :description="error" role="alert" />
   </div>
 </template>

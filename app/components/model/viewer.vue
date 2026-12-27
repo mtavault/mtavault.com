@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import { MAX_AUTO_LOAD_SIZE, MODEL_THUMBNAIL, useModelFiles, type ModelEntry } from '~/composables/useModelFiles';
 import { formatFileSize } from '~/utils/format';
+import type { DffModel } from '~/utils/model/dff';
+import { areVariants } from '~/utils/model/skins';
+import type { TextureImage } from '~/utils/model/txd';
 import type { ModelViewer } from '~/utils/model/viewer';
 
 const props = defineProps<{
@@ -10,7 +13,7 @@ const props = defineProps<{
   still?: boolean;
 }>();
 
-const { getModels, loadModel } = useModelFiles(() => props.filesUrl);
+const { getModels, loadModel, loadTextures } = useModelFiles(() => props.filesUrl);
 
 const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -19,11 +22,15 @@ const { isFullscreen, isSupported: canFullscreen, toggle: toggleFullscreen } = u
 /** In fullscreen, only what is inside of the container is visible */
 const portal = computed(() => (isFullscreen.value && container.value) || true);
 const reducedMotion = usePreferredReducedMotion();
+const toast = useToast();
 
 const viewer = shallowRef<ModelViewer>();
 const models = ref<ModelEntry[]>([]);
 const selectedPath = ref<string>();
 const status = ref<'loading' | 'large' | 'ready' | 'empty' | 'error'>('loading');
+const shownDff = shallowRef<DffModel>();
+const skinIndex = ref(0);
+const isLoadingSkin = ref(false);
 const isWireframe = ref(false);
 const hasLamps = ref(false);
 const isLit = ref(false);
@@ -33,9 +40,16 @@ const isDriving = ref(canSpin.value);
 /** The wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
 let isUnmounted = false;
+let shownName: string | undefined;
+/** Other variants of the model start with this skin too if they have it */
+let pickedSkin: string | undefined;
 
 const selected = computed(() => models.value.find((model) => model.path === selectedPath.value));
-const modelItems = computed(() => models.value.map(({ path, name }) => ({ value: path, label: name })));
+const modelLabel = computed(() => (areVariants(models.value) ? 'Variant' : 'Model'));
+const modelItems = computed(() => [{ type: 'label' as const, label: modelLabel.value }, ...models.value.map(({ path, label }) => ({ value: path, label }))]);
+
+const skins = computed(() => selected.value?.skins ?? []);
+const skinItems = computed(() => [{ type: 'label' as const, label: 'Skin' }, ...skins.value.map(({ name }, index) => ({ value: index, label: name }))]);
 
 const createViewer = async () => {
   const { createModelViewer } = await import('~/utils/model/viewer');
@@ -49,26 +63,63 @@ const createViewer = async () => {
   viewer.value = created;
 };
 
+const draw = (dff: DffModel, images: Map<string, TextureImage>, isSameModel = false) => {
+  if (!viewer.value) return;
+
+  const shown = viewer.value.show(dff, images, isSameModel);
+  hasWheels.value = shown.hasWheels;
+  hasLamps.value = shown.hasLamps;
+  viewer.value.setWireframe(isWireframe.value);
+  viewer.value.setLamps(isLit.value);
+};
+
 const show = async (model: ModelEntry) => {
+  const name = model.name.toLowerCase();
+  const isVariant = name === shownName;
+  if (!isVariant) pickedSkin = undefined;
+
   status.value = 'loading';
 
   try {
-    const [{ dff, images }] = await Promise.all([loadModel(model), createViewer()]);
+    const [loaded] = await Promise.all([loadModel(model, pickedSkin), createViewer()]);
     // Another model could have been selected in the meantime
     if (!viewer.value || selected.value !== model) return;
 
     resize();
-    const shown = viewer.value.show(dff, images);
-    hasWheels.value = shown.hasWheels;
-    hasLamps.value = shown.hasLamps;
-    viewer.value.setWireframe(isWireframe.value);
-    viewer.value.setLamps(isLit.value);
+    draw(loaded.dff, loaded.images, isVariant);
+    shownDff.value = loaded.dff;
+    shownName = name;
+    model.skins = loaded.skins;
+    skinIndex.value = loaded.skinIndex;
     status.value = 'ready';
   } catch (err) {
     if (selected.value !== model) return;
 
     console.warn('Could not show this model', err);
     status.value = 'error';
+  }
+};
+
+const showSkin = async (index: number) => {
+  const model = selected.value;
+  const skin = model?.skins[index];
+  if (!skin || index === skinIndex.value) return;
+
+  isLoadingSkin.value = true;
+
+  try {
+    const images = await loadTextures(skin);
+    // Another model could have been selected in the meantime
+    if (!shownDff.value || selected.value !== model || !isReady.value) return;
+
+    draw(shownDff.value, images, true);
+    skinIndex.value = index;
+    pickedSkin = skin.name;
+  } catch (err) {
+    console.warn('Could not show this skin', err);
+    toast.add({ title: `Could not load ${skin.name}`, description: 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
+  } finally {
+    isLoadingSkin.value = false;
   }
 };
 
@@ -127,7 +178,7 @@ onBeforeUnmount(() => {
 
 const isReady = computed(() => status.value === 'ready');
 
-defineExpose({ isReady, capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height) });
+defineExpose({ isReady: computed(() => isReady.value && !isLoadingSkin.value), capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height) });
 </script>
 <template>
   <div v-if="status !== 'empty'" ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true">
@@ -145,7 +196,21 @@ defineExpose({ isReady, capture: () => viewer.value!.capture(MODEL_THUMBNAIL.wid
       <p v-else>This model can't be shown in 3D.</p>
     </div>
 
-    <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" aria-label="Model" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] bg-(--surface-solid)" />
+    <div class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2">
+      <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" icon="fas:cube" :aria-label="modelLabel" class="max-w-full bg-(--surface-solid)" />
+      <USelect
+        v-if="isReady && skins.length > 1"
+        :model-value="skinIndex"
+        :items="skinItems"
+        :portal="portal"
+        :loading="isLoadingSkin"
+        :disabled="isLoadingSkin"
+        icon="fas:palette"
+        aria-label="Skin"
+        class="max-w-full bg-(--surface-solid)"
+        @update:model-value="showSkin"
+      />
+    </div>
 
     <template v-if="isReady">
       <div class="absolute right-3 bottom-3 flex gap-1 rounded-lg bg-black/40 p-1 backdrop-blur-sm">

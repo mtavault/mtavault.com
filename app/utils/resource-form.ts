@@ -39,6 +39,8 @@ export type ResourceForm = {
 /** All dates on the site are shown in UTC */
 export const toDay = (date: string | Date) => new Date(date).toISOString().slice(0, 10);
 
+export const isValidReleaseDate = (day?: string) => !!day && day <= toDay(new Date());
+
 /** The API checks this too */
 export const isValidUrlName = (value?: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value ?? '');
 

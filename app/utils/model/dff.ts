@@ -127,7 +127,7 @@ function readGeometry(geometry: Chunk): DffGeometry {
   position += 8;
 
   return {
-    positions: hasPositions ? removeInvalid(new Float32Array(read(vertexCount * 12))) : new Float32Array(),
+    positions: hasPositions ? cleanPositions(new Float32Array(read(vertexCount * 12)), triangles) : new Float32Array(),
     normals: hasNormals ? new Float32Array(read(vertexCount * 12)) : undefined,
     uvs,
     colors,
@@ -140,7 +140,20 @@ function readGeometry(geometry: Chunk): DffGeometry {
 }
 
 /** A single broken vertex would hide the whole model */
-const removeInvalid = (values: Float32Array) => values.map((value) => (Number.isFinite(value) ? value : 0));
+function cleanPositions(values: Float32Array, triangles: Uint32Array) {
+  const positions = values.map((value) => (Number.isFinite(value) ? value : 0));
+  if (!triangles.length) return positions;
+
+  const used = new Set(triangles);
+  const replacement = positions.slice(triangles[0]! * 3, triangles[0]! * 3 + 3);
+
+  // Leftovers are never visible but can be extremely far away, which would make the model look tiny
+  for (let vertex = 0; vertex < positions.length / 3; vertex++) {
+    if (!used.has(vertex)) positions.set(replacement, vertex * 3);
+  }
+
+  return positions;
+}
 
 function readSkin(chunks: Chunk[], vertexCount: number) {
   const extension = chunks.find((chunk) => chunk.type === ChunkType.EXTENSION);

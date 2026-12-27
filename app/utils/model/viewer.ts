@@ -96,7 +96,8 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     controls,
     resetView,
 
-    show(dff: DffModel, images: Map<string, TextureImage>) {
+    /** Another skin of the same model keeps the view and the position of the wheels */
+    show(dff: DffModel, images: Map<string, TextureImage>, isSameModel = false) {
       clear();
       model = buildModel(dff, images);
       if (new Box3().setFromObject(model).isEmpty()) throw new Error('There is nothing to see in this model');
@@ -108,11 +109,15 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       // Keeps shiny paint from turning into a flat area, but it would make dark skins even darker
       renderer.toneMapping = isVehicle ? NeutralToneMapping : NoToneMapping;
       renderer.shadowMap.needsUpdate = true;
-      resetView();
+      if (!isSameModel) {
+        resetView();
+        distance = 0;
+      }
 
       rollWheels = isVehicle ? createWheelRoller(model) : undefined;
-      distance = 0;
+      rollWheels?.(distance);
       studio.drive(distance);
+      requestRender();
 
       lamps = isVehicle ? createLamps(model, new Box3().setFromObject(model).min.y) : undefined;
       if (lamps) scene.add(lamps.group);

@@ -24,14 +24,16 @@ const type = ref<VariantType>('map');
 const upload = ref<ResourceUpload>();
 const isReviewed = computed(() => !ability.can('manage', type.value));
 
-const onCreated = async (slug: string) => {
+const getWaitingText = () => (isReviewed.value ? 'It goes public once our team has approved it.' : 'You can approve it on the Uploads page of the admin area.');
+
+const onCreated = async (slug: string, isPublished: boolean) => {
   upload.value = undefined;
   // The next upload needs the new author name
   clearNuxtData('own-authors');
 
   toast.add({
-    title: isReviewed.value ? `Your ${type.value} was submitted` : `Your ${type.value} is published`,
-    description: isReviewed.value ? 'It goes public once our team has approved it.' : undefined,
+    title: isPublished ? `Your ${type.value} is published` : `Your ${type.value} was submitted`,
+    description: isPublished ? undefined : getWaitingText(),
     icon: 'fas:check',
     color: 'success',
   });
