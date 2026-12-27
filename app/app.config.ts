@@ -200,7 +200,8 @@ export default defineAppConfig({
     },
     select: {
       slots: {
-        content: `${menu} min-w-fit`,
+        // Dialogs and slideovers are at 501
+        content: `${menu} z-502 min-w-fit`,
         item: listItem,
         itemTrailing: 'self-center',
         itemTrailingIcon: listCheck,
@@ -217,7 +218,8 @@ export default defineAppConfig({
     },
     selectMenu: {
       slots: {
-        content: `${menu} min-w-fit`,
+        // Dialogs and slideovers are at 501
+        content: `${menu} z-502 min-w-fit`,
         item: listItem,
         itemTrailing: 'self-center',
         itemTrailingIcon: listCheck,

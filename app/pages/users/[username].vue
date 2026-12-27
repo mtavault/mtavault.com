@@ -76,7 +76,7 @@ useSeoMeta({
       <!-- Name & stats -->
       <header class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex min-w-0 items-center gap-4 sm:gap-6">
-          <UAvatar :src="`/.avatars/${data.id}.webp`" provider="cdn" :alt="name" class="size-20 shrink-0 text-2xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28" />
+          <AppAvatar :user-id="data.id" :width="112" class="size-20 text-4xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28 sm:text-5xl" />
           <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 class="text-3xl! leading-tight font-bold wrap-anywhere text-highlighted sm:text-4xl!">{{ name }}</h1>

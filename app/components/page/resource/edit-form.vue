@@ -54,14 +54,14 @@ const getAuthorKey = (list: UploadAuthor[]) => JSON.stringify(list.map((author) 
 const hasNewAuthors = computed(() => getAuthorKey(authors.value) !== getAuthorKey(savedAuthors.value));
 
 const today = toDay(new Date());
-const isValidDate = (day?: string) => !!day && day >= MIN_DATE && day <= today;
+const isValidDate = (day?: string) => !!day && day <= today;
 
 const validate = () => {
   const errors = validateResourceForm(form.value, data.value.type);
   // Addresses from the old site can look different, they only have to be valid once they are changed
   if (form.value.sfu !== saved.value.sfu && !isValidUrlName(form.value.sfu)) errors.push({ name: 'sfu', message: 'Use lowercase letters, numbers and single dashes between them' });
   // Some old uploads have a broken date, which must not block other changes. A half typed date is empty.
-  if (form.value.createdAt !== saved.value.createdAt && !isValidDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick a day between 2003 and today' });
+  if (form.value.createdAt !== saved.value.createdAt && !isValidDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick today or an earlier day' });
   if (hasNewAuthors.value && !authors.value.length) errors.push({ name: 'authors', message: 'Add at least one author' });
 
   return errors;
@@ -169,7 +169,7 @@ useEventListener('beforeunload', (event) => {
               <USwitch v-model="form.isFeatured" label="Featured" description="Shown in the big slider at the top of the start page." />
 
               <UFormField label="Release date" name="createdAt" description="Shown on the page and used to sort by newest." required>
-                <UInput v-model="form.createdAt" type="date" :min="MIN_DATE" :max="today" size="lg" class="w-full sm:w-56" />
+                <UInput v-model="form.createdAt" type="date" :max="today" size="lg" class="w-full sm:w-56" />
               </UFormField>
             </template>
           </PageResourceFormFields>

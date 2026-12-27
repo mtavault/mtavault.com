@@ -36,9 +36,6 @@ export type ResourceForm = {
   hasCommentsEnabled: boolean;
 };
 
-/** MTA was released in 2003 */
-export const MIN_DATE = '2003-01-01';
-
 /** All dates on the site are shown in UTC */
 export const toDay = (date: string | Date) => new Date(date).toISOString().slice(0, 10);
 

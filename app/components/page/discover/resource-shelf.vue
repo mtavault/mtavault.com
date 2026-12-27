@@ -1,63 +1,84 @@
 <script lang="ts" setup>
-import { vAutoAnimate } from '@formkit/auto-animate';
+import { typeIcons, type VariantType } from '~/utils/resource';
+
 const props = defineProps<{
-  resourceVariant: 'map' | 'model' | 'resource';
-  sortVariant: 'latest' | 'popular' | 'trending';
+  type: VariantType;
+  title: string;
+  /** Trending only counts the views of the last month */
+  popularBy: 'popular' | 'trending';
 }>();
 
 const { $api } = useNuxtApp();
+const toast = useToast();
 
-const { data, refresh } = await useAsyncData(`${props.sortVariant}-${props.resourceVariant}`, () => $api(`resource/shelf/${props.sortVariant}/${props.resourceVariant}`));
+const sort = ref<'latest' | 'popular'>('latest');
+const sortTabs = [
+  { label: 'Latest', value: 'latest' },
+  { label: props.popularBy === 'trending' ? 'Recently Popular' : 'Popular', value: 'popular' },
+];
 
-const page = ref(1);
+const getShelf = (sortBy: string) => $api<any[]>(`resource/shelf/${sortBy}/${props.type}`);
 
-const pageItems = computed(() => {
-  const itemList = data.value;
-  return itemList.slice((page.value - 1) * 4, page.value * 4);
+const { data: latest } = await useAsyncData(`latest-${props.type}`, () => getShelf('latest'));
+const { data: popular, error, execute: loadPopular } = useLazyAsyncData(`${props.popularBy}-${props.type}`, () => getShelf(props.popularBy), { immediate: false });
+
+watch(sort, () => {
+  if (sort.value === 'popular' && !popular.value) loadPopular();
 });
 
-// The names of the same orders on the browse page
-const searchSort = { latest: 'latest', popular: 'popular', trending: 'popular-month' };
+watch(error, () => {
+  if (!error.value) return;
 
-const headers = {
-  latest: {
-    map: 'Latest Maps',
-    model: 'Latest Models',
-    resource: 'Latest Resources',
-  },
-  popular: {
-    map: 'Popular Maps',
-    model: 'Popular Models',
-    resource: 'Popular Resources',
-  },
-  trending: {
-    map: 'Recently Popular Maps',
-    model: 'Recently Popular Models',
-    resource: 'Recently Popular Resources',
-  },
-};
+  sort.value = 'latest';
+  toast.add({ title: `Could not load popular ${props.title.toLowerCase()}`, description: 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
+});
+
+// The latest ones stay visible until the popular ones are loaded
+const shownSort = computed(() => (sort.value === 'popular' && popular.value ? 'popular' : 'latest'));
+const resources = computed(() => (shownSort.value === 'popular' ? popular.value : latest.value) ?? []);
+const isFullRow = computed(() => resources.value.length >= SHELF_ROW_SIZE);
+// Null is the card to share something, it fills up a short row
+const items = computed(() => (isFullRow.value ? resources.value : [...resources.value, null]));
+
+// The names of the same orders on the browse page
+const searchSort = computed(() => {
+  if (sort.value === 'latest') return 'latest';
+
+  return props.popularBy === 'trending' ? 'popular-month' : 'popular';
+});
 </script>
 <template>
-  <div class="flex flex-col gap-4" v-if="data?.length">
-    <div class="flex justify-between">
-      <div class="flex items-center gap-2">
-        <UIcon :name="sortVariant === 'latest' ? 'fas:clock' : 'fas:fire'" class="size-5 text-primary" />
-        <h4 class="mr-2">{{ headers[sortVariant][resourceVariant] }}</h4>
-        <UButton label="View All" :to="`search?variant=${resourceVariant}&sortBy=${searchSort[sortVariant]}`" color="neutral" />
-      </div>
-      <UPagination v-model:page="page" :items-per-page="4" :total="data?.length || 0" size="sm" variant="soft" :ui="{ root: 'max-md:hidden' }">
-        <template #item><div /></template>
-        <template #first><div /></template>
-        <template #last><div /></template>
-      </UPagination>
-    </div>
-    <div
-      class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 max-md:grid-flow-col max-md:grid-cols-[unset] max-md:auto-cols-[80%] max-md:overflow-x-auto max-md:overflow-y-hidden max-md:items-start max-md:pb-4 max-md:snap-x max-md:snap-mandatory"
-      v-auto-animate
-    >
-      <template :key="item.id" v-for="item in pageItems">
-        <ResourceCardVertical :res="item" class="max-md:snap-start" />
-      </template>
-    </div>
-  </div>
+  <PageDiscoverCardRow v-if="resources.length" :icon="typeIcons[type]" :title="title" :items="items" :list-key="shownSort" :loading="sort !== shownSort">
+    <template #header>
+      <!-- Sorting makes no difference if everything is visible anyway -->
+      <UTabs
+        v-if="resources.length > SHELF_ROW_SIZE"
+        v-model="sort"
+        :items="sortTabs"
+        :content="false"
+        color="neutral"
+        size="sm"
+        class="max-sm:order-last max-sm:w-full"
+        :ui="{ indicator: 'bg-accented', trigger: 'data-[state=active]:text-highlighted' }"
+      />
+    </template>
+
+    <template #actions>
+      <UButton
+        label="View All"
+        :to="`/search?variant=${type}&sortBy=${searchSort}`"
+        trailing-icon="fas:arrow-right"
+        color="neutral"
+        variant="link"
+        size="sm"
+        class="px-0"
+        :aria-label="`View all ${title.toLowerCase()}`"
+      />
+    </template>
+
+    <template #default="{ item }">
+      <ResourceCardVertical v-if="item" :key="item.id" :res="item" />
+      <PageDiscoverShareCard v-else :type="type" />
+    </template>
+  </PageDiscoverCardRow>
 </template>

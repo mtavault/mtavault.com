@@ -9,7 +9,6 @@ const adminSections = useAdminSections();
 const login = useDiscordLogin();
 
 const name = computed(() => user.value?.displayName || user.value?.username);
-const avatar = computed(() => ({ src: `/.avatars/${user.value?.id}.webp`, provider: 'cdn', alt: name.value }));
 
 const adminItems = computed<DropdownMenuItem[]>(() => {
   if (!adminSections.value.length) return [];
@@ -57,10 +56,14 @@ const items = computed<DropdownMenuItem[][]>(() => [
     >
     <UDropdownMenu :items="items" :content="{ align: 'end' }" :ui="{ content: 'min-w-52' }" v-if="loggedIn">
       <UButton color="neutral" variant="ghost" trailing-icon="fas:chevron-down" :aria-label="`Account menu of ${name}`" :ui="{ trailingIcon: 'size-3 text-muted' }">
-        <UAvatar v-bind="avatar" size="sm" />
+        <AppAvatar :user-id="user.id" size="sm" />
       </UButton>
       <template #account>
-        <UUser :name="name" :avatar="avatar" :description="user.role?.name" />
+        <UUser :name="name" :description="user.role?.name">
+          <template #avatar>
+            <AppAvatar :user-id="user.id" />
+          </template>
+        </UUser>
       </template>
     </UDropdownMenu>
   </div>

@@ -26,7 +26,13 @@ const downloadInfo = computed(() => {
 </script>
 <template>
   <div v-if="isAvailable" class="relative flex items-stretch overflow-hidden rounded-lg bg-primary text-white shadow-lg shadow-primary/20">
-    <span v-if="downloading" class="pointer-events-none absolute inset-y-0 left-0 z-10 bg-white/20 transition-[width]" :style="{ width: `${progress}%` }" aria-hidden="true" />
+    <!-- The width is not animated, or a fast download would end before the bar is full. It stays and fades out, so the end can be seen. -->
+    <span
+      class="pointer-events-none absolute inset-y-0 left-0 z-10 bg-white/20 transition-opacity"
+      :class="downloading ? 'duration-0' : 'opacity-0 duration-700'"
+      :style="{ width: `${progress}%` }"
+      aria-hidden="true"
+    />
 
     <UButton
       icon="fas:download"

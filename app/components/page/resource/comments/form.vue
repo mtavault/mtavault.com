@@ -112,7 +112,7 @@ onMounted(() => {
           @mousedown.prevent
           @click="select(user)"
         >
-          <PageResourceCommentsAvatar :user="user" size="xs" />
+          <AppAvatar :user-id="user.id" size="xs" />
           <span class="truncate font-medium text-highlighted">{{ user.displayName || user.username }}</span>
           <span class="truncate text-xs text-muted">@{{ user.username }}</span>
         </li>

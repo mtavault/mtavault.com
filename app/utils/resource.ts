@@ -23,6 +23,9 @@ export const typeIcons: Record<VariantType, string> = { map: 'fas:map', resource
 /** First part of the address of their pages */
 export const typePaths: Record<VariantType, string> = { map: 'maps', resource: 'resources', model: 'models' };
 
+/** How many cards of a row on the Discover page fit next to each other on a large screen */
+export const SHELF_ROW_SIZE = 4;
+
 export const scriptTypes = {
   gamemode: 'Gamemode',
   tool: 'Tool',

@@ -16,13 +16,13 @@ const isHovered = useElementHover(wrapper);
 <template>
   <div class="relative min-w-0">
     <!-- Skeleton to match parent height to absolute content -->
-    <div class="invisible pointer-events-none">
+    <div class="invisible pointer-events-none border">
       <div class="p-1">
         <div class="w-full aspect-video" />
       </div>
       <div class="flex flex-col gap-2 p-3">
         <h4 class="font-bold">&thinsp;</h4>
-        <p class="text-sm">&thinsp;</p>
+        <p class="py-0.5 text-sm">&thinsp;</p>
       </div>
     </div>
 
