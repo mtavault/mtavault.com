@@ -25,7 +25,7 @@ const notes = ref('');
 
 const download = (version: ResourceVersion) => {
   selected.value = version;
-  downloadFile(data.value.id, data.value.fileName, version.number);
+  downloadFile(data.value.id, version.number);
 };
 
 /** Returns false if it didn't work */

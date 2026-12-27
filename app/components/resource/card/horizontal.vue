@@ -88,7 +88,7 @@ const size = computed(() => {
       class="relative z-20 shrink-0 rounded-full p-3 transition-colors group-hover:bg-primary group-hover:text-white hover:bg-primary-600 active:bg-primary-600"
       :aria-label="`Download ${res.name}`"
       :loading="downloading"
-      @click="downloadFile(res.id, res.fileName)"
+      @click="downloadFile(res.id)"
     />
     <div class="w-12 shrink-0" v-else />
   </article>

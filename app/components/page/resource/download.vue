@@ -4,7 +4,7 @@ import { sortVersions } from '~/utils/version';
 
 const props = defineProps<{ resource: any }>();
 
-const { downloadFile, downloading, progress } = useFileDownload();
+const { downloadFile, downloading } = useFileDownload();
 
 const versions = computed(() => sortVersions(props.resource.versions));
 const getLatest = () => versions.value.find((version) => version.isLatest) ?? versions.value[0];
@@ -20,33 +20,22 @@ const isAvailable = computed(() => props.resource.isDownloadable && selectedVers
 const joinInfo = (...parts: (string | undefined | 0)[]) => parts.filter(Boolean).join(' • ');
 
 const downloadInfo = computed(() => {
-  // Stays at 0 if the size of the file is unknown
-  if (downloading.value && progress.value) return `${progress.value}%`;
-
   const { number, size } = selectedVersion.value!;
   return joinInfo(`v${number}`, size && formatFileSize(size));
 });
 </script>
 <template>
-  <div v-if="isAvailable" class="relative flex items-stretch overflow-hidden rounded-lg bg-primary text-white shadow-lg shadow-primary/20">
-    <!-- The width is not animated, or a fast download would end before the bar is full. It stays and fades out, so the end can be seen. -->
-    <span
-      class="pointer-events-none absolute inset-y-0 left-0 z-10 bg-white/20 transition-opacity"
-      :class="downloading ? 'duration-0' : 'opacity-0 duration-700'"
-      :style="{ width: `${progress}%` }"
-      aria-hidden="true"
-    />
-
+  <div v-if="isAvailable" class="flex items-stretch overflow-hidden rounded-lg bg-primary text-white shadow-lg shadow-primary/20">
     <UButton
       icon="fas:download"
       variant="solid"
       size="xxl"
       class="min-w-0 flex-1 rounded-none focus-visible:-outline-offset-4 focus-visible:outline-white"
       :loading="downloading"
-      @click="downloadFile(resource.id, resource.fileName, selectedVersion?.number)"
+      @click="downloadFile(resource.id, selectedVersion?.number)"
     >
       <span class="flex min-w-0 flex-col items-start leading-tight">
-        <span class="font-bold">{{ downloading ? 'Downloading' : 'Download' }}</span>
+        <span class="font-bold">Download</span>
         <span class="text-xs tabular-nums opacity-80">{{ downloadInfo }}</span>
       </span>
     </UButton>

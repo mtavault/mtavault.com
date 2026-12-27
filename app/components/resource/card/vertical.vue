@@ -103,7 +103,7 @@ const isHovered = useElementHover(wrapper);
                     class="z-60 shrink-0 rounded-full p-3"
                     :aria-label="`Download ${res.name}`"
                     :loading="downloading"
-                    @click="downloadFile(res.id, res.fileName)"
+                    @click="downloadFile(res.id)"
                   />
                 </div>
               </div>
