@@ -17,14 +17,12 @@ const isSaving = ref(false);
 
 const items = computed(() => props.tags.filter((entry) => entry.id !== props.tag?.id).map(({ id, count }) => ({ label: id, value: id, count })));
 
-// "Tropical," and "tropical" are most likely meant to be "Tropical"
-const simplify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-
 watch(isOpen, () => {
   if (!isOpen.value) return;
 
-  const name = simplify(props.tag?.id ?? '');
-  target.value = name ? items.value.find((item) => simplify(item.value) === name)?.value : undefined;
+  // "Tropical," and "tropical" are most likely meant to be "Tropical"
+  const name = getTagKey(props.tag?.id ?? '');
+  target.value = name ? items.value.find((item) => getTagKey(item.value) === name)?.value : undefined;
 });
 
 const merge = async () => {

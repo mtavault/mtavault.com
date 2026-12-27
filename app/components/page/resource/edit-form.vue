@@ -13,7 +13,7 @@ const ability = useAbility();
 const { data, refresh } = await useResource(computed(() => route.params.id as string));
 if (!data.value?.canEdit) throw createError({ statusCode: 403, statusMessage: 'Not allowed', fatal: true });
 
-const { data: tags } = await useAsyncData('resource-tags', () => $api<string[]>('/resource/tags'), { default: () => [] });
+const { data: tags, refresh: refreshTags } = await useAsyncData('resource-tags', () => $api<string[]>('/resource/tags'), { default: () => [] });
 
 useSeoMeta({ robots: 'noindex' });
 
@@ -109,7 +109,8 @@ const save = async () => {
     if (newUrlName) {
       await leave(`/${typePaths[data.value.type as VariantType]}/${newUrlName}/edit`);
     } else {
-      await refresh();
+      // New tags are not in the list yet
+      await Promise.all([refresh(), refreshTags()]);
 
       saved.value = getSaved();
       savedAuthors.value = getSavedAuthors();

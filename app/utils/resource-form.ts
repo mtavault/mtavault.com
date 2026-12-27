@@ -6,6 +6,7 @@ export const MAX_NAME_LENGTH = 100;
 export const MAX_SUMMARY_LENGTH = 200;
 export const MAX_CONTENT_LENGTH = 10_000;
 export const MAX_TAGS = 10;
+export const MAX_TAG_LENGTH = 30;
 export const MAX_URL_LENGTH = 80;
 
 /** Everything an author can change, used to create and to edit */
@@ -43,6 +44,12 @@ export const isValidReleaseDate = (day?: string) => !!day && day <= toDay(new Da
 
 /** The API checks this too */
 export const isValidUrlName = (value?: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value ?? '');
+
+/** The API checks this too */
+export const isValidTag = (name: string) => name.length <= MAX_TAG_LENGTH && /^[\p{L}\p{N}][\p{L}\p{N} &'.+-]*$/u.test(name);
+
+/** "Old School", "oldschool" and "Old-School" are meant to be the same tag */
+export const getTagKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** Authors without an id don't exist yet and are created by the API */
 export const getAuthorBody = (authors: UploadAuthor[]) => ({

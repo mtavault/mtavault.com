@@ -88,7 +88,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
   </UFormField>
 
   <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
-    <UInputMenu v-model="form.tags" :items="tags" multiple placeholder="Search tags..." size="lg" class="w-full" />
+    <PageResourceTagSelect v-model="form.tags" :tags="tags" />
   </UFormField>
 
   <USwitch v-model="form.isDownloadable" label="Allow downloads" description="Without this, the page stays visible but nobody can download the file." />

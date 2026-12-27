@@ -2,5 +2,5 @@
 export const usePendingUploads = () => {
   const { $api } = useNuxtApp();
 
-  return useAsyncData('pending-uploads', () => $api<{ total: number; data: any[] }>('/upload/pending'));
+  return useAsyncData('pending-uploads', () => $api<{ total: number; waitingSince: string | null; data: any[] }>('/upload/pending'));
 };

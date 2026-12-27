@@ -16,8 +16,9 @@ const { type, suggestion } = props.upload;
 const hasAuthorName = props.ownAuthors.length > 0;
 const isOwn = (author: UploadAuthor) => props.ownAuthors.some((own) => own.id === author.id);
 
+/** Admins often upload what others made, so only the names from the file are filled in for them */
 const getAuthors = () => {
-  if (!hasAuthorName || suggestion.authors.some(isOwn)) return suggestion.authors;
+  if (!props.isReviewed || !hasAuthorName || suggestion.authors.some(isOwn)) return suggestion.authors;
 
   return [...props.ownAuthors.slice(0, 1), ...suggestion.authors];
 };
@@ -41,7 +42,7 @@ const form = ref<ResourceForm>({
   hasCommentsEnabled: true,
 });
 const authors = ref<UploadAuthor[]>(getAuthors());
-const ownName = ref<string>(hasAuthorName ? '' : (user.value?.displayName ?? ''));
+const ownName = ref<string>(props.isReviewed && !hasAuthorName ? (user.value?.displayName ?? '') : '');
 /** Only admins can turn it off, everyone else has to wait for the approval anyway */
 const isPublishedNow = ref(!props.isReviewed);
 const isSending = ref(false);
@@ -58,7 +59,7 @@ const fileInfo = computed(() => [formatFileSize(props.upload.size), contents.val
 /** Admins can also upload what others made */
 const getAuthorError = () => {
   const hasOwnName = Boolean(ownName.value.trim());
-  if (!authors.value.length && !hasOwnName) return { name: hasAuthorName ? 'authors' : 'ownName', message: 'Add at least one author' };
+  if (!authors.value.length && !hasOwnName) return { name: hasAuthorName || !props.isReviewed ? 'authors' : 'ownName', message: 'Add at least one author' };
 
   if (!props.isReviewed) return;
 
