@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { formatAge } from '~/utils/format';
-import { difficultyColors, type VariantType } from '~/utils/resource';
+import type { VariantType } from '~/utils/resource';
 
 const props = defineProps<{
   res: { id: string; sfu: string; type: VariantType; name: string; authors: any[]; views: number; createdAt: string; difficulty?: string; videoID?: string | null; thumbnail?: string | null };
@@ -8,7 +8,6 @@ const props = defineProps<{
 
 const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
-const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
 
 const views = computed(() => {
   const count = props.res.views || 0;
@@ -27,14 +26,7 @@ const views = computed(() => {
         <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
       </Transition>
 
-      <span
-        v-if="difficultyColor"
-        class="absolute right-1 bottom-1 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[0.65rem] leading-tight font-medium"
-        :class="difficultyColor.text"
-      >
-        <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
-        {{ difficulty[res.difficulty as keyof typeof difficulty] }}
-      </span>
+      <ResourceDifficultyBadge :difficulty="res.difficulty" small class="absolute right-1 bottom-1" />
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1">

@@ -7,34 +7,36 @@ const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
 </script>
 <template>
-  <div ref="wrapper" class="relative min-w-0 rounded-lg overflow-hidden border border-default aspect-video">
+  <article ref="wrapper" class="relative isolate aspect-video min-w-0 overflow-hidden rounded-xl border border-default bg-default">
     <!-- Link Overlay -->
-    <ResourceLink :id="res.sfu" :type="res.type" class="absolute top-0 left-0 w-full h-full z-50" />
+    <ResourceLink
+      :id="res.sfu"
+      :type="res.type"
+      :aria-label="res.name"
+      class="absolute inset-0 z-30 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+    />
 
     <!-- Image -->
-    <ResourceThumbnail :resource="res" class="absolute top-0 left-0 w-full h-full object-cover -z-2" />
+    <ResourceThumbnail :resource="res" :width="960" alt="" class="absolute inset-0 size-full object-cover" />
 
     <!-- Preview -->
-    <Transition name="fade" v-if="res.videoID">
-      <LazyNuxtImg
-        :src="`/${res.id}/images/yt-preview.webp`"
-        :key="res.id + 'anim'"
-        :alt="res.name"
-        class="w-full h-full object-cover transition-all absolute top-0 left-0 z-20 scale-175"
-        :class="{ 'scale-100!': isHovered }"
-        provider="cdn"
-        v-if="isHovered"
-      />
+    <Transition name="fade">
+      <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
     </Transition>
 
-    <div class="absolute bottom-0 w-full flex flex-col p-4 bg-linear-to-b from-transparent to-default">
-      <h3 class="font-bold text-highlighted">{{ res.name }}</h3>
-      <div class="text-sm text-muted z-60 flex items-center gap-1">
-        by
-        <template v-for="author in res.authors" :key="author.id">
-          <ResourceAuthor :author="author" class="z-60" />
-        </template>
+    <div class="absolute top-3 left-3 z-20 flex gap-2">
+      <slot name="badges" />
+      <ResourceDifficultyBadge :difficulty="res.difficulty" />
+    </div>
+
+    <div class="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-default via-default/70 to-transparent p-4 pt-16">
+      <h3 class="truncate leading-tight font-bold text-highlighted">{{ res.name }}</h3>
+
+      <!-- Leaves space for the arrows of the carousel -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:pr-24">
+        <ResourceAuthorList :authors="res.authors" />
+        <ResourceStats :res="res" />
       </div>
     </div>
-  </div>
+  </article>
 </template>

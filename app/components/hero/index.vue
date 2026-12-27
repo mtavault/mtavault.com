@@ -6,55 +6,47 @@ const { data: featured } = await useAsyncData<any[]>('featured-resources', () =>
 
 // The featured map in view colors the page
 const current = ref(0);
+
+const features = [
+  { icon: 'fas:shield-check', title: 'Safe & Verified', description: 'Curated, quality resources' },
+  { icon: 'fas:bolt', title: 'Up To Date', description: 'The latest releases, all in one place' },
+  { icon: 'fas:bullhorn', title: 'Get Seen', description: 'Put your work in front of the community' },
+];
 </script>
 <template>
   <AppBackdrop :resource="featured?.[current]" />
-  <div class="relative isolate min-h-96 flex items-center py-16">
-    <UContainer class="grid grid-cols-12 max-lg:gap-4">
-      <div class="lg:col-span-6 col-span-12">
-        <div class="flex flex-col gap-16">
-          <div class="flex flex-col gap-4">
-            <div class="flex flex-col">
-              <p class="text-muted text-sm font-semibold" v-if="data">» {{ data.toLocaleString('en-US') }} resources</p>
-              <!-- Title -->
-              <h1 class="font-bold text-highlighted">mtavault</h1>
-              <!-- Description -->
-              <p class="text-muted max-w-96">Discover, share and download the best Multi Theft Auto: San Andreas maps, resources and models.</p>
-            </div>
+  <UContainer class="relative isolate grid gap-10 py-12 lg:grid-cols-2 lg:gap-12 lg:py-16">
+    <!-- As high as the carousel, the features end at the same line as its thumbnails -->
+    <div class="flex min-w-0 flex-col justify-between gap-8 lg:gap-6">
+      <div class="flex flex-col items-start gap-4">
+        <span v-if="data" class="inline-flex items-center gap-2 rounded-full bg-elevated px-3 py-1 text-xs font-medium text-toned">
+          <span class="size-1.5 rounded-full bg-primary" />
+          {{ Number(data).toLocaleString('en-US') }} resources
+        </span>
 
-            <!-- Buttons -->
-            <div class="flex items-center gap-4 max-md:flex-col max-md:items-start">
-              <UButton label="Browse" to="/search" icon="fas:objects-column" trailing-icon="fas:arrow-right" variant="solid" size="xxl" />
-              <UButton label="Share Your Creation" icon="fas:cloud-arrow-up" color="neutral" size="xxl" />
-            </div>
-          </div>
+        <!-- Needs the !, the global h1 size would win otherwise -->
+        <h1 class="text-[2rem]! leading-tight font-bold text-balance text-highlighted sm:text-[2.7rem]! lg:text-[2rem]! xl:text-[2.7rem]! 2xl:text-[3.3rem]!">
+          Maps, models & resources for <span class="text-primary">Multi Theft Auto</span>
+        </h1>
+        <p class="max-w-lg text-balance text-muted">Discover, share and download the best creations of the San Andreas community.</p>
 
-          <!-- Features -->
-          <div class="flex items-center gap-8">
-            <div class="flex items-center gap-4">
-              <UAvatar icon="fas:shield-check" size="xl" />
-              <div class="flex flex-col">
-                <p class="font-bold">Safe & Verified</p>
-                <p class="text-muted text-sm">Curated, quality resources</p>
-              </div>
-            </div>
-
-            <USeparator orientation="vertical" class="h-10" />
-
-            <div class="flex items-center gap-4">
-              <UAvatar icon="fas:bolt" size="xl" />
-              <div class="flex flex-col">
-                <p class="font-bold">Up To Date</p>
-                <p class="text-muted text-sm">Always the newest shit available</p>
-              </div>
-            </div>
-          </div>
+        <div class="mt-2 flex flex-wrap gap-3">
+          <UButton label="Browse" to="/search" icon="fas:objects-column" trailing-icon="fas:arrow-right" variant="solid" size="xxl" />
+          <UButton label="Share Your Creation" :to="uploadLink.to" icon="fas:cloud-arrow-up" color="neutral" size="xxl" />
         </div>
       </div>
-      <div class="lg:col-span-6 col-span-12">
-        <!-- Carousel -->
-        <HeroCarousel :items="featured" @select="current = $event" v-if="featured?.length" />
-      </div>
-    </UContainer>
-  </div>
+
+      <ul class="grid gap-x-6 gap-y-4 border-t border-default pt-5 sm:grid-cols-3 lg:max-xl:gap-x-4">
+        <li v-for="feature in features" :key="feature.title">
+          <p class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+            <UIcon :name="feature.icon" class="size-4 shrink-0 text-primary" />
+            {{ feature.title }}
+          </p>
+          <p class="mt-1 text-xs text-pretty text-muted">{{ feature.description }}</p>
+        </li>
+      </ul>
+    </div>
+
+    <HeroCarousel v-if="featured?.length" v-model="current" :items="featured" class="min-w-0 self-center" />
+  </UContainer>
 </template>

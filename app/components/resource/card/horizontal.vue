@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
 import { formatFileSize } from '~/utils/format';
-import { difficultyColors, typeIcons } from '~/utils/resource';
+import { typeIcons } from '~/utils/resource';
 
 const props = defineProps<{
   res: any;
@@ -14,7 +14,6 @@ const { coverImage } = useBlurredCover();
 
 const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
-const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
 
 const MAX_TAGS = 5;
 const tags = computed<{ tagId: string; isSpecial?: boolean }[]>(() => props.res.tags ?? []);
@@ -62,15 +61,8 @@ const downloadMap = async () => {
       </Transition>
     </div>
     <!-- Difficulty, shown below the authors on small screens -->
-    <span
-      class="absolute top-2.5 left-2.5 hidden items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium sm:inline-flex"
-      :class="difficultyColor.text"
-      v-if="difficultyColor"
-    >
-      <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
-      {{ difficulty[res.difficulty] }}
-    </span>
-    <span class="absolute top-2.5 left-2.5 hidden items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium capitalize sm:inline-flex" v-else>
+    <ResourceDifficultyBadge v-if="res.difficulty" :difficulty="res.difficulty" class="absolute top-2.5 left-2.5 max-sm:hidden" />
+    <span v-else class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2 py-1 text-xs font-medium capitalize max-sm:hidden">
       <UIcon :name="typeIcons[res.type as keyof typeof typeIcons]" class="size-3" />
       {{ res.type }}
     </span>
@@ -86,10 +78,7 @@ const downloadMap = async () => {
         <span class="max-sm:hidden">by</span>
         <ResourceAuthor v-for="author in res.authors" :key="author.id" :author="author" class="relative z-20" />
       </div>
-      <span class="inline-flex items-center gap-1.5 text-xs font-medium sm:hidden" :class="difficultyColor.text" v-if="difficultyColor">
-        <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
-        {{ difficulty[res.difficulty] }}
-      </span>
+      <ResourceDifficultyBadge :difficulty="res.difficulty" plain class="text-xs sm:hidden" />
       <div class="hidden flex-wrap gap-1.5 sm:flex" v-if="tags.length">
         <ResourceTag v-for="tag in tags.slice(0, MAX_TAGS)" :key="tag.tagId" :tag="tag.tagId" :is-special="tag.isSpecial" class="relative z-20" />
         <span v-if="hiddenTags.length" class="relative z-20 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted" :title="hiddenTags.join(', ')">+{{ hiddenTags.length }}</span>

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
-import { difficultyColors } from '~/utils/resource';
 
 const props = defineProps<{
   res: any;
@@ -14,7 +13,6 @@ const { coverImage } = useBlurredCover();
 const wrapper = useTemplateRef('wrapper');
 const { elementX, elementY, isOutside } = useMouseInElement(wrapper);
 const isHovered = useElementHover(wrapper);
-const difficultyColor = computed(() => difficultyColors[props.res.difficulty as keyof typeof difficultyColors]);
 
 const downloadMap = async () => {
   try {
@@ -81,22 +79,14 @@ const downloadMap = async () => {
               />
             </Transition>
             <!-- Difficulty -->
-            <span class="absolute top-2 left-2 z-30 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2 py-1 text-xs font-medium" :class="difficultyColor.text" v-if="difficultyColor">
-              <span class="size-1.5 rounded-full" :class="difficultyColor.dot" />
-              {{ difficulty[res.difficulty] }}
-            </span>
+            <ResourceDifficultyBadge :difficulty="res.difficulty" class="absolute top-2 left-2 z-30" />
           </div>
         </div>
 
         <!-- Map Name & Author -->
         <div class="flex flex-col gap-2 p-3">
           <h4 class="text-highlighted">{{ res.name }}</h4>
-          <div class="text-sm text-muted z-60 flex items-center gap-1">
-            by
-            <template v-for="author in res.authors" :key="author.id">
-              <ResourceAuthor :author="author" class="z-60" />
-            </template>
-          </div>
+          <ResourceAuthorList :authors="res.authors" />
         </div>
 
         <div class="flex flex-col gap-4">

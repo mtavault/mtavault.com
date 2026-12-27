@@ -1,9 +1,5 @@
 <script lang="ts" setup>
-import { difficultyColors } from '~/utils/resource';
-
 const props = defineProps<{ resource: any }>();
-
-const difficultyColor = computed(() => difficultyColors[props.resource.difficulty as keyof typeof difficultyColors]);
 
 const vehicleIds = computed<number[]>(() => props.resource.meta?.vehicles ?? []);
 const getModelName = useModelNames(`info-${props.resource.id}`, vehicleIds);
@@ -20,15 +16,8 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
   </PageResourceDataRow>
 
   <PageResourceDataRow icon="fas:dial" label="Difficulty">
-    <ULink
-      raw
-      :to="searchLink({ difficulty: resource.difficulty })"
-      title="Show all maps of this difficulty"
-      class="inline-flex items-center gap-2 underline-offset-4 hover:underline"
-      :class="difficultyColor?.text"
-    >
-      <span class="size-2 shrink-0 rounded-full" :class="difficultyColor?.dot" />
-      {{ difficulty[resource.difficulty as keyof typeof difficulty] ?? resource.difficulty }}
+    <ULink raw :to="searchLink({ difficulty: resource.difficulty })" title="Show all maps of this difficulty" class="group/difficulty inline-flex align-top">
+      <ResourceDifficultyBadge :difficulty="resource.difficulty" plain class="underline-offset-4 group-hover/difficulty:underline" />
     </ULink>
   </PageResourceDataRow>
 
