@@ -133,7 +133,7 @@ const save = async () => {
 const bar = useTemplateRef('bar');
 
 onBeforeRouteLeave(() => {
-  if (canLeave.value || !isChanged.value) return true;
+  if (canLeave.value || data.value.isDeleted || !isChanged.value) return true;
 
   bar.value?.warn();
   return false;

@@ -3,6 +3,8 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 
 const props = defineProps<{
   hasSearch: boolean;
+  /** Uploads that are not online yet have no views */
+  hidePopular?: boolean;
 }>();
 
 const sort = defineModel<string>({ required: true });
@@ -32,7 +34,7 @@ const toItem = ({ label, value }: { label: string; value: string }): DropdownMen
   onSelect: () => (sort.value = value),
 });
 
-const items = computed<DropdownMenuItem[]>(() => [...orders.value.map(toItem), { label: 'Popular', active: !!period.value, children: periods.map(toItem) }]);
+const items = computed<DropdownMenuItem[]>(() => [...orders.value.map(toItem), ...(props.hidePopular ? [] : [{ label: 'Popular', active: !!period.value, children: periods.map(toItem) }])]);
 </script>
 <template>
   <UDropdownMenu :items="items" :content="{ align: 'end' }" :ui="{ content: 'min-w-40', itemTrailingIcon: 'size-3.5' }">

@@ -59,6 +59,8 @@ useViewCounter(data.value);
         <!-- Map ID -->
         <PageResourceHeader v-model="data" />
 
+        <PageResourceReviewBar />
+
         <!-- Content Container -->
         <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />

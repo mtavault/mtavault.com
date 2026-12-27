@@ -34,6 +34,8 @@ useViewCounter(data.value);
       <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-8 xl:col-span-9">
         <PageResourceHeader v-model="data" />
 
+        <PageResourceReviewBar />
+
         <AppTabs :items="navItems" />
         <NuxtPage key="resource" keepalive />
       </div>

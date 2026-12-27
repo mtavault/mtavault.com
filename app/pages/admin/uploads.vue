@@ -1,69 +1,27 @@
 <script lang="ts" setup>
 import { usePendingUploads } from '~/composables/usePendingUploads';
+import { formatDate } from '~/utils/format';
 
 definePageMeta({ layout: 'admin', middleware: 'admin' });
 useSeoMeta({ title: 'Uploads', robots: 'noindex' });
 
-const { $api } = useNuxtApp();
-const toast = useToast();
+const { refresh: refreshCount } = await usePendingUploads();
 
-const { data: uploads, error, refresh } = await usePendingUploads();
+const browser = useTemplateRef('browser');
 
-const reviewingId = ref<string>();
-const rejected = ref<any>();
-
-const review = async (upload: any, status: 'approved' | 'rejected') => {
-  reviewingId.value = upload.id;
-
-  try {
-    await $api(`/upload/${upload.id}`, { method: 'PATCH', body: { status } });
-    toast.add({ title: `${upload.name} ${status}`, icon: 'fas:check', color: 'success' });
-  } catch (err: any) {
-    toast.add({ title: 'Could not save your decision', description: err?.data?.message ?? 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
-  }
-
-  await refresh();
-  reviewingId.value = undefined;
-};
-
-const reject = async () => {
-  const upload = rejected.value;
-  rejected.value = undefined;
-
-  await review(upload, 'rejected');
-};
+const refresh = () => Promise.all([browser.value?.refresh(), refreshCount()]);
 </script>
 <template>
   <PageAdminPanel title="Uploads">
-    <p class="text-sm text-muted">New uploads stay hidden until they are approved. Open one to check it and to download the file.</p>
-
-    <AppLoadError v-if="error" title="Could not load uploads" @retry="refresh()" />
-    <UEmpty v-else-if="!uploads?.data.length" icon="fas:check" title="All done" description="There is nothing waiting for approval." />
-
-    <template v-else>
-      <ul class="flex flex-col gap-6">
-        <li v-for="upload in uploads.data" :key="upload.id" class="flex flex-col gap-3">
-          <ResourceCardHorizontal :res="upload" />
-          <div class="flex justify-end gap-2">
-            <UButton label="Reject" icon="fas:xmark" color="error" :disabled="!!reviewingId" :aria-label="`Reject ${upload.name}`" @click="rejected = upload" />
-            <UButton label="Approve" icon="fas:check" variant="solid" :disabled="!!reviewingId" :aria-label="`Approve ${upload.name}`" @click="review(upload, 'approved')" />
-          </div>
-        </li>
-      </ul>
-      <p v-if="uploads.total > uploads.data.length" class="text-sm text-muted">Showing the oldest {{ uploads.data.length }} of {{ uploads.total }}.</p>
-    </template>
-
-    <UModal
-      :open="!!rejected"
-      :title="`Reject ${rejected?.name}?`"
-      description="This deletes the upload and its files. The author is not notified."
-      :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
-      @update:open="rejected = undefined"
-    >
-      <template #footer>
-        <UButton label="Cancel" color="neutral" variant="ghost" @click="rejected = undefined" />
-        <UButton label="Reject and delete" color="error" variant="solid" @click="reject" />
-      </template>
-    </UModal>
+    <PageSearchBrowser ref="browser" v-slot="{ res }" url="/upload/pending" first-sort="oldest" is-review>
+      <div class="flex items-center gap-2 rounded-lg pr-2 transition-colors hover:bg-accented">
+        <div class="min-w-0 flex-1">
+          <ResourceCardCompact :res="res" />
+        </div>
+        <ResourceDifficultyBadge v-if="res.difficulty" :difficulty="res.difficulty" plain class="w-28 text-xs max-md:hidden" />
+        <time :datetime="res.createdAt" class="w-24 text-xs text-muted tabular-nums max-md:hidden">{{ formatDate(res.createdAt) }}</time>
+        <PageResourceReviewButtons :resource="res" compact @reviewed="refresh" />
+      </div>
+    </PageSearchBrowser>
   </PageAdminPanel>
 </template>
