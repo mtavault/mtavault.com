@@ -27,6 +27,7 @@ const toast = useToast();
 const viewer = shallowRef<ModelViewer>();
 const models = ref<ModelEntry[]>([]);
 const selectedPath = ref<string>();
+const shownPath = ref<string>();
 const status = ref<'loading' | 'large' | 'ready' | 'empty' | 'error'>('loading');
 const shownDff = shallowRef<DffModel>();
 const skinIndex = ref(0);
@@ -45,10 +46,15 @@ let shownName: string | undefined;
 let pickedSkin: string | undefined;
 
 const selected = computed(() => models.value.find((model) => model.path === selectedPath.value));
+const shown = computed(() => models.value.find((model) => model.path === shownPath.value));
+const isReady = computed(() => status.value === 'ready');
+/** The previous model stays visible until the selected one is loaded */
+const isSwitching = computed(() => isReady.value && selected.value !== shown.value);
+
 const modelLabel = computed(() => (areVariants(models.value) ? 'Variant' : 'Model'));
 const modelItems = computed(() => [{ type: 'label' as const, label: modelLabel.value }, ...models.value.map(({ path, label }) => ({ value: path, label }))]);
 
-const skins = computed(() => selected.value?.skins ?? []);
+const skins = computed(() => shown.value?.skins ?? []);
 const skinItems = computed(() => [{ type: 'label' as const, label: 'Skin' }, ...skins.value.map(({ name }, index) => ({ value: index, label: name }))]);
 
 const createViewer = async () => {
@@ -76,12 +82,12 @@ const draw = (dff: DffModel, images: Map<string, TextureImage>, isSameModel = fa
 const show = async (model: ModelEntry) => {
   const name = model.name.toLowerCase();
   const isVariant = name === shownName;
-  if (!isVariant) pickedSkin = undefined;
+  const wantedSkin = isVariant ? pickedSkin : undefined;
 
-  status.value = 'loading';
+  if (!isReady.value) status.value = 'loading';
 
   try {
-    const [loaded] = await Promise.all([loadModel(model, pickedSkin), createViewer()]);
+    const [loaded] = await Promise.all([loadModel(model, wantedSkin), createViewer()]);
     // Another model could have been selected in the meantime
     if (!viewer.value || selected.value !== model) return;
 
@@ -89,6 +95,8 @@ const show = async (model: ModelEntry) => {
     draw(loaded.dff, loaded.images, isVariant);
     shownDff.value = loaded.dff;
     shownName = name;
+    shownPath.value = model.path;
+    pickedSkin = wantedSkin;
     model.skins = loaded.skins;
     skinIndex.value = loaded.skinIndex;
     status.value = 'ready';
@@ -96,21 +104,22 @@ const show = async (model: ModelEntry) => {
     if (selected.value !== model) return;
 
     console.warn('Could not show this model', err);
+    shownPath.value = undefined;
     status.value = 'error';
   }
 };
 
 const showSkin = async (index: number) => {
-  const model = selected.value;
+  const model = shown.value;
   const skin = model?.skins[index];
-  if (!skin || index === skinIndex.value) return;
+  if (!skin || index === skinIndex.value || isSwitching.value) return;
 
   isLoadingSkin.value = true;
 
   try {
     const images = await loadTextures(skin);
     // Another model could have been selected in the meantime
-    if (!shownDff.value || selected.value !== model || !isReady.value) return;
+    if (!shownDff.value || shown.value !== model || !isReady.value) return;
 
     draw(shownDff.value, images, true);
     skinIndex.value = index;
@@ -150,7 +159,8 @@ onMounted(async () => {
 watch(selected, (model) => {
   if (!model) return;
 
-  if (model.size > MAX_AUTO_LOAD_SIZE) status.value = 'large';
+  if (model === shown.value) status.value = 'ready';
+  else if (model.size > MAX_AUTO_LOAD_SIZE) status.value = 'large';
   else show(model);
 });
 
@@ -176,9 +186,7 @@ onBeforeUnmount(() => {
   viewer.value?.dispose();
 });
 
-const isReady = computed(() => status.value === 'ready');
-
-defineExpose({ isReady: computed(() => isReady.value && !isLoadingSkin.value), capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height) });
+defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !isLoadingSkin.value), capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height) });
 </script>
 <template>
   <div v-if="status !== 'empty'" ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true">
@@ -197,14 +205,23 @@ defineExpose({ isReady: computed(() => isReady.value && !isLoadingSkin.value), c
     </div>
 
     <div class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2">
-      <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" icon="fas:cube" :aria-label="modelLabel" class="max-w-full bg-(--surface-solid)" />
+      <USelect
+        v-if="models.length > 1"
+        v-model="selectedPath"
+        :items="modelItems"
+        :portal="portal"
+        :loading="isSwitching"
+        icon="fas:cube"
+        :aria-label="modelLabel"
+        class="max-w-full bg-(--surface-solid)"
+      />
       <USelect
         v-if="isReady && skins.length > 1"
         :model-value="skinIndex"
         :items="skinItems"
         :portal="portal"
         :loading="isLoadingSkin"
-        :disabled="isLoadingSkin"
+        :disabled="isLoadingSkin || isSwitching"
         icon="fas:palette"
         aria-label="Skin"
         class="max-w-full bg-(--surface-solid)"
