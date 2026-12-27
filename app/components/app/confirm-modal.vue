@@ -1,11 +1,16 @@
 <script lang="ts" setup>
-defineProps<{
-  title: string;
-  description?: string;
-  confirmLabel: string;
-  /** Keeps it open until the action is done */
-  loading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    title: string;
+    description?: string;
+    confirmLabel: string;
+    /** Red is for everything that takes something away */
+    confirmColor?: 'error' | 'primary';
+    /** Keeps it open until the action is done */
+    loading?: boolean;
+  }>(),
+  { confirmColor: 'error' },
+);
 const emit = defineEmits<{ confirm: [] }>();
 
 const isOpen = defineModel<boolean>('open', { default: false });
@@ -17,7 +22,7 @@ const isOpen = defineModel<boolean>('open', { default: false });
     </template>
     <template #footer>
       <UButton label="Cancel" color="neutral" variant="ghost" :disabled="loading" @click="isOpen = false" />
-      <UButton :label="confirmLabel" color="error" variant="solid" :loading="loading" @click="emit('confirm')" />
+      <UButton :label="confirmLabel" :color="confirmColor" variant="solid" :loading="loading" @click="emit('confirm')" />
     </template>
   </UModal>
 </template>

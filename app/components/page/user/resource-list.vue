@@ -68,20 +68,7 @@ const goToPage = (value: number) => {
         </template>
       </div>
 
-      <UPagination
-        v-if="total > RESOURCE_PAGE_SIZE"
-        class="self-center"
-        :page="page"
-        :items-per-page="RESOURCE_PAGE_SIZE"
-        :total="total"
-        :sibling-count="1"
-        color="neutral"
-        variant="ghost"
-        active-color="primary"
-        active-variant="solid"
-        :ui="{ item: 'min-w-8 justify-center tabular-nums', ellipsis: 'text-muted' }"
-        @update:page="goToPage"
-      />
+      <AppPagination :page="page" :limit="RESOURCE_PAGE_SIZE" :total="total" @update:page="goToPage" />
     </template>
   </div>
 </template>

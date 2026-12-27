@@ -31,7 +31,13 @@ const filters = computed(() =>
   }),
 );
 
-const getPageLink = (number: number) => ({ query: { problem: problem.value, page: number > 1 ? number : undefined } });
+const results = useTemplateRef<HTMLElement>('results');
+
+const goToPage = (number: number) => {
+  navigateTo({ query: { problem: problem.value, page: number > 1 ? number : undefined } });
+  // Only a part of the page scrolls
+  results.value?.scrollIntoView({ behavior: 'smooth' });
+};
 </script>
 <template>
   <AppDashboardPanel title="Problems">
@@ -50,34 +56,23 @@ const getPageLink = (number: number) => ({ query: { problem: problem.value, page
     <AppLoadError v-if="error" title="Could not load the uploads" @retry="refresh()" />
     <UEmpty v-else-if="!affected?.total" icon="fas:check" title="All good" description="No published upload has this problem." />
 
-    <UPageCard v-else :icon="contentProblems[problem].icon" :title="contentProblems[problem].label">
-      <div class="flex flex-col gap-3">
-        <p class="text-sm text-muted">{{ contentProblems[problem].hint }}</p>
+    <div v-else ref="results" class="flex scroll-mt-40 flex-col gap-6">
+      <UPageCard :icon="contentProblems[problem].icon" :title="contentProblems[problem].label">
+        <div class="flex flex-col gap-3">
+          <p class="text-sm text-muted">{{ contentProblems[problem].hint }}</p>
 
-        <ul class="-mx-2 flex flex-col">
-          <li v-for="res in affected.data" :key="res.id" class="flex items-center gap-2 rounded-lg pr-2 transition-colors hover:bg-accented">
-            <div class="min-w-0 flex-1">
-              <ResourceCardCompact :res="res" />
-            </div>
-            <UButton :to="`/studio/content/${res.id}`" icon="fas:pen" color="neutral" size="sm" title="Edit" :aria-label="`Edit ${res.name}`" />
-          </li>
-        </ul>
+          <ul class="-mx-2 flex flex-col">
+            <li v-for="res in affected.data" :key="res.id" class="flex items-center gap-2 rounded-lg pr-2 transition-colors hover:bg-accented">
+              <div class="min-w-0 flex-1">
+                <ResourceCardCompact :res="res" />
+              </div>
+              <UButton :to="`/studio/content/${res.id}`" icon="fas:pen" color="neutral" size="sm" title="Edit" :aria-label="`Edit ${res.name}`" />
+            </li>
+          </ul>
+        </div>
+      </UPageCard>
 
-        <UPagination
-          v-if="affected.total > affected.pageSize"
-          class="self-center"
-          :page="page"
-          :items-per-page="affected.pageSize"
-          :total="affected.total"
-          :sibling-count="1"
-          :to="getPageLink"
-          color="neutral"
-          variant="ghost"
-          active-color="primary"
-          active-variant="solid"
-          :ui="{ item: 'min-w-8 justify-center tabular-nums', ellipsis: 'text-muted' }"
-        />
-      </div>
-    </UPageCard>
+      <AppPagination :page="page" :limit="affected.pageSize" :total="affected.total" @update:page="goToPage" />
+    </div>
   </AppDashboardPanel>
 </template>

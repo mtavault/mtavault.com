@@ -82,7 +82,9 @@ useSeoMeta({
           <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 class="text-3xl! leading-tight font-bold wrap-anywhere text-highlighted sm:text-4xl!">{{ name }}</h1>
-              <UBadge v-if="data.role" :label="data.role.name" variant="soft" class="rounded-full px-2.5" />
+              <UTooltip v-if="data.role" :text="data.role.description ?? undefined">
+                <AppRoleBadge :role="data.role" :tabindex="data.role.description ? 0 : undefined" />
+              </UTooltip>
             </div>
             <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <span class="inline-flex items-center gap-1.5" title="Discord username"><UIcon name="fab:discord" class="size-4 shrink-0" />{{ data.username }}</span>

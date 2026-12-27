@@ -34,14 +34,7 @@ watchDebounced(
   { debounce: 400, maxWait: 2000 },
 );
 
-const limitItems = [RESOURCE_PAGE_SIZE, 48, 96].map((value) => ({ label: `${value} per page`, value }));
-
-const range = computed(() => {
-  const { total = 0, page = 1, limit = RESOURCE_PAGE_SIZE } = data.value ?? {};
-  return { total, first: total ? (page - 1) * limit + 1 : 0, last: Math.min(page * limit, total) };
-});
-
-const pageCount = computed(() => Math.max(1, Math.ceil(range.value.total / limit.value)));
+const total = computed<number>(() => data.value?.total ?? 0);
 
 const results = useTemplateRef<HTMLElement>('results');
 
@@ -50,14 +43,6 @@ const goToPage = (value: number) => {
   // Inside of a dashboard, only a part of the page scrolls
   results.value?.scrollIntoView({ behavior: 'smooth' });
 };
-
-// The last page can disappear while uploads are reviewed
-const leaveMissingPage = () => {
-  if (data.value && !data.value.data.length && page.value > pageCount.value) page.value = pageCount.value;
-};
-
-watch(data, leaveMissingPage);
-onMounted(leaveMissingPage);
 
 const resetAll = () => {
   searchInput.value = '';
@@ -97,7 +82,7 @@ const resetAll = () => {
               </template>
             </UButton>
             <p class="px-1 text-sm whitespace-nowrap text-muted tabular-nums max-sm:ml-auto sm:px-3" aria-live="polite">
-              <template v-if="range.total">{{ range.total.toLocaleString('en-US') }} {{ range.total === 1 ? 'result' : 'results' }}</template>
+              <template v-if="total">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'result' : 'results' }}</template>
               <template v-else-if="!isLoading && !error">No results</template>
             </p>
             <USeparator orientation="vertical" class="h-6" />
@@ -142,56 +127,7 @@ const resetAll = () => {
           </template>
         </div>
 
-        <!-- Pagination, stays in reach while scrolling through the list -->
-        <nav
-          v-if="range.total > RESOURCE_PAGE_SIZE && !error"
-          aria-label="Pages"
-          class="sticky bottom-4 z-30 flex items-center justify-between gap-3 rounded-lg border border-accented bg-(--surface-solid)/85 p-1.5 shadow-xl shadow-black/50 backdrop-blur-md"
-        >
-          <!-- Small screens -->
-          <div class="flex flex-1 items-center justify-between sm:hidden">
-            <UButton icon="fas:chevron-left" color="neutral" variant="ghost" size="lg" aria-label="Previous page" :disabled="page <= 1" @click="goToPage(page - 1)" />
-            <p class="text-sm text-muted tabular-nums">
-              Page <span class="font-semibold text-highlighted">{{ page.toLocaleString('en-US') }}</span> of {{ pageCount.toLocaleString('en-US') }}
-            </p>
-            <UButton icon="fas:chevron-right" color="neutral" variant="ghost" size="lg" aria-label="Next page" :disabled="page >= pageCount" @click="goToPage(page + 1)" />
-          </div>
-
-          <UPagination
-            class="max-sm:hidden"
-            :page="page"
-            :items-per-page="limit"
-            :total="range.total"
-            show-edges
-            :sibling-count="1"
-            color="neutral"
-            variant="ghost"
-            active-color="primary"
-            active-variant="solid"
-            :ui="{ item: 'min-w-8 justify-center tabular-nums', ellipsis: 'text-muted' }"
-            @update:page="goToPage"
-          >
-            <!-- The first and last page already have a number -->
-            <template #first><span /></template>
-            <template #last><span /></template>
-          </UPagination>
-
-          <div class="flex items-center gap-1 max-sm:hidden">
-            <p class="px-2 text-sm text-muted tabular-nums max-md:hidden">
-              {{ range.first.toLocaleString('en-US') }}–{{ range.last.toLocaleString('en-US') }} of {{ range.total.toLocaleString('en-US') }}
-            </p>
-            <USeparator orientation="vertical" class="h-6 max-md:hidden" />
-            <USelect
-              v-model="limit"
-              :items="limitItems"
-              variant="ghost"
-              aria-label="Results per page"
-              :content="{ align: 'end' }"
-              :ui="{ base: 'text-sm', trailingIcon: 'size-3.5' }"
-              class="w-34 font-medium"
-            />
-          </div>
-        </nav>
+        <AppPagination v-if="!error" v-model:limit="limit" :page="page" :total="total" :limits="[RESOURCE_PAGE_SIZE, 48, 96]" @update:page="goToPage" />
       </div>
     </div>
 
@@ -201,7 +137,7 @@ const resetAll = () => {
         <ResourceBrowserFilters :options="options" />
       </template>
       <template #footer>
-        <UButton :label="`Show ${range.total.toLocaleString('en-US')} results`" variant="solid" size="lg" block @click="isFilterOpen = false" />
+        <UButton :label="`Show ${total.toLocaleString('en-US')} results`" variant="solid" size="lg" block @click="isFilterOpen = false" />
       </template>
     </USlideover>
   </div>

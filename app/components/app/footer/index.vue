@@ -33,6 +33,10 @@ const footerLinks = [...pageLinks, uploadLink, supportLink].map(({ label, to, ..
         <p class="font-mono opacity-70">{{ version }}</p>
         <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage Cookies</button>
       </div>
+
+      <div class="flex justify-center">
+        <p class="text-xs">🕊️ In loving memory of <ULink to="/users/datxer0">Xer0 († 2026)</ULink>, R4ge († 2025), Tarkaan († 2016) and all other community members who left us too soon ♥️</p>
+      </div>
     </UContainer>
   </footer>
 </template>

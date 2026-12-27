@@ -9,12 +9,15 @@ defineProps<{
 }>();
 
 const sections = useAdminSections();
-const { data: authorRequests } = useAuthorRequests();
-const { data: uploads } = usePendingUploads();
+const canOpen = (path: string) => sections.value.some((section) => section.to === path);
+
+// The API refuses the numbers of sections that can't be opened
+const authorRequests = canOpen('/admin/authors') ? useAuthorRequests().data : undefined;
+const uploads = canOpen('/admin/uploads') ? usePendingUploads().data : undefined;
 
 const badges = computed<Record<string, number | undefined>>(() => ({
-  '/admin/authors': authorRequests.value?.length,
-  '/admin/uploads': uploads.value?.total,
+  '/admin/authors': authorRequests?.value?.length,
+  '/admin/uploads': uploads?.value?.total,
 }));
 
 const items = computed<NavigationMenuItem[]>(() => [
