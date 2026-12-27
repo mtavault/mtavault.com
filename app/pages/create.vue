@@ -73,13 +73,7 @@ useEventListener('beforeunload', (event) => {
         description="Your uploads are linked to your account, so you can edit them later."
         :actions="[{ label: 'Login with Discord', icon: 'fab:discord', variant: 'solid', onClick: login }]"
       />
-      <UEmpty
-        v-else-if="error"
-        icon="fas:triangle-exclamation"
-        title="Could not load this page"
-        description="Something went wrong while loading. Please try again."
-        :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-      />
+      <AppLoadError v-else-if="error" title="Could not load this page" @retry="refresh()" />
       <LazyPageCreateDetailsForm
         v-else-if="upload"
         ref="detailsForm"

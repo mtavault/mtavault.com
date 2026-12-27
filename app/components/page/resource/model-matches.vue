@@ -20,9 +20,8 @@ const title = matchingType === 'map' ? 'Used in Maps' : 'Custom Models';
 
 const description = computed(() => {
   const total = matches.value?.total ?? 0;
-  const count = `${total.toLocaleString('en-US')} ${total === 1 ? matchingType : `${matchingType}s`}`;
 
-  return matchingType === 'map' ? count : `${count}`;
+  return `${total.toLocaleString('en-US')} ${total === 1 ? matchingType : `${matchingType}s`}`;
 });
 
 const isExpanded = ref(false);

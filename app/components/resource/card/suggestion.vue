@@ -34,10 +34,7 @@ const views = computed(() => {
 
       <div class="text-xs text-muted">
         <div class="truncate">
-          <template v-for="(author, index) in res.authors" :key="author.id">
-            <template v-if="index">, </template>
-            <ResourceAuthor :author="author" plain class="relative z-20" />
-          </template>
+          <ResourceAuthorList :authors="res.authors" plain />
         </div>
 
         <div class="truncate">

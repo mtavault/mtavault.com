@@ -34,6 +34,7 @@ const getSaved = (): ResourceForm => ({
   tags: data.value.tags.map((tag: { tagId: string }) => tag.tagId).filter((tag: string) => tags.value.includes(tag)) as string[],
   isDownloadable: data.value.isDownloadable as boolean,
   isPrivate: data.value.isPrivate as boolean,
+  hasCommentsEnabled: data.value.hasCommentsEnabled as boolean,
 });
 
 const canManage = computed(() => ability.can('manage', data.value.type));

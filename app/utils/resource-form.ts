@@ -33,6 +33,7 @@ export type ResourceForm = {
   tags: string[];
   isDownloadable: boolean;
   isPrivate: boolean;
+  hasCommentsEnabled: boolean;
 };
 
 /** MTA was released in 2003 */

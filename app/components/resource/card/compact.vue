@@ -21,10 +21,7 @@ defineProps<{
       <div class="truncate text-sm font-medium text-highlighted">{{ res.name }}</div>
       <div class="truncate text-xs text-muted">
         by
-        <template v-for="(author, index) in res.authors" :key="author.id">
-          <template v-if="index">, </template>
-          <ResourceAuthor :author="author" plain :tabindex="tabindex" class="relative z-20" />
-        </template>
+        <ResourceAuthorList :authors="res.authors" plain :tabindex="tabindex" />
       </div>
     </div>
 

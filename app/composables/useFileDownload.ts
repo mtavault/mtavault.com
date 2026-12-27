@@ -1,15 +1,15 @@
 export const useFileDownload = () => {
+  const toast = useToast();
+
   const completed = ref(false);
   const downloading = ref(false);
   const progress = ref(0);
-  const error = ref<string | null>(null);
 
   const downloadFile = async (id: string, fileName: string, version?: string) => {
     const config = useRuntimeConfig().public;
     completed.value = false;
     downloading.value = true;
     progress.value = 0;
-    error.value = null;
 
     try {
       const query = version ? `?version=${encodeURIComponent(version)}` : '';
@@ -61,10 +61,12 @@ export const useFileDownload = () => {
       progress.value = 100;
       completed.value = true;
     } catch (err) {
-      console.log(err.message);
-      error.value = err instanceof Error ? err.message : 'Unknown Error';
-
-      throw err;
+      toast.add({
+        color: 'error',
+        title: 'Download Failed',
+        description: err instanceof Error ? err.message : 'Unknown Error',
+        icon: 'fas:user-robot-xmarks',
+      });
     } finally {
       downloading.value = false;
     }
@@ -72,7 +74,6 @@ export const useFileDownload = () => {
 
   return {
     downloading,
-    error,
     downloadFile,
     completed,
     progress,

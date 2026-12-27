@@ -1,64 +1,74 @@
 <script lang="ts" setup>
-import { createMockComments, type Comment } from '~/utils/mock-comments';
+import type { Comment, CommentPage } from '~/utils/comment';
 
 type Sort = 'top' | 'newest';
+
+const props = defineProps<{ resourceId: string }>();
 
 const sortOptions: { label: string; value: Sort }[] = [
   { label: 'Top comments', value: 'top' },
   { label: 'Newest first', value: 'newest' },
 ];
 
-// Only a preview of the design, nothing is saved
-const comments = ref(createMockComments());
+const { $api } = useNuxtApp();
+const { ready, loggedIn, user } = useUserSession();
+const login = useDiscordLogin();
+
 const sort = ref<Sort>('top');
+const total = ref<number>();
 
-const total = computed(() => comments.value.reduce((sum, comment) => sum + 1 + (comment.replies?.length ?? 0), 0));
+const load = async (offset: number) => {
+  const page = await $api<CommentPage & { total: number }>(`/resource/${props.resourceId}/comments`, { query: { sort: sort.value, offset } });
+  total.value = page.total;
 
-// Liking a comment must not move it away from the cursor, so the order is only updated when something else changes
-const order = ref<string[]>([]);
-const updateOrder = () => {
-  const sorted = [...comments.value].sort((a, b) => (sort.value === 'top' && b.likes - a.likes) || b.createdAt.localeCompare(a.createdAt));
-
-  order.value = sorted.map((comment) => comment.id);
+  return page;
 };
 
-updateOrder();
-watch(sort, updateOrder);
+const { comments, hasMore, isLoading, hasFailed, reset, loadMore, add, update, remove } = useCommentList(load, 'start');
 
-const sortedComments = computed(() => order.value.flatMap((id) => comments.value.find((comment) => comment.id === id) ?? []));
+// Below everything else, so the page doesn't have to wait for them
+onMounted(reset);
+watch(sort, reset);
 
-const createComment = (text: string): Comment => ({ id: crypto.randomUUID(), name: 'You', text, createdAt: new Date().toISOString(), likes: 0 });
-
-/** Always on top, so it's visible right after sending it */
-const addComment = (text: string) => {
-  const comment = createComment(text);
-
-  comments.value.push(comment);
-  order.value.unshift(comment.id);
+const changeTotal = (change: number) => {
+  total.value = Math.max(0, (total.value ?? 0) + change);
 };
 
-const updateComment = (comment: Comment) => {
-  comments.value = comments.value.map((other) => (other.id === comment.id ? comment : other));
+const send = async (text: string) => {
+  add(await $api<Comment>(`/resource/${props.resourceId}/comments`, { method: 'POST', body: { text } }));
+  changeTotal(1);
 };
 
-const addReply = (comment: Comment, text: string) => updateComment({ ...comment, replies: [...(comment.replies ?? []), createComment(text)] });
+const onDeleted = (comment: Comment) => {
+  remove(comment.id);
+  changeTotal(-1 - comment.replyCount);
+};
 </script>
 <template>
   <UPageCard :ui="{ container: 'gap-y-6 lg:block lg:space-y-6' }">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h3 class="text-lg! font-semibold text-highlighted">{{ total }} {{ total === 1 ? 'Comment' : 'Comments' }}</h3>
-      <USelect v-model="sort" :items="sortOptions" icon="fas:arrow-down-wide-short" aria-label="Sort comments" class="w-44" />
+      <h3 class="text-lg! font-semibold text-highlighted">{{ total || '' }} {{ total === 1 ? 'Comment' : 'Comments' }}</h3>
+      <USelect v-if="total" v-model="sort" :items="sortOptions" icon="fas:arrow-down-wide-short" aria-label="Sort comments" class="w-44" />
     </div>
 
-    <div class="flex gap-3">
-      <UAvatar text="Y" size="lg" alt="" />
-      <PageResourceCommentsForm placeholder="Add a comment" submit-label="Comment" @submit="addComment" />
+    <div v-if="loggedIn" class="flex gap-3">
+      <PageResourceCommentsAvatar :user="user" size="lg" />
+      <PageResourceCommentsForm placeholder="Add a comment" submit-label="Comment" :send="send" />
+    </div>
+    <div v-else-if="ready" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-elevated px-4 py-3 text-sm text-muted">
+      Log in to write a comment.
+      <UButton label="Login with Discord" icon="fab:discord" color="neutral" @click="login" />
     </div>
 
-    <ul class="flex flex-col gap-6">
-      <li v-for="comment in sortedComments" :key="comment.id">
-        <PageResourceCommentsItem :model-value="comment" @update:model-value="updateComment" @reply="(text) => addReply(comment, text)" />
+    <ul v-if="comments.length" class="flex flex-col gap-6">
+      <li v-for="comment in comments" :key="comment.id">
+        <PageResourceCommentsItem :model-value="comment" :resource-id="resourceId" @update:model-value="update" @count="changeTotal" @deleted="onDeleted(comment)" />
       </li>
     </ul>
+    <p v-else-if="total === 0 && !isLoading && !hasFailed" class="py-4 text-center text-sm text-muted">No comments yet. Be the first to write one!</p>
+
+    <div v-if="isLoading || hasFailed || hasMore" class="flex justify-center">
+      <PageResourceCommentsMore :has-more="hasMore" :is-loading="isLoading" :has-failed="hasFailed" label="Show more comments" @load="comments.length ? loadMore() : reset()" />
+    </div>
   </UPageCard>
 </template>

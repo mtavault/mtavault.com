@@ -35,6 +35,7 @@ const form = ref<ResourceForm>({
   tags: [],
   isDownloadable: true,
   isPrivate: false,
+  hasCommentsEnabled: true,
 });
 const authors = ref<UploadAuthor[]>(getAuthors());
 const ownName = ref<string>(hasAuthorName ? '' : (user.value?.displayName ?? ''));

@@ -18,3 +18,18 @@ export const formatAge = (date: string) => {
 
   return format.format(-Math.floor(days / 365), 'year');
 };
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+/** Like formatAge, but for dates with a time */
+export const formatTimeAgo = (date: string) => {
+  const passed = Date.now() - new Date(date).getTime();
+  const format = new Intl.RelativeTimeFormat('en-US');
+
+  if (passed < MINUTE) return 'just now';
+  if (passed < HOUR) return format.format(-Math.floor(passed / MINUTE), 'minute');
+  if (passed < DAY) return format.format(-Math.floor(passed / HOUR), 'hour');
+
+  return formatAge(date);
+};

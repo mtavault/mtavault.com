@@ -26,13 +26,7 @@ const review = async (request: AuthorRequest, status: 'approved' | 'rejected') =
   <div class="flex flex-col gap-6">
     <p class="text-sm text-muted">Approving a request puts everything by that author on the profile of the user.</p>
 
-    <UEmpty
-      v-if="error"
-      icon="fas:triangle-exclamation"
-      title="Could not load requests"
-      description="Something went wrong while loading. Please try again."
-      :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-    />
+    <AppLoadError v-if="error" title="Could not load requests" @retry="refresh()" />
     <UEmpty v-else-if="!requests?.length" icon="fas:check" title="All done" description="There are no open requests." />
 
     <ul v-else class="flex flex-col gap-4">

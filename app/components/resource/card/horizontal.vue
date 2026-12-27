@@ -7,8 +7,7 @@ const props = defineProps<{
   res: any;
 }>();
 
-const toast = useToast();
-const { downloadFile, error: downloadError, downloading } = useFileDownload();
+const { downloadFile, downloading } = useFileDownload();
 
 const { coverImage } = useBlurredCover();
 
@@ -25,19 +24,6 @@ const size = computed(() => {
 
   return formatFileSize(version.size);
 });
-
-const downloadMap = async () => {
-  try {
-    await downloadFile(props.res.id, props.res.fileName);
-  } catch (err) {
-    toast.add({
-      color: 'error',
-      title: 'Download Failed',
-      description: downloadError.value || 'Unknown Error',
-      icon: 'fas:user-robot-xmarks',
-    });
-  }
-};
 </script>
 <template>
   <article
@@ -102,7 +88,7 @@ const downloadMap = async () => {
       class="relative z-20 shrink-0 rounded-full p-3 transition-colors group-hover:bg-primary group-hover:text-white hover:bg-primary-600 active:bg-primary-600"
       :aria-label="`Download ${res.name}`"
       :loading="downloading"
-      @click="downloadMap"
+      @click="downloadFile(res.id, res.fileName)"
     />
     <div class="w-12 shrink-0" v-else />
   </article>

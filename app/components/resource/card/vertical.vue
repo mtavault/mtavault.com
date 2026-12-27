@@ -1,31 +1,17 @@
 <script lang="ts" setup>
 import { useBlurredCover } from '~/composables/useBlurredCover';
 
-const props = defineProps<{
+defineProps<{
   res: any;
 }>();
 
-const toast = useToast();
-const { downloadFile, error: downloadError, downloading } = useFileDownload();
+const { downloadFile, downloading } = useFileDownload();
 
 const { coverImage } = useBlurredCover();
 
 const wrapper = useTemplateRef('wrapper');
 const { elementX, elementY, isOutside } = useMouseInElement(wrapper);
 const isHovered = useElementHover(wrapper);
-
-const downloadMap = async () => {
-  try {
-    await downloadFile(props.res.id, props.res.fileName);
-  } catch (err) {
-    toast.add({
-      color: 'error',
-      title: 'Download Failed',
-      description: downloadError.value || 'Unknown Error',
-      icon: 'fas:user-robot-xmarks',
-    });
-  }
-};
 </script>
 <template>
   <div class="relative min-w-0">
@@ -117,7 +103,7 @@ const downloadMap = async () => {
                     class="z-60 shrink-0 rounded-full p-3"
                     :aria-label="`Download ${res.name}`"
                     :loading="downloading"
-                    @click="downloadMap"
+                    @click="downloadFile(res.id, res.fileName)"
                   />
                 </div>
               </div>

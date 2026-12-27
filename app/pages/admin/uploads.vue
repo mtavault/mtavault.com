@@ -37,13 +37,7 @@ const reject = async () => {
   <PageAdminPanel title="Uploads">
     <p class="text-sm text-muted">New uploads stay hidden until they are approved. Open one to check it and to download the file.</p>
 
-    <UEmpty
-      v-if="error"
-      icon="fas:triangle-exclamation"
-      title="Could not load uploads"
-      description="Something went wrong while loading. Please try again."
-      :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-    />
+    <AppLoadError v-if="error" title="Could not load uploads" @retry="refresh()" />
     <UEmpty v-else-if="!uploads?.data.length" icon="fas:check" title="All done" description="There is nothing waiting for approval." />
 
     <template v-else>

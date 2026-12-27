@@ -5,8 +5,7 @@ type Version = { number: string; size?: number; createdAt: string; isLatest: boo
 
 const props = defineProps<{ resource: any }>();
 
-const toast = useToast();
-const { downloadFile, error: downloadError, downloading, progress } = useFileDownload();
+const { downloadFile, downloading, progress } = useFileDownload();
 
 const versions = computed<Version[]>(() => [...(props.resource.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 const selectedVersion = ref(versions.value.find((version) => version.isLatest) ?? versions.value[0]);
@@ -24,25 +23,19 @@ const downloadInfo = computed(() => {
   const { number, size } = selectedVersion.value!;
   return joinInfo(`v${number}`, size && formatFileSize(size));
 });
-
-const download = async () => {
-  try {
-    await downloadFile(props.resource.id, props.resource.fileName, selectedVersion.value?.number);
-  } catch (err) {
-    toast.add({
-      color: 'error',
-      title: 'Download Failed',
-      description: downloadError.value || 'Unknown Error',
-      icon: 'fas:user-robot-xmarks',
-    });
-  }
-};
 </script>
 <template>
   <div v-if="isAvailable" class="relative flex items-stretch overflow-hidden rounded-lg bg-primary text-white shadow-lg shadow-primary/20">
     <span v-if="downloading" class="pointer-events-none absolute inset-y-0 left-0 z-10 bg-white/20 transition-[width]" :style="{ width: `${progress}%` }" aria-hidden="true" />
 
-    <UButton icon="fas:download" variant="solid" size="xxl" class="min-w-0 flex-1 rounded-none focus-visible:-outline-offset-4 focus-visible:outline-white" :loading="downloading" @click="download">
+    <UButton
+      icon="fas:download"
+      variant="solid"
+      size="xxl"
+      class="min-w-0 flex-1 rounded-none focus-visible:-outline-offset-4 focus-visible:outline-white"
+      :loading="downloading"
+      @click="downloadFile(resource.id, resource.fileName, selectedVersion?.number)"
+    >
       <span class="flex min-w-0 flex-col items-start leading-tight">
         <span class="font-bold">{{ downloading ? 'Downloading' : 'Download' }}</span>
         <span class="text-xs tabular-nums opacity-80">{{ downloadInfo }}</span>

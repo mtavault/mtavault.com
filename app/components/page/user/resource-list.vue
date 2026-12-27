@@ -40,13 +40,7 @@ const goToPage = (value: number) => {
 </script>
 <template>
   <div ref="list" class="flex scroll-mt-20 flex-col gap-4">
-    <UEmpty
-      v-if="error"
-      icon="fas:triangle-exclamation"
-      title="Could not load results"
-      description="Something went wrong while loading. Please try again."
-      :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-    />
+    <AppLoadError v-if="error" title="Could not load results" @retry="refresh()" />
     <UEmpty v-else-if="data && !total && !isLoading" :icon="emptyIcon" :title="emptyTitle" :description="emptyDescription" />
     <template v-else>
       <div class="flex items-center justify-between gap-4">

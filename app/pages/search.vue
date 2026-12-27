@@ -101,13 +101,7 @@ const resetAll = () => {
         </div>
 
         <!-- Results -->
-        <UEmpty
-          v-if="error"
-          icon="fas:triangle-exclamation"
-          title="Could not load results"
-          description="Something went wrong while loading. Please try again."
-          :actions="[{ label: 'Try again', onClick: () => refresh() }]"
-        />
+        <AppLoadError v-if="error" title="Could not load results" @retry="refresh()" />
         <UEmpty
           v-else-if="data && !data.data.length && !isLoading"
           icon="fas:magnifying-glass"
