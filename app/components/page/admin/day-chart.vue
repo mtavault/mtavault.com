@@ -29,7 +29,7 @@ const axisDays = computed(() => [0, Math.floor((props.values.length - 1) / 2), p
 const compact = (value: number) => Intl.NumberFormat('en-US', { notation: value < 10_000 ? 'standard' : 'compact' }).format(value);
 </script>
 <template>
-  <figure>
+  <figure class="relative">
     <div class="flex gap-3 text-xs text-muted tabular-nums" aria-hidden="true">
       <div class="flex h-40 flex-col justify-between text-right">
         <span v-for="line in lines" :key="line" class="-my-2 leading-4">{{ compact(line) }}</span>
@@ -61,19 +61,22 @@ const compact = (value: number) => Intl.NumberFormat('en-US', { notation: value 
       </div>
     </div>
 
-    <table class="sr-only">
-      <caption>
-        {{
-          label
-        }}
-        per day
-      </caption>
-      <tbody>
-        <tr v-for="{ value, day } in days" :key="day">
-          <th scope="row">{{ day }}</th>
-          <td>{{ value.toLocaleString('en-US') }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- Firefox still shows the caption when the table itself is hidden -->
+    <div class="sr-only">
+      <table>
+        <caption>
+          {{
+            label
+          }}
+          per day
+        </caption>
+        <tbody>
+          <tr v-for="{ value, day } in days" :key="day">
+            <th scope="row">{{ day }}</th>
+            <td>{{ value.toLocaleString('en-US') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </figure>
 </template>
