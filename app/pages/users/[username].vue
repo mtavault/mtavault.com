@@ -111,11 +111,13 @@ useSeoMeta({
         </div>
 
         <aside v-if="hasSidebar" class="flex flex-col gap-4">
-          <UPageCard icon="fas:users" title="Works With" v-if="data.collaborators.length">
-            <ul class="flex flex-col gap-3">
-              <li v-for="author in data.collaborators" :key="author.id" class="flex items-center justify-between gap-2">
-                <ResourceAuthor :author="author" class="text-sm" />
-                <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{ author.count }} together</span>
+          <UPageCard icon="fas:users" title="Collaborators" v-if="data.collaborators.length">
+            <ul class="flex flex-wrap gap-1.5">
+              <li v-for="author in data.collaborators" :key="author.id" class="flex min-w-0">
+                <ResourceAuthor :author="author">
+                  <!-- Most only have one, which is clear without a number -->
+                  <span v-if="author.count > 1" :title="`${author.count} uploads together`" class="shrink-0 text-muted tabular-nums group-hover/author:text-white">×{{ author.count }}</span>
+                </ResourceAuthor>
               </li>
             </ul>
           </UPageCard>

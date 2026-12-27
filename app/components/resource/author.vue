@@ -27,5 +27,6 @@ const title = computed(() => (props.author.username ? `Show the profile of ${pro
   >
     <AppAvatar :user-id="author.userId" size="2xs" class="text-toned transition-colors group-hover/author:bg-white/20 group-hover/author:text-white" />
     <span class="truncate">{{ author.name }}</span>
+    <slot />
   </ULink>
 </template>

@@ -26,6 +26,15 @@ const updateArrows = () => {
   canScrollPrev.value = api?.canScrollPrev() ?? false;
   canScrollNext.value = api?.canScrollNext() ?? false;
 };
+
+const isCutOffHovered = ref(false);
+
+const updateHovered = (event: MouseEvent) => {
+  const item = (event.target as HTMLElement).closest('[data-slot="item"]');
+  const viewport = item?.closest('[data-slot="viewport"]');
+
+  isCutOffHovered.value = !!item && !!viewport && item.getBoundingClientRect().right > viewport.getBoundingClientRect().right;
+};
 </script>
 <template>
   <!-- An opened card has to cover the next section -->
@@ -53,22 +62,37 @@ const updateArrows = () => {
       align="start"
       slides-to-scroll="auto"
       class="transition-opacity"
-      :class="{ 'opacity-50': loading, 'shelf-fade': canScrollNext }"
+      :class="{ 'opacity-50': loading, 'shelf-fade': canScrollNext, 'shelf-fade-off': isCutOffHovered }"
       :ui="{ viewport: '-mx-4 overflow-x-clip overflow-y-visible px-4', container: 'items-stretch', item: 'basis-4/5 sm:basis-[45%] md:basis-[31%] lg:basis-[23.5%]' }"
       @select="updateArrows"
+      @mouseover="updateHovered"
+      @mouseleave="isCutOffHovered = false"
     >
       <slot :item="item" />
     </UCarousel>
   </section>
 </template>
 <style scoped>
+/* Only registered colors can be animated */
+@property --shelf-edge {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 /* Fades out the card at the edge. The mask also cuts off above and below, so it needs room for the opened cards. */
 @media (min-width: 40rem) {
   .shelf-fade :deep([data-slot='viewport']) {
     margin-block: -10rem -15rem;
     padding-block: 10rem 15rem;
     pointer-events: none;
-    mask-image: linear-gradient(to right, black calc(100% - 5rem), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 5rem), var(--shelf-edge));
+    transition: --shelf-edge 150ms;
+  }
+
+  /* The arrows would shine through the opened card */
+  .shelf-fade-off :deep([data-slot='viewport']) {
+    --shelf-edge: black;
   }
 
   .shelf-fade :deep([data-slot='item']) {
