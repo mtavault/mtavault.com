@@ -55,17 +55,13 @@ const review = async (status: 'approved' | 'rejected') => {
       @click="isRejectOpen = true"
     />
 
-    <UModal
+    <AppConfirmModal
       v-model:open="isRejectOpen"
       :title="`Reject ${resource.name}?`"
       description="This deletes the upload and its files. The author is not notified."
-      :dismissible="!savingStatus"
-      :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
-    >
-      <template #footer>
-        <UButton label="Cancel" color="neutral" variant="ghost" :disabled="!!savingStatus" @click="isRejectOpen = false" />
-        <UButton label="Reject and delete" color="error" variant="solid" :loading="savingStatus === 'rejected'" @click="review('rejected')" />
-      </template>
-    </UModal>
+      confirm-label="Reject and delete"
+      :loading="!!savingStatus"
+      @confirm="review('rejected')"
+    />
   </div>
 </template>

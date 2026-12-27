@@ -14,8 +14,8 @@ const tabs = computed<NavigationMenuItem[]>(() => [
 ]);
 </script>
 <template>
-  <PageAdminPanel title="Authors">
+  <AppDashboardPanel title="Authors">
     <AppTabs :items="tabs" />
     <NuxtPage />
-  </PageAdminPanel>
+  </AppDashboardPanel>
 </template>

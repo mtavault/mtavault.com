@@ -11,7 +11,7 @@ const isWaiting = computed(() => !data.value.isPublished && ability.can('manage'
 const onReviewed = async (status: 'approved' | 'rejected') => {
   if (status === 'approved') return refresh();
 
-  // Unsaved changes on the edit tab would keep the page open otherwise
+  // Unsaved changes in the studio would keep the page open otherwise
   data.value.isDeleted = true;
   await navigateTo('/admin/uploads', { replace: true });
 };

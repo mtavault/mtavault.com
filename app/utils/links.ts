@@ -3,7 +3,7 @@ export const pageLinks = [
   { label: 'Browse All', to: '/search', icon: 'fas:magnifying-glass' },
 ];
 
-export const uploadLink = { label: 'Upload', to: '/create', icon: 'fas:cloud-arrow-up' };
+export const uploadLink = { label: 'Create', to: '/studio/upload', icon: 'fas:plus' };
 
 export const communityLinks = [
   { label: 'Discord', icon: 'fab:discord', to: 'https://discord.gg/WeUrNhG', target: '_blank' as const },

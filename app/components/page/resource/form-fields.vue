@@ -2,6 +2,7 @@
 import { scriptTypes, type VariantType } from '~/utils/resource';
 import type { ResourceForm } from '~/utils/resource-form';
 
+defineSlots<{ authors?: () => any; admin?: () => any }>();
 defineProps<{
   type: VariantType;
   tags: string[];
@@ -26,76 +27,103 @@ const modelName = computed(() => (form.value.objectId ? getModelName(form.value.
 const videoID = computed(() => getYoutubeId(form.value.video));
 </script>
 <template>
-  <UFormField label="Name" name="name" required>
-    <UInput v-model="form.name" :maxlength="MAX_NAME_LENGTH" size="lg" class="w-full" />
-  </UFormField>
+  <!-- The sidebar of the studio takes space as well, so the width of the page doesn't tell if two columns fit -->
+  <div class="@container">
+    <div class="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="flex min-w-0 flex-col gap-4">
+        <UPageCard icon="fas:pen" title="General">
+          <div class="flex flex-col gap-6">
+            <UFormField label="Name" name="name" required>
+              <UInput v-model="form.name" :maxlength="MAX_NAME_LENGTH" size="lg" class="w-full" />
+            </UFormField>
 
-  <slot name="url" />
+            <slot name="authors" />
 
-  <slot name="authors" />
+            <UFormField label="Summary" name="description" description="A short sentence about the resource" :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">
+              <UInput v-model="form.description" :maxlength="MAX_SUMMARY_LENGTH" size="lg" class="w-full" />
+            </UFormField>
 
-  <div v-if="type === 'map'" class="grid gap-6 sm:grid-cols-2">
-    <UFormField label="Gamemode" name="gamemode" required>
-      <USelect v-model="form.gamemode" :items="gamemodes" placeholder="Select a gamemode" size="lg" class="w-full" />
-    </UFormField>
+            <UFormField label="Description" name="content">
+              <PageResourceDescriptionEditor v-model="form.content" :image-url="`${uploadUrl}/images`" />
+            </UFormField>
+          </div>
+        </UPageCard>
 
-    <UFormField label="Difficulty" name="difficulty" required>
-      <USelect v-model="form.difficulty" :items="difficulties" placeholder="Select a difficulty" size="lg" class="w-full" />
-    </UFormField>
+        <UPageCard icon="fas:shapes" title="Category">
+          <div class="flex flex-col gap-6">
+            <div v-if="type === 'map'" class="grid gap-6 sm:grid-cols-2">
+              <UFormField label="Gamemode" name="gamemode" required>
+                <USelect v-model="form.gamemode" :items="gamemodes" placeholder="Select a gamemode" size="lg" class="w-full" />
+              </UFormField>
+
+              <UFormField label="Difficulty" name="difficulty" required>
+                <USelect v-model="form.difficulty" :items="difficulties" placeholder="Select a difficulty" size="lg" class="w-full" />
+              </UFormField>
+            </div>
+
+            <UFormField v-else-if="type === 'resource'" label="Kind" name="resourceType" required>
+              <USelect v-model="form.resourceType" :items="scriptTypeItems" placeholder="Select what it is" size="lg" class="w-full" />
+            </UFormField>
+
+            <UFormField v-else label="Replaced model" name="objectId" description="The id of the vehicle, skin or object it replaces." :help="modelName" required>
+              <UInputNumber
+                v-model="form.objectId"
+                :min="1"
+                :max="19999"
+                :increment="false"
+                :decrement="false"
+                :format-options="{ useGrouping: false }"
+                placeholder="411"
+                size="lg"
+                class="w-full"
+                :ui="{ base: 'text-left' }"
+              />
+            </UFormField>
+
+            <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
+              <PageResourceTagSelect v-model="form.tags" :tags="tags" />
+            </UFormField>
+          </div>
+        </UPageCard>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <UPageCard icon="fas:image" title="Media">
+          <div class="flex flex-col gap-6">
+            <UFormField label="Thumbnail" name="thumbnail">
+              <PageResourceThumbnailField
+                v-model="form.thumbnail"
+                v-model:uploading="isUploading"
+                :resource-id="resourceId"
+                :upload-url="`${uploadUrl}/thumbnail`"
+                :video-id="videoID"
+                :model-files-url="type === 'model' ? `${uploadUrl}/files` : undefined"
+                :capture-model="isNew"
+              />
+            </UFormField>
+
+            <UFormField label="YouTube video" name="video">
+              <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
+            </UFormField>
+          </div>
+        </UPageCard>
+
+        <UPageCard icon="fas:sliders" title="Settings">
+          <div class="flex flex-col gap-6">
+            <USwitch v-model="form.isDownloadable" label="Allow downloads" />
+
+            <USwitch v-model="form.hasCommentsEnabled" label="Allow comments" />
+
+            <USwitch v-model="form.isPrivate" label="Private" description="The resource stays accessible for authors and admins." />
+          </div>
+        </UPageCard>
+
+        <UPageCard v-if="$slots.admin" icon="fas:shield-halved" title="Admin">
+          <div class="flex flex-col gap-6">
+            <slot name="admin" />
+          </div>
+        </UPageCard>
+      </div>
+    </div>
   </div>
-
-  <UFormField v-else-if="type === 'resource'" label="Kind" name="resourceType" required>
-    <USelect v-model="form.resourceType" :items="scriptTypeItems" placeholder="Select what it is" size="lg" class="w-full" />
-  </UFormField>
-
-  <UFormField v-else label="Replaced model" name="objectId" description="The id of the vehicle, skin or object it replaces." :help="modelName" required>
-    <UInputNumber
-      v-model="form.objectId"
-      :min="1"
-      :max="19999"
-      :increment="false"
-      :decrement="false"
-      :format-options="{ useGrouping: false }"
-      placeholder="411"
-      size="lg"
-      class="w-full"
-      :ui="{ base: 'text-left' }"
-    />
-  </UFormField>
-
-  <UFormField label="YouTube video" name="video">
-    <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
-  </UFormField>
-
-  <UFormField label="Thumbnail" name="thumbnail">
-    <PageResourceThumbnailField
-      v-model="form.thumbnail"
-      v-model:uploading="isUploading"
-      :resource-id="resourceId"
-      :upload-url="`${uploadUrl}/thumbnail`"
-      :video-id="videoID"
-      :model-files-url="type === 'model' ? `${uploadUrl}/files` : undefined"
-      :capture-model="isNew"
-    />
-  </UFormField>
-
-  <UFormField label="Summary" name="description" description="A short sentence about the resource" :hint="`${form.description.length} / ${MAX_SUMMARY_LENGTH}`">
-    <UInput v-model="form.description" :maxlength="MAX_SUMMARY_LENGTH" size="lg" class="w-full" />
-  </UFormField>
-
-  <UFormField label="Description" name="content">
-    <PageResourceDescriptionEditor v-model="form.content" :image-url="`${uploadUrl}/images`" />
-  </UFormField>
-
-  <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
-    <PageResourceTagSelect v-model="form.tags" :tags="tags" />
-  </UFormField>
-
-  <USwitch v-model="form.isDownloadable" label="Allow downloads" description="Page stays visible, downloads are disabled." />
-
-  <USwitch v-model="form.hasCommentsEnabled" label="Allow comments" description="Toggle the comment section." />
-
-  <USwitch v-model="form.isPrivate" label="Private" description="Page stays accessible for authors and admins." />
-
-  <slot name="admin" />
 </template>

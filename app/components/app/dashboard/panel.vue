@@ -8,6 +8,7 @@ defineProps<{
     <template #header>
       <UDashboardNavbar :title="title" :toggle="{ icon: 'fas:bars' }" :ui="{ title: 'text-lg!' }">
         <template #right>
+          <slot name="actions" />
           <AppHeaderUserMenu />
         </template>
       </UDashboardNavbar>

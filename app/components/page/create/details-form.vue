@@ -138,34 +138,30 @@ const submit = async () => {
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would show its own message for a wrong date -->
     <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
-      <UPageCard>
-        <div class="flex flex-col gap-6">
-          <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
-            <template #authors>
-              <div v-if="!hasAuthorName" class="flex flex-col gap-2">
-                <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
-                  <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
-                </UFormField>
-                <!-- Outside of the field, its search input would get the same id otherwise -->
-                <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                  Already have uploads on this site?
-                  <PageUserAuthorRequests />
-                </p>
-              </div>
+      <PageResourceFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
+        <template #authors>
+          <div v-if="!hasAuthorName" class="flex flex-col gap-2">
+            <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
+              <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
+            </UFormField>
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+              Already have uploads on this site?
+              <!-- In a new tab, leaving the page would discard the upload -->
+              <UButton to="/studio/authors" target="_blank" icon="fas:user-pen" label="Request author name" color="neutral" size="xs" class="rounded-full px-2.5" />
+            </p>
+          </div>
 
-              <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
-                <PageCreateAuthorSelect v-model="authors" />
-              </UFormField>
-            </template>
+          <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
+            <PageCreateAuthorSelect v-model="authors" />
+          </UFormField>
+        </template>
 
-            <template v-if="!isReviewed" #admin>
-              <USwitch v-model="isPublishedNow" label="Publish right away" description="Without this, it stays hidden until it is approved on the Uploads page of the admin area." />
+        <template v-if="!isReviewed" #admin>
+          <USwitch v-model="isPublishedNow" label="Publish right away" description="Without this, it stays hidden until it is approved on the Uploads page of the admin area." />
 
-              <PageResourceReleaseDateField v-model="form.createdAt" />
-            </template>
-          </PageResourceFormFields>
-        </div>
-      </UPageCard>
+          <PageResourceReleaseDateField v-model="form.createdAt" />
+        </template>
+      </PageResourceFormFields>
 
       <AppFloatingBar ref="bar" open :text="statusText" :warning="`${submitLabel} or discard it first`">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSending" @click="emit('restart')" />

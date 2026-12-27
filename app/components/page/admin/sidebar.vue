@@ -17,18 +17,11 @@ const badges = computed<Record<string, number | undefined>>(() => ({
   '/admin/uploads': uploads.value?.total,
 }));
 
-const items = computed<NavigationMenuItem[][]>(() => [
-  [{ label: 'Overview', icon: 'fas:gauge-high', to: '/admin', exact: true }, ...sections.value.map(({ label, icon, to }) => ({ label, icon, to, badge: badges.value[to] || undefined }))],
-  [{ label: 'Back to site', icon: 'fas:arrow-left', to: '/' }],
+const items = computed<NavigationMenuItem[]>(() => [
+  { label: 'Overview', icon: 'fas:gauge-high', to: '/admin', exact: true },
+  ...sections.value.map(({ label, icon, to }) => ({ label, icon, to, badge: badges.value[to] || undefined })),
 ]);
 </script>
 <template>
-  <UNavigationMenu
-    orientation="vertical"
-    :items="items"
-    :collapsed="collapsed"
-    tooltip
-    class="flex-1"
-    :ui="{ root: 'justify-between', separator: 'hidden', link: 'py-2', linkLeadingIcon: 'size-4' }"
-  />
+  <AppDashboardNavigation :items="items" :collapsed="collapsed" />
 </template>

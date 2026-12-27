@@ -50,6 +50,8 @@ export function useResourceFilters(firstSort = 'latest') {
     });
 
   const search = single('search');
+  /** Only for the own uploads in the studio */
+  const status = single('status');
   const variant = computed<string>({
     get: () => values('variant')[0] ?? '',
     set: (value) => {
@@ -91,6 +93,7 @@ export function useResourceFilters(firstSort = 'latest') {
 
   const apiQuery = computed(() => ({
     search: search.value || undefined,
+    status: status.value || undefined,
     type: variant.value || undefined,
     gamemode: gamemodes.value,
     difficulty: difficulties.value,
@@ -126,5 +129,5 @@ export function useResourceFilters(firstSort = 'latest') {
 
   const reset = () => setQuery(Object.fromEntries(FILTER_KEYS.map((key) => [key, undefined])));
 
-  return { search, variant, filteredType, gamemodes, difficulties, models, tags, author, from, to, featured, page, limit, sort, apiQuery, active, reset };
+  return { search, status, variant, filteredType, gamemodes, difficulties, models, tags, author, from, to, featured, page, limit, sort, apiQuery, active, reset };
 }

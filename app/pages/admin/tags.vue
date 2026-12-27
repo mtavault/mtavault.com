@@ -79,7 +79,7 @@ const remove = async () => {
 };
 </script>
 <template>
-  <PageAdminPanel title="Tags">
+  <AppDashboardPanel title="Tags">
     <div class="flex flex-col gap-1 text-sm text-muted">
       <p><strong class="font-semibold text-toned">Theme</strong> tags describe what a map looks like. The 8 with the most maps are shown on the Discover page.</p>
       <p><strong class="font-semibold text-toned">Special</strong> tags are highlighted and can only be added to uploads by the team.</p>
@@ -136,22 +136,15 @@ const remove = async () => {
 
     <PageAdminMergeTag v-model:open="isMergeOpen" :tag="selected" :tags="tags ?? []" @merged="refresh()" />
 
-    <UModal v-model:open="isConfirmOpen" title="Delete this tag?" :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }">
-      <template #body>
-        <p v-if="selected" class="text-sm text-toned">
-          <template v-if="selected.count">
-            <strong>{{ selected.id }}</strong> is removed from <strong>{{ getUploads(selected) }}</strong
-            >. The uploads stay online, but this can't be undone.
-          </template>
-          <template v-else>
-            <strong>{{ selected.id }}</strong> is not used by any upload.
-          </template>
-        </p>
-      </template>
-      <template #footer>
-        <UButton label="Cancel" color="neutral" :disabled="isDeleting" @click="isConfirmOpen = false" />
-        <UButton label="Delete tag" icon="fas:trash" color="error" variant="solid" :loading="isDeleting" @click="remove" />
-      </template>
-    </UModal>
-  </PageAdminPanel>
+    <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this tag?" confirm-label="Delete tag" :loading="isDeleting" @confirm="remove">
+      <p v-if="selected" class="text-sm text-toned">
+        <template v-if="selected.count">
+          <strong>{{ selected.id }}</strong> is removed from <strong>{{ getUploads(selected) }}</strong>. The uploads stay online, but this can't be undone.
+        </template>
+        <template v-else>
+          <strong>{{ selected.id }}</strong> is not used by any upload.
+        </template>
+      </p>
+    </AppConfirmModal>
+  </AppDashboardPanel>
 </template>

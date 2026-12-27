@@ -207,18 +207,14 @@ const menuItems = computed(() => [
       />
     </div>
 
-    <UModal
+    <AppConfirmModal
       v-if="comment.canDelete"
       v-model:open="isConfirming"
       title="Delete this comment?"
       :description="comment.replyCount ? `This also deletes ${repliesLabel}. It can't be undone.` : `This can't be undone.`"
-      :dismissible="!isDeleting"
-      :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
-    >
-      <template #footer>
-        <UButton label="Cancel" color="neutral" variant="ghost" :disabled="isDeleting" @click="isConfirming = false" />
-        <UButton label="Delete" color="error" variant="solid" :loading="isDeleting" @click="remove" />
-      </template>
-    </UModal>
+      confirm-label="Delete"
+      :loading="isDeleting"
+      @confirm="remove"
+    />
   </article>
 </template>

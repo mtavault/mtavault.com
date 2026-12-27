@@ -2,7 +2,6 @@
 import { useAbility } from '@casl/vue';
 import type { UploadAuthor } from '~/composables/useResourceUpload';
 import { showFirstError } from '~/utils/form-error';
-import { typePaths, type VariantType } from '~/utils/resource';
 import type { ResourceForm } from '~/utils/resource-form';
 
 const route = useRoute();
@@ -11,11 +10,8 @@ const { $api } = useNuxtApp();
 const ability = useAbility();
 
 const { data, refresh } = await useResource(computed(() => route.params.id as string));
-if (!data.value?.canEdit) throw createError({ statusCode: 403, statusMessage: 'Not allowed', fatal: true });
 
 const { data: tags, refresh: refreshTags } = await useAsyncData('resource-tags', () => $api<string[]>('/resource/tags'), { default: () => [] });
-
-useSeoMeta({ robots: 'noindex' });
 
 const getSaved = (): ResourceForm => ({
   name: data.value.name as string,
@@ -99,23 +95,17 @@ const save = async () => {
 
   isSaving.value = true;
   const hasNewVideo = Boolean(changes.value.videoID);
-  const newUrlName = changes.value.sfu;
   const newImages = form.value.thumbnail ? 'preview' : 'thumbnail and preview';
 
   try {
     await $api(`/resource/${data.value.id}`, { method: 'PATCH', body: changes.value });
 
-    // The old address doesn't exist anymore, so the page can't be refreshed
-    if (newUrlName) {
-      await leave(`/${typePaths[data.value.type as VariantType]}/${newUrlName}/edit`);
-    } else {
-      // New tags are not in the list yet
-      await Promise.all([refresh(), refreshTags()]);
+    // New tags are not in the list yet
+    await Promise.all([refresh(), refreshTags()]);
 
-      saved.value = getSaved();
-      savedAuthors.value = getSavedAuthors();
-      reset();
-    }
+    saved.value = getSaved();
+    savedAuthors.value = getSavedAuthors();
+    reset();
 
     toast.add({
       title: 'Changes saved',
@@ -148,29 +138,23 @@ useEventListener('beforeunload', (event) => {
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would also block uploads with a broken old date, so only our own check is used -->
     <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
-      <UPageCard>
-        <div class="flex flex-col gap-6">
-          <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
-            <template v-if="canManage" #url>
-              <UFormField label="URL" name="sfu" description="SEO Friendly URL" required>
-                <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
-              </UFormField>
-            </template>
+      <PageResourceFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
+        <template v-if="canEditAuthors" #authors>
+          <UFormField label="Authors" name="authors" required>
+            <PageCreateAuthorSelect v-model="authors" />
+          </UFormField>
+        </template>
 
-            <template v-if="canEditAuthors" #authors>
-              <UFormField label="Authors" name="authors" description="List of authors" required>
-                <PageCreateAuthorSelect v-model="authors" />
-              </UFormField>
-            </template>
+        <template v-if="canManage" #admin>
+          <UFormField label="URL" name="sfu" required>
+            <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
+          </UFormField>
 
-            <template v-if="canManage" #admin>
-              <USwitch v-model="form.isFeatured" label="Featured" description="Set as featured" />
+          <PageResourceReleaseDateField v-model="form.createdAt" />
 
-              <PageResourceReleaseDateField v-model="form.createdAt" />
-            </template>
-          </PageResourceFormFields>
-        </div>
-      </UPageCard>
+          <USwitch v-model="form.isFeatured" label="Featured" />
+        </template>
+      </PageResourceFormFields>
 
       <AppFloatingBar ref="bar" :open="isChanged" text="You have unsaved changes" warning="Save or discard your changes first">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSaving" @click="reset" />
@@ -178,6 +162,6 @@ useEventListener('beforeunload', (event) => {
       </AppFloatingBar>
     </UForm>
 
-    <PageResourceDeleteCard v-if="canManage" :resource="data" @deleted="leave(`/search?type=${data.type}`)" />
+    <PageStudioDeleteCard v-if="canManage" :resource="data" @deleted="leave(`/search?type=${data.type}`)" />
   </div>
 </template>

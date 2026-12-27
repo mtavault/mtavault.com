@@ -66,17 +66,10 @@ const unlink = async () => {
       </ul>
     </div>
 
-    <UModal v-model:open="isConfirmOpen" title="Undo this link?" :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }">
-      <template #body>
-        <p v-if="selected" class="text-sm text-toned">
-          Everything by <strong>{{ selected.name }}</strong> disappears from the profile of <strong>{{ userName(selected) }}</strong
-          >. The uploads stay online, and the name can be requested again.
-        </p>
-      </template>
-      <template #footer>
-        <UButton label="Cancel" color="neutral" @click="isConfirmOpen = false" />
-        <UButton label="Undo link" icon="fas:link-slash" color="error" variant="solid" :loading="isSaving" @click="unlink" />
-      </template>
-    </UModal>
+    <AppConfirmModal v-model:open="isConfirmOpen" title="Undo this link?" confirm-label="Undo link" :loading="isSaving" @confirm="unlink">
+      <p v-if="selected" class="text-sm text-toned">
+        Everything by <strong>{{ selected.name }}</strong> disappears from the profile of <strong>{{ userName(selected) }}</strong>. The uploads stay online, and the name can be requested again.
+      </p>
+    </AppConfirmModal>
   </UPageCard>
 </template>

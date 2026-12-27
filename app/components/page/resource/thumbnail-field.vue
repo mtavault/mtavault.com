@@ -86,33 +86,35 @@ onMounted(() => {
 const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(files?.[0]) });
 </script>
 <template>
-  <div ref="dropZone" class="mt-2 flex flex-wrap items-center gap-4">
-    <button
-      type="button"
-      class="relative grid aspect-video w-64 max-w-full shrink-0 place-items-center overflow-hidden rounded-lg bg-elevated text-muted outline-primary transition-colors hover:bg-accented focus-visible:outline-2"
-      :class="[previewUrl ? 'ring ring-default' : 'border border-dashed border-accented', { 'ring-2 ring-primary': isOverDropZone }]"
-      :aria-label="thumbnail ? 'Replace the thumbnail' : 'Upload a thumbnail'"
-      :disabled="isUploading"
-      @click="fileInput?.click()"
-    >
-      <img v-if="previewUrl" :key="previewUrl" :src="previewUrl" alt="Current thumbnail" class="absolute inset-0 size-full object-cover" />
-      <UIcon v-else name="fas:image" class="size-8" />
+  <div ref="dropZone" class="@container mt-2">
+    <div class="flex flex-wrap items-center gap-4">
+      <button
+        type="button"
+        class="relative grid aspect-video w-full shrink-0 @md:w-64 place-items-center overflow-hidden rounded-lg bg-elevated text-muted outline-primary transition-colors hover:bg-accented focus-visible:outline-2"
+        :class="[previewUrl ? 'ring ring-default' : 'border border-dashed border-accented', { 'ring-2 ring-primary': isOverDropZone }]"
+        :aria-label="thumbnail ? 'Replace the thumbnail' : 'Upload a thumbnail'"
+        :disabled="isUploading"
+        @click="fileInput?.click()"
+      >
+        <img v-if="previewUrl" :key="previewUrl" :src="previewUrl" alt="Current thumbnail" class="absolute inset-0 size-full object-cover" />
+        <UIcon v-else name="fas:image" class="size-8" />
 
-      <span v-if="isUploading" class="absolute inset-0 grid place-items-center bg-black/50">
-        <UIcon name="fas:spinner-third" class="size-6 animate-spin text-white" />
-      </span>
-    </button>
+        <span v-if="isUploading" class="absolute inset-0 grid place-items-center bg-black/50">
+          <UIcon name="fas:spinner-third" class="size-6 animate-spin text-white" />
+        </span>
+      </button>
 
-    <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
+      <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
 
-    <div class="flex flex-col items-start gap-2">
-      <div class="flex flex-wrap gap-2">
-        <UButton :label="thumbnail ? 'Replace image' : 'Upload image'" icon="fas:cloud-arrow-up" color="neutral" :loading="isUploading" @click="fileInput?.click()" />
-        <UButton v-if="modelFilesUrl" label="Take from 3D view" icon="fas:camera" color="neutral" :disabled="isUploading" @click="isModelOpen = true" />
-        <UButton v-if="thumbnail" label="Remove" color="neutral" variant="ghost" :disabled="isUploading" @click="thumbnail = null" />
+      <div class="flex flex-col items-start gap-2">
+        <div class="flex flex-wrap gap-2">
+          <UButton :label="thumbnail ? 'Replace image' : 'Upload image'" icon="fas:cloud-arrow-up" color="neutral" :loading="isUploading" @click="fileInput?.click()" />
+          <UButton v-if="modelFilesUrl" label="Take from 3D view" icon="fas:camera" color="neutral" :disabled="isUploading" @click="isModelOpen = true" />
+          <UButton v-if="thumbnail" label="Remove" color="neutral" variant="ghost" :disabled="isUploading" @click="thumbnail = null" />
+        </div>
+        <p class="text-xs text-muted">JPG, PNG, WebP or GIF, up to 10 MB. 16:9 fits best.</p>
+        <p v-if="!thumbnail && videoId" class="text-xs text-muted">Currently taken from the video.</p>
       </div>
-      <p class="text-xs text-muted">JPG, PNG, WebP or GIF, up to 10 MB. 16:9 fits best.</p>
-      <p v-if="!thumbnail && videoId" class="text-xs text-muted">Currently taken from the video.</p>
     </div>
 
     <UModal

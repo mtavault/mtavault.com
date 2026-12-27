@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { useContentProblems } from '~/composables/useContentProblems';
 import { contentProblems, type ContentProblem } from '~/utils/admin';
-import { typePaths, type VariantType } from '~/utils/resource';
 
 type AffectedList = { total: number; pageSize: number; data: { id: string; sfu: string; type: VariantType; name: string; authors: any[] }[] };
 
@@ -34,7 +33,7 @@ const filters = computed(() =>
 const getPageLink = (number: number) => ({ query: { problem: problem.value, page: number > 1 ? number : undefined } });
 </script>
 <template>
-  <PageAdminPanel title="Problems">
+  <AppDashboardPanel title="Problems">
     <nav class="flex flex-wrap gap-1" aria-label="Problem">
       <UButton
         v-for="filter in filters"
@@ -59,7 +58,7 @@ const getPageLink = (number: number) => ({ query: { problem: problem.value, page
             <div class="min-w-0 flex-1">
               <ResourceCardCompact :res="res" />
             </div>
-            <UButton :to="`/${typePaths[res.type]}/${res.sfu}/edit`" icon="fas:pen" color="neutral" size="sm" title="Edit" :aria-label="`Edit ${res.name}`" />
+            <UButton :to="`/studio/content/${res.id}`" icon="fas:pen" color="neutral" size="sm" title="Edit" :aria-label="`Edit ${res.name}`" />
           </li>
         </ul>
 
@@ -79,5 +78,5 @@ const getPageLink = (number: number) => ({ query: { problem: problem.value, page
         />
       </div>
     </UPageCard>
-  </PageAdminPanel>
+  </AppDashboardPanel>
 </template>

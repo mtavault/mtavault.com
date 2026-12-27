@@ -53,7 +53,7 @@ const downloadInfo = computed(() => {
         aria-label="Choose a version"
         title="Choose a version"
         class="w-12 shrink-0 rounded-none hover:bg-primary-600 focus-visible:bg-primary-600 data-[state=open]:bg-primary-600"
-        :ui="{ content: 'w-60', trailing: 'inset-x-0 justify-center p-0', trailingIcon: 'size-3.5 text-white' }"
+        :ui="{ content: 'w-72 min-w-0', trailing: 'inset-x-0 justify-center p-0', trailingIcon: 'size-3.5 text-white' }"
       >
         <!-- The button already shows the selected version -->
         <span class="sr-only">v{{ selectedVersion?.number }}</span>
@@ -65,7 +65,8 @@ const downloadInfo = computed(() => {
           </span>
         </template>
         <template #item-description="{ item }">
-          <span class="text-xs">{{ joinInfo(item.size && formatFileSize(item.size), formatDate(item.createdAt)) }}</span>
+          <span class="block text-xs">{{ joinInfo(item.size && formatFileSize(item.size), formatDate(item.createdAt)) }}</span>
+          <span v-if="item.description" :title="item.description" class="mt-1 line-clamp-2 text-xs wrap-anywhere whitespace-pre-line text-toned">{{ item.description }}</span>
         </template>
       </USelectMenu>
     </template>

@@ -30,9 +30,9 @@ const items = computed<DropdownMenuItem[][]>(() => [
       to: { name: 'users-username', params: { username: user.value?.username } },
     },
     {
-      label: 'Upload',
-      icon: 'fas:cloud-arrow-up',
-      to: '/create',
+      label: 'Studio',
+      icon: 'fas:clapperboard',
+      to: '/studio',
     },
     ...adminItems.value,
   ],

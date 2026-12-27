@@ -57,8 +57,7 @@ const size = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <div class="flex min-w-0 items-center gap-2">
         <h3 class="truncate text-lg! leading-tight font-bold text-highlighted sm:text-xl!" :title="res.name">{{ res.name }}</h3>
-        <UBadge v-if="res.isPublished === false" label="Waiting" title="Waiting for approval" icon="fas:clock" color="info" variant="soft" size="sm" class="shrink-0 rounded-full px-2" />
-        <UBadge v-if="res.isPrivate" label="Private" icon="fas:lock" color="warning" variant="soft" size="sm" class="shrink-0 rounded-full px-2" />
+        <ResourceStatus :res="res" compact />
       </div>
       <div class="flex max-h-7 flex-wrap items-center gap-1 overflow-hidden text-sm text-muted">
         <span class="max-sm:hidden">by</span>

@@ -25,7 +25,7 @@ const content = computed(() => [
 ]);
 </script>
 <template>
-  <PageAdminPanel title="Overview">
+  <AppDashboardPanel title="Overview">
     <PageAdminAttention v-if="canReviewUploads || canReviewAuthors" :can-review-uploads="canReviewUploads" :can-review-authors="canReviewAuthors" />
 
     <PageAdminActivity v-if="canReviewUploads" />
@@ -39,5 +39,5 @@ const content = computed(() => [
         </li>
       </ul>
     </UPageCard>
-  </PageAdminPanel>
+  </AppDashboardPanel>
 </template>

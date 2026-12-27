@@ -12,6 +12,7 @@ const props = defineProps<{
   /** Doesn't turn the model on its own */
   still?: boolean;
 }>();
+const emit = defineEmits<{ empty: [] }>();
 
 const { getModels, loadModel, loadTextures } = useModelFiles(() => props.filesUrl);
 
@@ -167,6 +168,7 @@ const resize = () => {
 /** There is nothing to show, like in a zip that only has textures */
 const hide = () => {
   status.value = 'empty';
+  emit('empty');
   viewer.value?.dispose();
   viewer.value = undefined;
 };

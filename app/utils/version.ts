@@ -21,6 +21,3 @@ export function suggestVersion(versions: ResourceVersion[]) {
   const number = parts.join('.');
   return isValidVersion(number) ? number : '';
 }
-
-/** With only one version there is nothing to see for visitors, but authors need it to add another one */
-export const hasVersionTab = (resource: any) => resource.canEdit || resource.versions?.length > 1;
