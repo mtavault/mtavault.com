@@ -13,9 +13,13 @@ const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWi
 /** Reads the 3D files of an uploaded model, the API takes them out of the zip */
 export const useModelFiles = (filesUrl: () => string) => {
   const { $api } = useNuxtApp();
+  /** Browsers keep the files for a day, a new version of a file needs another address */
+  const checksums = new Map<string, number | undefined>();
 
   const getModels = async (): Promise<ModelEntry[]> => {
     const files = await $api<ModelFile[]>(filesUrl());
+    for (const { path, checksum } of files) checksums.set(path, checksum);
+
     const models = sortModels(files.filter((file) => isType(file, 'dff')));
     const textures = files.filter((file) => isType(file, 'txd'));
 
@@ -30,7 +34,7 @@ export const useModelFiles = (filesUrl: () => string) => {
     });
   };
 
-  const readFile = (path: string) => $api<ArrayBuffer>(`${filesUrl()}/content`, { query: { path }, responseType: 'arrayBuffer' });
+  const readFile = (path: string) => $api<ArrayBuffer>(`${filesUrl()}/content`, { query: { path, checksum: checksums.get(path) }, responseType: 'arrayBuffer' });
 
   const readTextures = async (path: string) => {
     const [{ parseModelFile }, txd] = await Promise.all([import('~/utils/model/parser'), readFile(path)]);

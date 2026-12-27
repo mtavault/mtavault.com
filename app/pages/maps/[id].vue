@@ -3,6 +3,7 @@ import { useAbility } from '@casl/vue';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { useResourceSeo } from '~/composables/useResourceSeo';
 import { useViewCounter } from '~/composables/useViewCounter';
+import { hasVersionTab } from '~/utils/version';
 
 const route = useRoute();
 const ability = useAbility();
@@ -43,6 +44,7 @@ const navItems: NavigationMenuItem[] = [
   },
 ];
 
+if (hasVersionTab(data.value)) navItems.push({ label: 'Versions', to: { name: 'maps-id-versions', params: { id: route.params.id } }, icon: 'fas:clock-rotate-left' });
 if (data.value.canEdit) navItems.push({ label: 'Edit', to: { name: 'maps-id-edit', params: { id: route.params.id } }, icon: 'fas:pen' });
 
 useResourceSeo(data.value, 'Map');

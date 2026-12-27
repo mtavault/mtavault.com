@@ -1,5 +1,7 @@
 import type { VariantType } from './resource';
 
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
+
 const END_SIGNATURE = 0x06054b50;
 const END_SIZE = 22;
 const MAX_COMMENT_SIZE = 0xffff;
@@ -48,7 +50,10 @@ async function readFileNames(file: File) {
 }
 
 /** Finds the usual mistakes before a large file is uploaded. The API still checks everything. */
-export async function checkZip(file: File, type: VariantType) {
+export async function checkUploadFile(file: File, type: VariantType) {
+  if (!/\.zip$/i.test(file.name)) throw new Error(`Your ${type} has to be a .zip file.`);
+  if (file.size > MAX_FILE_SIZE) throw new Error(`Your ${type} can be up to 100 MB.`);
+
   const names = await readFileNames(file);
   if (!names) return;
 

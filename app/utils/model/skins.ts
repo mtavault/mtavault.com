@@ -1,6 +1,6 @@
 import type { TextureImage } from './txd';
 
-export type ModelFile = { path: string; size: number };
+export type ModelFile = { path: string; size: number; checksum?: number };
 
 /** A look of the model, most only have one. Its textures can be spread over several files. */
 export type ModelSkin = { name: string; textures: string[] };

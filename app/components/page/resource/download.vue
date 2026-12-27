@@ -1,18 +1,21 @@
 <script lang="ts" setup>
-import { formatFileSize } from '~/utils/format';
-
-type Version = { number: string; size?: number; createdAt: string; isLatest: boolean };
+import { formatDate, formatFileSize } from '~/utils/format';
+import { sortVersions } from '~/utils/version';
 
 const props = defineProps<{ resource: any }>();
 
 const { downloadFile, downloading, progress } = useFileDownload();
 
-const versions = computed<Version[]>(() => [...(props.resource.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-const selectedVersion = ref(versions.value.find((version) => version.isLatest) ?? versions.value[0]);
+const versions = computed(() => sortVersions(props.resource.versions));
+const getLatest = () => versions.value.find((version) => version.isLatest) ?? versions.value[0];
+const selectedVersion = ref(getLatest());
+
+// Authors can add versions while the page is open
+watch(versions, () => {
+  selectedVersion.value = getLatest();
+});
 
 const isAvailable = computed(() => props.resource.isDownloadable && selectedVersion.value);
-
-const formatDate = (date: string) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 const joinInfo = (...parts: (string | undefined | 0)[]) => parts.filter(Boolean).join(' • ');
 

@@ -2,6 +2,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { useResourceSeo } from '~/composables/useResourceSeo';
 import { useViewCounter } from '~/composables/useViewCounter';
+import { hasVersionTab } from '~/utils/version';
 
 const route = useRoute();
 
@@ -19,6 +20,7 @@ if (error.value || data.value?.type !== 'resource') {
 const params = { id: route.params.id as string };
 const navItems: NavigationMenuItem[] = [{ label: 'Resource', to: { name: 'resources-id', params }, icon: 'fas:code', exact: true }];
 
+if (hasVersionTab(data.value)) navItems.push({ label: 'Versions', to: { name: 'resources-id-versions', params }, icon: 'fas:clock-rotate-left' });
 if (data.value.canEdit) navItems.push({ label: 'Edit', to: { name: 'resources-id-edit', params }, icon: 'fas:pen' });
 
 useResourceSeo(data.value, 'Resource');

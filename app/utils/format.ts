@@ -4,6 +4,8 @@ export const formatFileSize = (bytes: number) => {
   return mb < 0.1 ? `${Math.ceil(bytes / 1024)} KB` : `${mb.toFixed(1)} MB`;
 };
 
+export const formatDate = (date: string) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Like "3 years ago". Nothing is shorter than a day, uploads with a chosen date have no time. */
