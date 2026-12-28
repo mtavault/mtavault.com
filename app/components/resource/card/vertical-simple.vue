@@ -21,7 +21,7 @@ const isHovered = useElementHover(wrapper);
 
     <!-- Preview -->
     <Transition name="fade">
-      <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
+      <ResourcePreview v-if="res.videoID && isHovered" :id="res.id" class="absolute inset-0 size-full object-cover" />
     </Transition>
 
     <div class="absolute top-3 left-3 z-20 flex gap-2">

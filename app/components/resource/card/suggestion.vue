@@ -23,7 +23,7 @@ const views = computed(() => {
     <div class="relative aspect-video w-[45%] max-w-42 shrink-0 self-start overflow-hidden rounded-lg">
       <ResourceThumbnail :resource="res" class="size-full object-cover" width="336" height="189" loading="lazy" alt="" />
       <Transition name="fade">
-        <NuxtImg v-if="res.videoID && isHovered" :src="`/${res.id}/images/yt-preview.webp`" provider="cdn" alt="" class="absolute inset-0 size-full object-cover" />
+        <ResourcePreview v-if="res.videoID && isHovered" :id="res.id" class="absolute inset-0 size-full object-cover" />
       </Transition>
 
       <ResourceDifficultyBadge :difficulty="res.difficulty" small class="absolute right-1 bottom-1" />

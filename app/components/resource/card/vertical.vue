@@ -55,13 +55,11 @@ const isHovered = useElementHover(wrapper);
           <div class="w-full rounded-lg overflow-hidden aspect-video relative pointer-events-none shadow-md shadow-(color:--ui-bg-muted)">
             <ResourceThumbnail :resource="res" :key="res.id + 'thumb'" :width="450" class="w-full object-cover h-full z-1 aspect-video" />
             <Transition name="fade" v-if="res.videoID">
-              <LazyNuxtImg
-                :src="`/${res.id}/images/yt-preview.webp`"
+              <LazyResourcePreview
+                :id="res.id"
                 :key="res.id + 'anim'"
                 class="w-full h-full object-cover transition-all absolute top-0 left-0 z-20 scale-175"
                 :class="{ 'scale-100!': isHovered }"
-                provider="cdn"
-                placeholder="/img/fallback.webp"
                 v-if="isHovered"
               />
             </Transition>
