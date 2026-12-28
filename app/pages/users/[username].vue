@@ -75,7 +75,7 @@ useSeoMeta({
 <template>
   <AppBackdrop :resource="data.topResource ?? undefined" />
   <UContainer class="isolate">
-    <div class="flex flex-col gap-6 md:p-4">
+    <div class="flex flex-col gap-6 md:py-4">
       <!-- Name & stats -->
       <header class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-6">
@@ -128,7 +128,8 @@ useSeoMeta({
         </div>
 
         <aside v-if="hasSidebar" class="flex flex-col gap-4">
-          <UPageCard icon="fas:users" title="Collaborators" v-if="data.collaborators.length">
+          <UPageCard v-if="data.collaborators.length" :ui="{ container: 'gap-y-3' }">
+            <AppCardHeader icon="fas:users" title="Collaborators" />
             <ul class="flex flex-wrap gap-1.5">
               <li v-for="author in data.collaborators" :key="author.id" class="flex min-w-0">
                 <ResourceAuthor :author="author">
@@ -138,7 +139,8 @@ useSeoMeta({
               </li>
             </ul>
           </UPageCard>
-          <UPageCard icon="fas:tags" title="Favorite Tags" v-if="data.tags.length">
+          <UPageCard v-if="data.tags.length" :ui="{ container: 'gap-y-3' }">
+            <AppCardHeader icon="fas:tags" title="Favorite Tags" />
             <div class="flex flex-wrap gap-1.5">
               <ResourceTag v-for="tag in data.tags" :key="tag.value" :tag="tag.value" :is-special="tag.isSpecial" />
             </div>

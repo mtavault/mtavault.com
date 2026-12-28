@@ -33,9 +33,7 @@ const views = computed(() => {
       <div class="line-clamp-2 text-sm leading-snug font-semibold wrap-break-word text-highlighted">{{ res.name }}</div>
 
       <div class="text-xs text-muted">
-        <div class="truncate">
-          <ResourceAuthorList :authors="res.authors" plain />
-        </div>
+        <div v-if="res.authors.length" class="truncate">by <ResourceAuthorList :authors="res.authors" plain /></div>
 
         <div class="truncate">
           {{ views }} • <time :datetime="res.createdAt">{{ formatAge(res.createdAt) }}</time>

@@ -20,6 +20,12 @@ const login = useDiscordLogin();
 const sort = ref<Sort>('top');
 const total = ref<number>();
 
+const title = computed(() => {
+  if (!total.value) return 'Comments';
+
+  return `${total.value.toLocaleString('en-US')} ${total.value === 1 ? 'Comment' : 'Comments'}`;
+});
+
 const load = async (offset: number) => {
   const page = await $api<CommentPage & { total: number }>(`/resource/${props.resourceId}/comments`, { query: { sort: sort.value, offset } });
   total.value = page.total;
@@ -49,10 +55,9 @@ const onDeleted = (comment: Comment) => {
 </script>
 <template>
   <UPageCard :ui="{ container: 'gap-y-6 lg:block lg:space-y-6' }">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h3 class="text-lg! font-semibold text-highlighted">{{ total || '' }} {{ total === 1 ? 'Comment' : 'Comments' }}</h3>
-      <USelect v-if="total" v-model="sort" :items="sortOptions" icon="fas:arrow-down-wide-short" aria-label="Sort comments" class="w-44" />
-    </div>
+    <AppCardHeader icon="fas:comments" :title="title">
+      <AppSortMenu v-if="total" v-model="sort" :options="sortOptions" />
+    </AppCardHeader>
 
     <div v-if="loggedIn" class="flex gap-3">
       <AppAvatar :user-id="user?.id" size="lg" />

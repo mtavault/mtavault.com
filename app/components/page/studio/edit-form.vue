@@ -165,6 +165,6 @@ useEventListener('beforeunload', (event) => {
       </AppFloatingBar>
     </UForm>
 
-    <PageStudioDeleteCard v-if="canManage" :resource="data" @deleted="leave(`/search?type=${data.type}`)" />
+    <PageStudioDeleteCard v-if="canManage" :resource="data" @deleted="leave(`/search?variant=${data.type}`)" />
   </div>
 </template>

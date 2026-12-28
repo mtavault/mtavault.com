@@ -66,7 +66,7 @@ const toggle = async (id: string, name: string) => {
 </script>
 <template>
   <section class="flex flex-col gap-5" aria-labelledby="voting-title" :style="{ '--award-color': award.color || 'var(--ui-primary)' }">
-    <div class="flex flex-col gap-5 rounded-xl bg-(--award-color)/12 p-4 ring ring-(--award-color)/35 ring-inset sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+    <div class="flex flex-col gap-5 rounded-lg bg-(--award-color)/12 p-4 ring ring-(--award-color)/35 ring-inset sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
       <div class="flex min-w-0 flex-col gap-2">
         <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-toned tabular-nums">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-(--award-color) px-2.5 py-0.5 text-xs font-bold" :class="isBright ? 'text-black' : 'text-white'">

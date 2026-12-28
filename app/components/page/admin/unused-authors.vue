@@ -7,7 +7,9 @@ const toast = useToast();
 const { data: authors, error, refresh } = await useAsyncData('unused-authors', () => $api<UnusedAuthor[]>('/author/unused'));
 
 const search = ref('');
-const deletingId = ref<string>();
+const selected = ref<UnusedAuthor>();
+const isConfirmOpen = ref(false);
+const isDeleting = ref(false);
 
 const matches = computed(() => {
   const term = search.value.trim().toLowerCase();
@@ -15,9 +17,16 @@ const matches = computed(() => {
   return (authors.value ?? []).filter((author) => author.name.toLowerCase().includes(term));
 });
 
-// Without a confirmation, only the name is lost and it can be added again
-const remove = async (author: UnusedAuthor) => {
-  deletingId.value = author.id;
+const confirm = (author: UnusedAuthor) => {
+  selected.value = author;
+  isConfirmOpen.value = true;
+};
+
+const remove = async () => {
+  const author = selected.value;
+  if (!author) return;
+
+  isDeleting.value = true;
 
   try {
     await $api(`/author/${author.id}`, { method: 'DELETE' });
@@ -27,12 +36,13 @@ const remove = async (author: UnusedAuthor) => {
   }
 
   await refresh();
-  deletingId.value = undefined;
+  isDeleting.value = false;
+  isConfirmOpen.value = false;
 };
 </script>
 <template>
   <UPageCard icon="fas:user-slash" title="Unused Authors" description="Not on any upload, without an account and without an open request.">
-    <p v-if="error" class="text-sm text-error">Could not load the unused authors.</p>
+    <AppLoadError v-if="error" title="Could not load the unused authors" @retry="refresh()" />
     <p v-else-if="!authors?.length" class="text-sm text-muted">Every author is in use.</p>
 
     <div v-else class="flex flex-col gap-3">
@@ -43,9 +53,15 @@ const remove = async (author: UnusedAuthor) => {
       <ul v-else class="flex flex-col divide-y divide-default">
         <li v-for="author in matches" :key="author.id" class="flex items-center gap-3 py-2 text-sm">
           <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ author.name }}</span>
-          <UButton label="Delete" icon="fas:trash" color="error" size="sm" :aria-label="`Delete ${author.name}`" :disabled="!!deletingId" :loading="deletingId === author.id" @click="remove(author)" />
+          <UButton label="Delete" icon="fas:trash" color="error" size="sm" :aria-label="`Delete ${author.name}`" @click="confirm(author)" />
         </li>
       </ul>
     </div>
+
+    <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this author?" confirm-label="Delete author" :loading="isDeleting" @confirm="remove">
+      <p v-if="selected" class="text-sm text-toned">
+        <strong>{{ selected.name }}</strong> is not used by any upload. The name can be added again later.
+      </p>
+    </AppConfirmModal>
   </UPageCard>
 </template>

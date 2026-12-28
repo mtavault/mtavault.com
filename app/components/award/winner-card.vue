@@ -57,7 +57,7 @@ const isHovered = computed(() => isCardHovered.value && !isOtherHovered.value);
               {{ resource.name }}
             </ResourceLink>
           </h3>
-          <p v-if="resource.authors.length" class="truncate text-muted">by <ResourceAuthorList :authors="resource.authors" plain /></p>
+          <ResourceAuthorList :authors="resource.authors" />
         </template>
         <template v-else>
           <div class="flex"><AwardPeriodBadge :label="label" :color="color" /></div>

@@ -124,6 +124,11 @@ export const placeLabels: Record<number, string> = { 1: '1st', 2: '2nd', 3: '3rd
 /** Silver and bronze, winners have the color of the award */
 export const placeColors: Record<number, string> = { 2: '#b8c4d6', 3: '#cd8b5c' };
 
+const GOLD = '#ffc864';
+
+/** For places without an award next to them */
+export const getPlaceColor = (place: number) => placeColors[place] ?? GOLD;
+
 /** Dark text is easier to read on it than white. The default color is not. */
 export const isBrightColor = (color: string | null) => {
   if (!color) return false;

@@ -11,8 +11,8 @@ const { upload, cancel, progress, isUploading } = useResourceUpload();
 
 const types = [
   { value: 'map', label: 'Map', description: 'For race, deathmatch and other gamemodes', icon: typeIcons.map },
-  { value: 'resource', label: 'Resource', description: 'Scripts, tools and whole gamemodes', icon: typeIcons.resource },
   { value: 'model', label: 'Model', description: 'Vehicles, skins and objects', icon: typeIcons.model },
+  { value: 'resource', label: 'Resource', description: 'Scripts, tools and whole gamemodes', icon: typeIcons.resource },
 ];
 const fileHint = computed(() => (type.value === 'model' ? 'The .zip with your .dff and .txd files, up to 100 MB' : 'The .zip with your meta.xml, up to 100 MB'));
 

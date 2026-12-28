@@ -4,6 +4,10 @@ import { useFileDownload } from '~/composables/useFileDownload';
 
 defineProps<{
   res: any;
+  /** Of the link to its page */
+  target?: string;
+  /** Has a border in the color of the award */
+  isMarked?: boolean;
 }>();
 
 const { downloadFile, downloading } = useFileDownload();
@@ -15,22 +19,25 @@ const { elementX, elementY, isOutside } = useMouseInElement(wrapper);
 const isHovered = useElementHover(wrapper);
 </script>
 <template>
-  <div class="relative min-w-0">
+  <!-- With a button at the bottom it only grows from there, so the button stays below the mouse -->
+  <div class="relative min-w-0" :class="{ 'origin-bottom transition-transform hover:z-55 hover:scale-105': $slots.footer }">
     <!-- Skeleton to match parent height to absolute content -->
     <div class="invisible pointer-events-none border">
       <div class="p-1">
         <div class="w-full aspect-video" />
       </div>
       <div class="flex flex-col gap-2 p-3">
-        <h4 class="font-bold">&thinsp;</h4>
+        <h4 class="text-lg! leading-tight">&thinsp;</h4>
         <p class="py-0.5 text-sm">&thinsp;</p>
       </div>
+      <div v-if="$slots.footer" class="px-3 pb-3"><UButton label="&thinsp;" block /></div>
     </div>
 
     <!-- Actual Card -->
     <div
       ref="wrapper"
-      class="group absolute inset-0 h-fit rounded-lg transition-all z-50 hover:z-55 hover:scale-105 hover:-translate-y-20 origin-top"
+      class="group absolute inset-0 h-fit rounded-lg transition-all z-50 hover:z-55 origin-top"
+      :class="{ 'hover:scale-105 hover:-translate-y-20': !$slots.footer }"
       :style="{
         '--spotlight-x': `${elementX}px`,
         '--spotlight-y': `${elementY}px`,
@@ -40,9 +47,12 @@ const isHovered = useElementHover(wrapper);
         class="absolute top-0 left-0 w-full h-full -z-10 rounded-lg transition-all bg-elevated/50 opacity-0 group-hover:opacity-100 pointer-events-none [--spotlight-size:500px] before:absolute before:-inset-px before:pointer-events-none before:rounded-[inherit] before:bg-[radial-gradient(var(--spotlight-size)_var(--spotlight-size)_at_calc(var(--spotlight-x,0px))_calc(var(--spotlight-y,0px)),var(--spotlight-color),transparent_30%)] [--spotlight-color:var(--ui-primary)]"
       /> -->
 
-      <div class="relative isolate overflow-hidden bg-(--surface-solid) group-hover:shadow-xl shadow-black/50 rounded-lg transition-all group-hover:border-accented border border-default">
+      <div
+        class="relative isolate overflow-clip bg-(--surface-solid) group-hover:shadow-xl shadow-black/50 rounded-lg transition-all border"
+        :class="isMarked ? 'border-(--award-color) ring-1 ring-(--award-color)' : 'border-default group-hover:border-accented'"
+      >
         <!-- Link Overlay, has to share the stacking context with the buttons and links above it -->
-        <ResourceLink :id="res.sfu" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-50" />
+        <ResourceLink :id="res.sfu" :type="res.type" :aria-label="res.name" :title="res.name" :target="target" class="absolute inset-0 z-50" />
 
         <!-- Colored by its own cover, like the map page -->
         <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res) }" />
@@ -69,14 +79,16 @@ const isHovered = useElementHover(wrapper);
 
         <!-- Map Name & Author -->
         <div class="flex flex-col gap-2 p-3">
-          <h4 class="text-highlighted">{{ res.name }}</h4>
+          <h4 class="truncate text-lg! leading-tight text-highlighted">{{ res.name }}</h4>
           <ResourceAuthorList :authors="res.authors" />
         </div>
+
+        <div v-if="$slots.footer" class="relative z-60 px-3 pb-3"><slot name="footer" /></div>
 
         <div class="flex flex-col gap-4">
           <!-- Hover Data -->
           <div class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 group-hover:grid-rows-[1fr] group-hover:opacity-100">
-            <div class="overflow-hidden">
+            <div class="min-h-0 overflow-clip">
               <div class="flex flex-col gap-4 p-3 pt-0">
                 <USeparator />
                 <!-- Description -->

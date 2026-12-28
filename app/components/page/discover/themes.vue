@@ -9,7 +9,7 @@ const { data: themes } = await useAsyncData('themes', () => $api<Theme[]>('/disc
   <section v-if="themes?.length" class="flex flex-col gap-4" aria-label="Maps by Theme">
     <PageDiscoverSectionHeader icon="fas:palette" title="Maps by Theme" />
 
-    <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <ul class="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <li v-for="{ tag, count, cover } in themes" :key="tag">
         <NuxtLink
           :to="{ path: '/search', query: { variant: 'map', tags: tag } }"

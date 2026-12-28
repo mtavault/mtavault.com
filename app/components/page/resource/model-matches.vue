@@ -29,7 +29,7 @@ const shownMatches = computed(() => matches.value?.data.slice(0, isExpanded.valu
 </script>
 <template>
   <UPageCard v-if="matches?.total" :ui="{ container: 'gap-y-3' }">
-    <PageResourceListCardHeader :icon="typeIcons[matchingType]" :title="title" :description="description" />
+    <AppCardHeader :icon="typeIcons[matchingType]" :title="title" :description="description" />
 
     <!-- The key updates the fade, which is only set up once -->
     <UScrollArea id="model-matches" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>

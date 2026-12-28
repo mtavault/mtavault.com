@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { placeColors, placeLabels, type AwardWinner } from '~/utils/award';
+import type { AwardWinner } from '~/utils/award';
 
 defineProps<{
   resource: AwardWinner['resource'] & { videoID?: string | null };
@@ -37,7 +37,7 @@ const isHovered = useElementHover(card);
         <p v-if="resource.authors.length" class="truncate text-xs text-muted">by <ResourceAuthorList :authors="resource.authors" plain /></p>
       </div>
 
-      <span class="shrink-0 text-sm font-semibold" :style="{ color: placeColors[place] }">{{ placeLabels[place] }}</span>
+      <AwardPlaceBadge :place="place" />
     </div>
   </article>
 </template>

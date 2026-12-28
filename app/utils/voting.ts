@@ -5,7 +5,16 @@ import type { UploadSummary } from './resource';
 export type OpenVoting = AwardLook & { slug: string; period: string; closesAt: string };
 
 /** `picks` are the ids of the maps the user voted for, also on Discord */
-export type Voting = { id: string; period: string; closesAt: string; maxVotes: number; voterCount: number; isOnDiscord: boolean; candidates: AwardWinner['resource'][]; picks: string[] };
+export type Voting = {
+  id: string;
+  period: string;
+  closesAt: string;
+  maxVotes: number;
+  voterCount: number;
+  isOnDiscord: boolean;
+  candidates: (AwardWinner['resource'] & Record<string, any>)[];
+  picks: string[];
+};
 
 /** `hasChannel` is about Discord, where the team posts the winners when they are ready */
 export type VotingResult = {

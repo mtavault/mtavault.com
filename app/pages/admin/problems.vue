@@ -27,7 +27,7 @@ const filters = computed(() =>
   (Object.keys(contentProblems) as ContentProblem[]).map((key) => {
     const count = counts.value?.find((entry) => entry.problem === key)?.count;
 
-    return { key, label: count === undefined ? contentProblems[key].label : `${contentProblems[key].label} (${count.toLocaleString('en-US')})` };
+    return { value: key, to: { query: { problem: key } }, label: count === undefined ? contentProblems[key].label : `${contentProblems[key].label} (${count.toLocaleString('en-US')})` };
   }),
 );
 
@@ -41,17 +41,7 @@ const goToPage = (number: number) => {
 </script>
 <template>
   <AppDashboardPanel title="Problems">
-    <nav class="flex flex-wrap gap-1" aria-label="Problem">
-      <UButton
-        v-for="filter in filters"
-        :key="filter.key"
-        :to="{ query: { problem: filter.key } }"
-        :label="filter.label"
-        color="neutral"
-        :variant="problem === filter.key ? 'soft' : 'ghost'"
-        :aria-current="problem === filter.key ? 'page' : undefined"
-      />
-    </nav>
+    <AppSwitch :model-value="problem" :items="filters" label="Problem" />
 
     <AppLoadError v-if="error" title="Could not load the uploads" @retry="refresh()" />
     <UEmpty v-else-if="!affected?.total" icon="fas:check" title="All good" description="No published upload has this problem." />

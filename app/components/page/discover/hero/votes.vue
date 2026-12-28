@@ -13,7 +13,7 @@ const { data: votings } = await useAsyncData('open-votings', () => $api<OpenVoti
       v-for="voting in votings"
       :key="voting.slug"
       :to="`/awards/${voting.slug}`"
-      class="group flex items-center gap-3 rounded-xl bg-(--award-color)/15 p-3 ring ring-(--award-color)/40 transition ring-inset hover:bg-(--award-color)/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:p-4"
+      class="group flex items-center gap-3 rounded-lg bg-(--award-color)/15 p-3 ring ring-(--award-color)/40 transition ring-inset hover:bg-(--award-color)/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:p-4"
       :style="{ '--award-color': voting.color || 'var(--ui-primary)' }"
     >
       <UIcon :name="voting.icon ?? 'fas:award'" class="size-7 shrink-0 text-(--award-color) sm:size-8" />

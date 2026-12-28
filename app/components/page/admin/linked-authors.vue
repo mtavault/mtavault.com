@@ -44,7 +44,7 @@ const unlink = async () => {
 </script>
 <template>
   <UPageCard icon="fas:link" title="Linked Authors">
-    <p v-if="error" class="text-sm text-error">Could not load the linked authors.</p>
+    <AppLoadError v-if="error" title="Could not load the linked authors" @retry="refresh()" />
     <p v-else-if="!authors?.length" class="text-sm text-muted">No author is linked to an account yet.</p>
 
     <div v-else class="flex flex-col gap-3">

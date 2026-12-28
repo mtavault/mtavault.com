@@ -7,13 +7,13 @@ const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
 </script>
 <template>
-  <article ref="wrapper" class="relative isolate aspect-video min-w-0 overflow-hidden rounded-xl border border-default bg-default">
+  <article ref="wrapper" class="relative isolate aspect-video min-w-0 overflow-hidden rounded-lg border border-default bg-default">
     <!-- Link Overlay -->
     <ResourceLink
       :id="res.sfu"
       :type="res.type"
       :aria-label="res.name"
-      class="absolute inset-0 z-30 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      class="absolute inset-0 z-30 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     />
 
     <!-- Image -->

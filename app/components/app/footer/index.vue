@@ -31,11 +31,14 @@ const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink
       <div class="mt-6 flex flex-col items-center justify-between gap-2 border-t border-default pt-4 text-xs text-muted sm:flex-row">
         <p>© {{ new Date().getFullYear() }} mtavault.com</p>
         <p class="font-mono opacity-70">{{ version }}</p>
-        <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage Cookies</button>
+        <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage cookies</button>
       </div>
 
-      <div class="flex justify-center">
-        <p class="text-xs">🕊️ In loving memory of <ULink to="/users/datxer0">Xer0 († 2026)</ULink>, R4ge († 2025), Tarkaan († 2016) and all other community members who left us too soon ♥️</p>
+      <div class="mt-4 flex justify-center">
+        <p class="text-center text-xs text-balance text-muted">
+          🕊️ In loving memory of <ULink to="/users/datxer0" raw class="font-medium text-toned transition-colors hover:text-highlighted">Xer0 († 2026)</ULink>, R4ge († 2025), Tarkaan († 2016) and all
+          other community members who left us too soon ♥️
+        </p>
       </div>
     </UContainer>
   </footer>

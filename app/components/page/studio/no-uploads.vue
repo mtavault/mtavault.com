@@ -5,7 +5,7 @@ import { uploadLink } from '~/utils/links';
   <UEmpty
     icon="fas:cloud-arrow-up"
     title="No uploads yet"
-    description="Share your first map, resource or model. If your older ones are already on the site, request the author name they were released under."
+    description="Share your first map, model or resource. If your older ones are already on the site, request the author name they were released under."
   >
     <template #actions>
       <UButton v-bind="uploadLink" variant="solid" />

@@ -5,7 +5,9 @@ const route = useRoute();
 const { data } = await useResource(computed(() => route.params.id as string));
 </script>
 <template>
-  <UPageCard>
+  <UPageCard :ui="{ container: 'gap-y-3' }">
+    <AppCardHeader icon="fas:circle-info" title="Details" />
+
     <dl class="-my-2.5 min-w-0 divide-y divide-default text-sm">
       <PageResourceDataMap v-if="data.type === 'map'" :resource="data" />
       <PageResourceDataResource v-else-if="data.type === 'resource'" :resource="data" />

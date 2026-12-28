@@ -37,7 +37,7 @@ const features = [
       <div class="flex flex-col items-start gap-4">
         <span v-if="data" class="inline-flex items-center gap-2 rounded-full bg-elevated px-3 py-1 text-xs font-medium text-toned">
           <span class="size-1.5 rounded-full bg-primary" />
-          {{ Number(data).toLocaleString('en-US') }} resources
+          {{ Number(data).toLocaleString('en-US') }} uploads
         </span>
 
         <!-- Needs the !, the global h1 size would win otherwise -->
@@ -48,7 +48,7 @@ const features = [
 
         <div class="mt-2 flex flex-wrap gap-3">
           <UButton label="Browse" to="/search" icon="fas:objects-column" trailing-icon="fas:arrow-right" variant="solid" size="xxl" />
-          <UButton label="Share Your Creation" :to="uploadLink.to" icon="fas:cloud-arrow-up" color="neutral" size="xxl" />
+          <UButton label="Upload your creation" :to="uploadLink.to" :icon="uploadLink.icon" color="neutral" size="xxl" />
         </div>
       </div>
 

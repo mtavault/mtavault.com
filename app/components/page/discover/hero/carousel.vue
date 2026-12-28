@@ -45,9 +45,9 @@ watch(current, (index) => {
       aria-label="Featured"
       loop
       fade
-      class="rounded-xl focus-visible:ring-2 focus-visible:ring-primary"
+      class="rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
       :ui="{
-        viewport: 'rounded-xl',
+        viewport: 'rounded-lg',
         container: 'ms-0',
         item: 'ps-0',
         arrows: 'max-sm:hidden',

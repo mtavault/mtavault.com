@@ -10,11 +10,11 @@ const { data: similar, error } = useLazyAsyncData(`similar-${props.resource.id}`
 
 const isLoading = computed(() => !similar.value && !error.value);
 
-const title = `You might like these too:`;
+const title = 'You Might Also Like';
 </script>
 <template>
   <section v-if="isLoading || similar?.length" class="flex flex-col gap-3 pt-2" :aria-label="title" :aria-busy="isLoading">
-    <div class="font-semibold text-highlighted">{{ title }}</div>
+    <AppCardHeader icon="fas:thumbs-up" :title="title" />
 
     <!-- Same size as the entries, so nothing moves when they appear -->
     <div v-if="isLoading" class="flex flex-col gap-4" aria-hidden="true">

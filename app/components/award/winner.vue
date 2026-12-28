@@ -28,7 +28,7 @@ const isHovered = useElementHover(wrapper);
       <AwardPeriodBadge v-if="label" :label="label" :color="color" class="absolute right-2 bottom-2 z-10" />
     </div>
 
-    <div class="flex min-w-0 flex-col gap-1 p-3">
+    <div class="flex min-w-0 flex-col gap-2 p-3">
       <h3 class="truncate text-lg! leading-tight font-semibold text-highlighted">
         <!-- The link covers the picture too -->
         <ResourceLink
@@ -40,7 +40,9 @@ const isHovered = useElementHover(wrapper);
           {{ resource.name }}
         </ResourceLink>
       </h3>
-      <p v-if="resource.authors.length" class="truncate text-sm text-muted">by <ResourceAuthorList :authors="resource.authors" plain /></p>
+      <!-- Half a card is too narrow for the pictures of the authors -->
+      <p v-if="isShared && resource.authors.length" class="truncate text-sm text-muted">by <ResourceAuthorList :authors="resource.authors" plain /></p>
+      <ResourceAuthorList v-else :authors="resource.authors" />
     </div>
   </div>
 </template>

@@ -36,8 +36,8 @@ export const scriptTypeLabels = {
 
 export const typePlurals = {
   map: 'Maps',
-  resource: 'Resources',
   model: 'Models',
+  resource: 'Resources',
 };
 
 /** Text and dot colors, from easy to hard */

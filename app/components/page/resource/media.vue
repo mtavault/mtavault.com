@@ -2,12 +2,14 @@
 const props = defineProps<{ resource: any; hasScene: boolean }>();
 const emit = defineEmits<{ empty: [] }>();
 
-const views = [
+type View = 'scene' | 'video';
+
+const views: { value: View; label: string; icon: string }[] = [
   { value: 'scene', label: '3D', icon: 'fas:cube' },
   { value: 'video', label: 'Video', icon: 'fas:play' },
-] as const;
+];
 
-const view = ref<(typeof views)[number]['value']>('scene');
+const view = ref<View>('scene');
 
 const hasSwitch = computed(() => props.hasScene && Boolean(props.resource.videoID));
 const isVideoShown = computed(() => (hasSwitch.value ? view.value === 'video' : !props.hasScene));
@@ -22,17 +24,6 @@ const latestVersion = computed(() => props.resource.versions?.find((version: { i
     </div>
     <PageResourceVideo v-if="isVideoShown" :video-id="resource.videoID" />
 
-    <div v-if="hasSwitch" class="flex gap-1" role="group" aria-label="Show">
-      <UButton
-        v-for="entry in views"
-        :key="entry.value"
-        :label="entry.label"
-        :icon="entry.icon"
-        color="neutral"
-        :variant="view === entry.value ? 'soft' : 'ghost'"
-        :aria-pressed="view === entry.value"
-        @click="view = entry.value"
-      />
-    </div>
+    <AppSwitch v-if="hasSwitch" v-model="view" :items="views" label="Show" />
   </div>
 </template>

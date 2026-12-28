@@ -11,7 +11,7 @@ const { data: authors } = await useAsyncData('top-authors', () => $api<TopAuthor
   <section v-if="authors?.length" class="flex flex-col gap-4" aria-label="Top Authors This Month">
     <PageDiscoverSectionHeader icon="fas:trophy" title="Top Authors This Month" />
 
-    <ol class="grid gap-3 md:grid-cols-3">
+    <ol class="grid gap-4 md:grid-cols-3">
       <li v-for="(author, index) in authors" :key="author.id" class="min-w-0">
         <PageDiscoverTopAuthorCard v-if="index < PODIUM_SIZE" :author="author" :place="index + 1" />
         <PageDiscoverTopAuthorRow v-else :author="author" :place="index + 1" />

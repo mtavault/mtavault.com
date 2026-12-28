@@ -16,7 +16,7 @@ const toast = useToast();
 const { data: tags, error, refresh } = await useAsyncData('admin-tags', () => $api<AdminTag[]>('/tag'), { deep: true });
 
 const search = ref('');
-const shownFlag = ref<Flag>();
+const shownFlag = ref<Flag | 'all'>('all');
 const savingId = ref<string>();
 const selected = ref<AdminTag>();
 const isConfirmOpen = ref(false);
@@ -24,14 +24,14 @@ const isMergeOpen = ref(false);
 const isDeleting = ref(false);
 
 const filters = computed(() => [
-  { key: undefined, label: 'All', count: tags.value?.length ?? 0 },
-  ...flags.map(({ key, plural }) => ({ key, label: plural, count: tags.value?.filter((tag) => tag[key]).length ?? 0 })),
+  { value: 'all', label: `All (${tags.value?.length ?? 0})` },
+  ...flags.map(({ key, plural }) => ({ value: key, label: `${plural} (${tags.value?.filter((tag) => tag[key]).length ?? 0})` })),
 ]);
 
 const matches = computed(() => {
   const term = search.value.trim().toLowerCase();
 
-  return (tags.value ?? []).filter((tag) => (!shownFlag.value || tag[shownFlag.value]) && tag.id.toLowerCase().includes(term));
+  return (tags.value ?? []).filter((tag) => (shownFlag.value === 'all' || tag[shownFlag.value]) && tag.id.toLowerCase().includes(term));
 });
 
 const toggle = async (tag: AdminTag, flag: Flag, value: boolean) => {
@@ -92,17 +92,7 @@ const remove = async () => {
         <div class="flex flex-wrap gap-3">
           <UInput v-model="search" icon="fas:magnifying-glass" placeholder="Search tag..." aria-label="Search tags" class="min-w-48 flex-1" :ui="{ leadingIcon: 'size-4' }" />
 
-          <div class="flex gap-1" role="group" aria-label="Show">
-            <UButton
-              v-for="filter in filters"
-              :key="filter.label"
-              :label="`${filter.label} (${filter.count})`"
-              color="neutral"
-              :variant="shownFlag === filter.key ? 'soft' : 'ghost'"
-              :aria-pressed="shownFlag === filter.key"
-              @click="shownFlag = filter.key"
-            />
-          </div>
+          <AppSwitch v-model="shownFlag" :items="filters" label="Show" />
         </div>
 
         <p v-if="!matches.length" class="text-sm text-muted">Nothing found.</p>

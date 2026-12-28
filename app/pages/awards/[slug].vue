@@ -73,7 +73,7 @@ const hasYearSwitch = interval === 'month' && years.length > 1;
 const shownYears = computed(() => (hasYearSwitch ? [years.find((entry) => entry.year === route.query.year) ?? years[0]!] : years));
 
 // The latest one has the address without a year
-const yearLinks = years.map(({ year }, index) => ({ year, to: { path: route.path, query: index ? { year } : {} } }));
+const yearLinks = years.map(({ year }, index) => ({ value: year, label: year, to: { path: route.path, query: index ? { year } : {} } }));
 
 /** The latest of the shown winners colors the page */
 const getCover = (placed: typeof winners) => placed.filter(isWinner).at(-1)?.resource;
@@ -123,19 +123,7 @@ useSeoMeta({
       <AwardVoting v-if="voting" :voting="voting" :award="{ name, icon, color }" :interval="interval" />
 
       <section v-for="entry in shownYears" :key="entry.year" class="flex flex-col gap-4" :aria-label="entry.year || 'Winners'">
-        <nav v-if="hasYearSwitch" class="flex flex-wrap gap-1" aria-label="Year">
-          <UButton
-            v-for="{ year, to } in yearLinks"
-            :key="year"
-            :to="to"
-            :label="year"
-            size="lg"
-            color="neutral"
-            :variant="year === entry.year ? 'soft' : 'ghost'"
-            :aria-current="year === entry.year ? 'true' : undefined"
-            class="tabular-nums"
-          />
-        </nav>
+        <AppSwitch v-if="hasYearSwitch" :model-value="entry.year" :items="yearLinks" label="Year" />
         <h2 v-else-if="entry.year" class="text-2xl! font-bold text-highlighted tabular-nums">{{ entry.year }}</h2>
 
         <AwardWinnerCard v-for="card in entry.bigCards" :key="card.label + card.resource?.id" v-bind="card" />

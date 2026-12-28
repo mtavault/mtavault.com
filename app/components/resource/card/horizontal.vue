@@ -57,7 +57,7 @@ const size = computed(() => {
     <!-- Name, authors & tags -->
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <div class="flex min-w-0 items-center gap-2">
-        <h3 class="truncate text-lg! leading-tight font-bold text-highlighted sm:text-xl!" :title="res.name">{{ res.name }}</h3>
+        <h3 class="truncate text-lg! leading-tight font-semibold text-highlighted" :title="res.name">{{ res.name }}</h3>
         <ResourceStatus :res="res" compact />
       </div>
       <div class="flex max-h-7 flex-wrap items-center gap-1 overflow-hidden text-sm text-muted">

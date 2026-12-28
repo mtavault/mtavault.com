@@ -28,7 +28,7 @@ const mobileItems = computed<NavigationMenuItem[][]>(() => [
 
 const openMenu = ref('');
 
-// Browse All has its own search field
+// The browse page has its own search field
 const showSearch = computed(() => route.path !== '/search');
 
 // Blends into the backdrop at the top of the page
@@ -67,10 +67,9 @@ const isAtTop = computed(() => y.value < 8);
     </template>
 
     <template #right>
-      <template v-if="showSearch">
-        <AppHeaderSearch class="hidden xl:block" />
-        <UButton to="/search" icon="fas:magnifying-glass" color="neutral" variant="ghost" size="lg" aria-label="Search" class="xl:hidden" />
-      </template>
+      <!-- Keeps its space, the menu would move otherwise -->
+      <AppHeaderSearch class="hidden xl:block" :class="{ invisible: !showSearch }" />
+      <UButton v-if="showSearch" to="/search" icon="fas:magnifying-glass" color="neutral" variant="ghost" size="lg" aria-label="Search" class="xl:hidden" />
       <UButton v-bind="uploadLink" color="neutral" variant="ghost" size="lg" class="max-sm:hidden" />
       <AppHeaderUserMenu />
     </template>

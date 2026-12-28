@@ -156,7 +156,7 @@ const menuItems = computed(() => [
           size="sm"
           class="tabular-nums"
           :class="comment.isLiked ? 'text-highlighted' : 'text-muted'"
-          :ui="{ leadingIcon: ['size-3.5', comment.isLiked && 'text-red-400'] }"
+          :ui="{ leadingIcon: ['size-3.5', comment.isLiked && 'text-rose-400'] }"
           @click="toggleLike"
         />
         <UButton label="Reply" :aria-label="`Reply to ${name}`" color="neutral" variant="ghost" size="sm" class="text-muted" @click="isReply ? emit('reply') : openReply()" />

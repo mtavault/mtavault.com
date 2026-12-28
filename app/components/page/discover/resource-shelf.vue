@@ -15,14 +15,8 @@ const toast = useToast();
 const sort = ref<'latest' | 'popular'>('latest');
 const sortTabs = [
   { label: 'Latest', value: 'latest' },
-  { label: props.popularBy === 'trending' ? 'Recently Popular' : 'Popular', value: 'popular' },
+  { label: props.popularBy === 'trending' ? 'Recently popular' : 'Popular', value: 'popular' },
 ];
-
-// Until the page is hydrated there is no indicator, the active tab has its own background then
-const sortTabsUi = {
-  indicator: 'bg-accented',
-  trigger: 'data-[state=active]:text-highlighted in-[[data-slot=list]:not(:has([data-slot=indicator]))]:data-[state=active]:before:bg-accented',
-};
 
 const getShelf = (sortBy: string) => $api<any[]>(`resource/shelf/${sortBy}/${props.type}`);
 
@@ -58,12 +52,12 @@ const searchSort = computed(() => {
   <PageDiscoverCardRow v-if="resources.length" :icon="typeIcons[type]" :title="title" :items="items" :list-key="shownSort" :loading="sort !== shownSort">
     <template #header>
       <!-- Sorting makes no difference if everything is visible anyway -->
-      <UTabs v-if="resources.length > SHELF_ROW_SIZE" v-model="sort" :items="sortTabs" :content="false" color="neutral" size="sm" class="max-sm:order-last max-sm:w-full" :ui="sortTabsUi" />
+      <AppSwitch v-if="resources.length > SHELF_ROW_SIZE" v-model="sort" :items="sortTabs" :label="`Sort ${title.toLowerCase()}`" is-small class="max-sm:order-last max-sm:w-full" />
     </template>
 
     <template #actions>
       <UButton
-        label="View All"
+        label="View all"
         :to="`/search?variant=${type}&sortBy=${searchSort}`"
         trailing-icon="fas:arrow-right"
         color="neutral"

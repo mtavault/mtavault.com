@@ -7,8 +7,8 @@ const toMapLink = (label: string, query: Record<string, string> = {}): MapLink =
 
 const sortLinks: MapLink[] = [
   { ...toMapLink('Latest'), icon: 'fas:clock' },
-  { ...toMapLink('Popular This Month', { sortBy: 'popular-month' }), icon: 'fas:fire' },
-  { ...toMapLink('Most Popular', { sortBy: 'popular' }), icon: 'fas:trophy' },
+  { ...toMapLink('Popular this month', { sortBy: 'popular-month' }), icon: 'fas:fire' },
+  { ...toMapLink('Most popular', { sortBy: 'popular' }), icon: 'fas:trophy' },
 ];
 
 const difficultyLinks = (Object.keys(difficultyLabels) as (keyof typeof difficultyLabels)[]).map((value) => ({

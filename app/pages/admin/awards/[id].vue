@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatPeriod, getPeriodYear, isWinner, placeColors, placeLabels, type AwardedUser, type EditableAward } from '~/utils/award';
+import { formatPeriod, getPeriodYear, isWinner, placeLabels, type AwardedUser, type EditableAward } from '~/utils/award';
 import type { UploadSummary } from '~/utils/resource';
 
 definePageMeta({ layout: 'admin', middleware: 'admin', key: (route) => route.path });
@@ -158,9 +158,7 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
           <ul class="flex flex-col divide-y divide-default">
             <li v-for="win in group.wins" :key="win.id" class="py-2">
               <PageAdminUploadRow :upload="win.resource" :is-hidden="win.isHidden">
-                <span v-if="win.period" class="shrink-0 text-sm font-semibold" :class="{ 'text-highlighted': isWinner(win) }" :style="{ color: placeColors[win.place] }">{{
-                  placeLabels[win.place]
-                }}</span>
+                <AwardPlaceBadge v-if="win.period" :place="win.place" />
                 <UButton
                   icon="fas:xmark"
                   color="error"

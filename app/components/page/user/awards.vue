@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
 import { fillGoal, formatReached, getLevelLabel, type ProfileAward } from '~/utils/automatic-award';
-import { formatPeriod, groupAwards, placeColors, placeLabels, type AwardLook, type GivenAward, type UserAward } from '~/utils/award';
+import { formatPeriod, groupAwards, type AwardLook, type GivenAward, type UserAward } from '~/utils/award';
 import { formatDate } from '~/utils/format';
 
 type AwardedMap = { resource: UserAward['resource']; period?: string | null; place?: number };
@@ -141,7 +141,7 @@ const revoke = async () => {
                       <span class="truncate font-medium text-highlighted">{{ resource.name }}</span>
                       <span v-if="period" class="text-xs text-muted">{{ formatPeriod(period) }}</span>
                     </span>
-                    <span v-if="period && place" class="shrink-0 text-xs font-semibold" :style="{ color: placeColors[place] }">{{ placeLabels[place] }}</span>
+                    <AwardPlaceBadge v-if="period && place" :place="place" />
                   </ResourceLink>
                   <UButton
                     v-if="canManage && entry.automaticId"

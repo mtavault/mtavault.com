@@ -24,7 +24,7 @@ const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) *
 </script>
 <template>
   <UPageCard v-if="objects.length" :ui="{ container: 'gap-y-3' }">
-    <PageResourceListCardHeader icon="fas:cubes" title="Most Used Objects" :description="description" />
+    <AppCardHeader icon="fas:cubes" title="Most Used Objects" :description="description" />
 
     <!-- Only scrolls next to the page content, where a long list would not fit on the screen. The key updates the fade, which is only set up once. -->
     <UScrollArea id="most-used-objects" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>

@@ -15,7 +15,7 @@ const { page, sort, apiQuery } = useResourceFilters();
 const sortItems = [
   { label: 'Latest', value: 'latest' },
   { label: 'Oldest', value: 'oldest' },
-  { label: 'Most viewed', value: 'popular' },
+  { label: 'Most popular', value: 'popular' },
   { label: 'Name', value: 'name' },
 ];
 
@@ -47,16 +47,7 @@ const goToPage = (value: number) => {
     <template v-else>
       <div class="flex items-center justify-between gap-4">
         <p class="text-sm text-muted tabular-nums" aria-live="polite">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'result' : 'results' }}</p>
-        <USelect
-          v-model="sort"
-          :items="sortItems"
-          variant="ghost"
-          icon="fas:arrow-down-wide-short"
-          aria-label="Sort by"
-          :content="{ align: 'end' }"
-          :ui="{ base: 'text-sm', leadingIcon: 'size-4 text-muted', trailingIcon: 'size-3.5' }"
-          class="w-40 font-medium"
-        />
+        <AppSortMenu v-model="sort" :options="sortItems" />
       </div>
 
       <div class="flex flex-col gap-2">

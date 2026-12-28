@@ -13,7 +13,7 @@ defineProps<{ type: VariantType }>();
       <UIcon :name="uploadLink.icon" class="size-5" />
     </span>
     <span>
-      <span class="block font-semibold text-highlighted">Share your {{ type }}</span>
+      <span class="block font-semibold text-highlighted">Upload your {{ type }}</span>
       <span class="text-sm text-muted">Yours could be here</span>
     </span>
   </NuxtLink>

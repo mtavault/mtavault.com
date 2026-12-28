@@ -4,15 +4,15 @@ const toTypeLink = (type: VariantType) => ({ type, label: typePlurals[type], to:
 
 export const homeLink = { label: 'Discover', to: '/', icon: 'fas:house', exact: true };
 
-export const typeLinks = [toTypeLink('map'), toTypeLink('resource'), toTypeLink('model')];
+export const typeLinks = [toTypeLink('map'), toTypeLink('model'), toTypeLink('resource')];
 
-export const browseLink = { label: 'Browse All', to: '/search', icon: 'fas:magnifying-glass' };
+export const browseLink = { label: 'Browse all', to: '/search', icon: 'fas:magnifying-glass' };
 
-export const uploadLink = { label: 'Create', to: '/studio/upload', icon: 'fas:plus' };
+export const uploadLink = { label: 'Upload', to: '/studio/upload', icon: 'fas:cloud-arrow-up' };
 
 export const communityLinks = [
   { label: 'Discord', icon: 'fab:discord', to: 'https://discord.gg/WeUrNhG', target: '_blank' as const },
   { label: 'GitHub', icon: 'fab:github', to: 'https://github.com/mtavault/', target: '_blank' as const },
 ];
 
-export const supportLink = { label: 'Support Me', icon: 'fab:paypal', to: 'https://www.paypal.me/dnlk', target: '_blank' as const };
+export const supportLink = { label: 'Support me', icon: 'fab:paypal', to: 'https://www.paypal.me/dnlk', target: '_blank' as const };

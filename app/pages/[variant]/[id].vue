@@ -35,8 +35,8 @@ useViewCounter(data.value);
   <AppBackdrop :resource="data" />
   <!-- Keeps the z-index of the video below the header and menus -->
   <UContainer class="isolate">
-    <div class="flex flex-col items-start gap-4 lg:grid lg:grid-cols-12">
-      <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:p-4 lg:col-span-8 xl:col-span-9">
+    <div class="flex flex-col items-start gap-4 lg:grid lg:grid-cols-12 lg:gap-x-6">
+      <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:py-4 lg:col-span-8 xl:col-span-9">
         <ResourceReviewBar />
 
         <PageResourceMedia :resource="data" :has-scene="hasScene" @empty="isSceneEmpty = true" />
@@ -47,7 +47,7 @@ useViewCounter(data.value);
         <PageResourceComments v-if="data.hasCommentsEnabled" :resource-id="data.id" />
       </div>
 
-      <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:p-4 lg:sticky lg:col-span-4 xl:col-span-3">
+      <div class="top-(--ui-header-height) flex flex-col gap-4 max-lg:w-full md:py-4 lg:sticky lg:col-span-4 xl:col-span-3">
         <PageResourceDownload :resource="data" />
         <PageResourceDataCard />
         <PageResourceMostUsedObjects v-if="type === 'map'" />
