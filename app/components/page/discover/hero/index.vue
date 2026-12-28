@@ -1,12 +1,26 @@
 <script lang="ts" setup>
+import type { LatestAward } from '~/utils/award';
 import { uploadLink } from '~/utils/links';
 
 const { $api } = useNuxtApp();
 
 const { data } = await useLazyAsyncData<Number>('resource-count', () => $api('resource/count'));
-const { data: featured } = await useAsyncData<any[]>('featured-resources', () => $api('resource/featured'));
+const [{ data: featured }, { data: award }] = await Promise.all([
+  useAsyncData<any[]>('featured-resources', () => $api('resource/featured')),
+  // The answer is empty as long as nobody has won
+  useAsyncData('latest-award', async () => (await $api<LatestAward | undefined>('/award/latest')) || null),
+]);
 
-// The featured map in view colors the page
+/** Starts with the latest award winners, which are not shown again if they are also featured */
+const slides = computed(() => {
+  const winners = award.value?.winners.map(({ resource }) => resource) ?? [];
+  const winnerIds = new Set(winners.map((resource) => resource.id));
+  const others = featured.value?.filter((resource) => !winnerIds.has(resource.id)) ?? [];
+
+  return [...winners.map((resource) => ({ resource, award: award.value })), ...others.map((resource) => ({ resource }))];
+});
+
+// The map in view colors the page
 const current = ref(0);
 
 const features = [
@@ -16,7 +30,7 @@ const features = [
 ];
 </script>
 <template>
-  <AppBackdrop :resource="featured?.[current]" />
+  <AppBackdrop :resource="slides[current]?.resource" />
   <UContainer class="relative isolate grid gap-10 py-12 lg:grid-cols-2 lg:gap-12 lg:py-16">
     <!-- As high as the carousel, the features end at the same line as its thumbnails -->
     <div class="flex min-w-0 flex-col justify-between gap-8 lg:gap-6">
@@ -49,6 +63,6 @@ const features = [
       </ul>
     </div>
 
-    <PageDiscoverHeroCarousel v-if="featured?.length" v-model="current" :items="featured" class="min-w-0 self-center" />
+    <PageDiscoverHeroCarousel v-if="slides.length" v-model="current" :items="slides" class="min-w-0 self-center" />
   </UContainer>
 </template>

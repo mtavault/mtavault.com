@@ -24,47 +24,12 @@ const getState = (role?: AdminRole) => ({
 const state = ref(getState());
 const isSaving = ref(false);
 
-/** Undefined while it's incomplete, also takes the short form like "#fff" and values without the # */
-const parseColor = (text: string) => {
-  const hex = text.trim().replace(/^#/, '').toLowerCase();
-
-  if (!hex) return null;
-
-  if (/^[0-9a-f]{3}$/.test(hex)) return `#${hex.replace(/./g, '$&$&')}`;
-
-  return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : undefined;
-};
-
-const colorText = ref('');
-
-const setColor = (color: string | null) => {
-  state.value.color = color;
-  colorText.value = color ?? '';
-};
-
-const readColor = () => {
-  const color = parseColor(colorText.value);
-  if (color !== undefined) state.value.color = color;
-};
-
-// A wrong value stays, the form can't be saved until it's fixed
-const formatColor = () => {
-  const color = parseColor(colorText.value);
-  if (color !== undefined) setColor(color);
-};
-
 watch(isOpen, () => {
-  if (!isOpen.value) return;
-
-  state.value = getState(props.role);
-  colorText.value = state.value.color ?? '';
+  if (isOpen.value) state.value = getState(props.role);
 });
 
 const hasFullAccess = computed(() => state.value.permissions.includes(FULL_ACCESS));
 const preview = computed(() => ({ ...state.value, name: state.value.name.trim() || 'New role' }));
-
-// A role can have an icon that isn't part of the list
-const icons = computed(() => (props.role?.icon && !roleIcons.includes(props.role.icon) ? [props.role.icon, ...roleIcons] : roleIcons));
 
 const permissions = computed(() => [{ value: FULL_ACCESS, label: 'Full access', hint: 'Everything below and whatever is added later' }, ...rolePermissions]);
 
@@ -113,48 +78,10 @@ const save = async () => {
         </UFormField>
 
         <UFormField label="Color">
-          <div class="flex items-center gap-2">
-            <UPopover :ui="{ content: 'z-502 p-3' }">
-              <UButton color="neutral" size="lg" square aria-label="Pick a color">
-                <span class="size-5 rounded-full bg-primary" :style="state.color ? { backgroundColor: state.color } : undefined" />
-              </UButton>
-              <template #content>
-                <UColorPicker :model-value="state.color ?? undefined" @update:model-value="setColor($event?.toLowerCase() ?? null)" />
-              </template>
-            </UPopover>
-            <UInput
-              v-model="colorText"
-              size="lg"
-              placeholder="Default"
-              aria-label="Color code"
-              pattern="\s*#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\s*"
-              title="A color code like #7185f5"
-              spellcheck="false"
-              autocomplete="off"
-              class="w-32"
-              @update:model-value="readColor"
-              @change="formatColor"
-            />
-            <UButton v-if="state.color" label="Reset" color="neutral" variant="ghost" @click="setColor(null)" />
-          </div>
+          <PageAdminColorInput v-model="state.color" />
         </UFormField>
 
-        <div class="flex flex-col gap-1.5" role="group" aria-labelledby="role-icon-label">
-          <span id="role-icon-label" class="text-sm font-medium">Icon</span>
-          <div class="flex flex-wrap gap-1">
-            <UButton icon="fas:ban" title="No icon" aria-label="No icon" color="neutral" :variant="state.icon ? 'ghost' : 'soft'" :aria-pressed="!state.icon" @click="state.icon = null" />
-            <UButton
-              v-for="icon in icons"
-              :key="icon"
-              :icon="icon"
-              :aria-label="icon.slice(4).replaceAll('-', ' ')"
-              :color="state.icon === icon ? 'primary' : 'neutral'"
-              :variant="state.icon === icon ? 'soft' : 'ghost'"
-              :aria-pressed="state.icon === icon"
-              @click="state.icon = icon"
-            />
-          </div>
-        </div>
+        <PageAdminIconPicker v-model="state.icon" :icons="roleIcons" />
 
         <div class="flex flex-col gap-3" role="group" aria-labelledby="role-permissions-label">
           <div>

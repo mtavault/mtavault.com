@@ -98,6 +98,7 @@ useSeoMeta({
               </p>
               <UButton v-if="isMe" to="/studio/authors" icon="fas:user-pen" label="Author names" color="neutral" size="xs" class="rounded-full px-2.5" />
             </div>
+            <PageUserAwards v-if="data.awards.length" :awards="data.awards" />
           </div>
         </div>
 

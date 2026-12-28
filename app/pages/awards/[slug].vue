@@ -1,0 +1,118 @@
+<script lang="ts" setup>
+import { formatPeriod, formatWinCount, getPeriodYear, getPodiums, isWinner, type AwardDetails } from '~/utils/award';
+import { getThumbnailPath } from '~/utils/thumbnail';
+
+definePageMeta({ key: (route) => route.path });
+
+const { $api } = useNuxtApp();
+const route = useRoute();
+const img = useImage();
+
+const slug = String(route.params.slug);
+const { data: award, error } = await useAsyncData(`award-${slug}`, () => $api<AwardDetails>(`/award/${encodeURIComponent(slug)}`));
+
+if (error.value || !award.value) {
+  const status = error.value?.statusCode ?? 404;
+
+  throw createError({ statusCode: status, statusMessage: status === 404 ? 'Award not found' : 'Could not load this award', fatal: true });
+}
+
+const { id, name, description, icon, color, interval, canManage, source, winners, finals } = award.value;
+
+const isInYear = (year: string) => (winner: { period: string | null }) => getPeriodYear(winner.period) === year;
+
+// The best of a year get the big cards, on their own page too
+const isYearly = interval === 'year';
+const bigAwards = isYearly ? [{ slug, name, icon, color, winners }] : finals;
+
+/** The latest one first. An award without periods has a single one without a name. */
+const years = [...new Set(winners.map((winner) => getPeriodYear(winner.period)))]
+  .sort()
+  .reverse()
+  .map((year) => ({
+    year,
+    podiums: isYearly ? [] : getPodiums(winners.filter(isInYear(year))),
+    finals: bigAwards.flatMap((final) => getPodiums(final.winners.filter(isInYear(year))).map((podium) => ({ final, ...podium }))),
+  }));
+
+/** Every month has several maps, so a monthly award only shows one year at a time */
+const hasYearSwitch = interval === 'month' && years.length > 1;
+const shownYears = computed(() => (hasYearSwitch ? [years.find((entry) => entry.year === route.query.year) ?? years[0]!] : years));
+
+// The latest one has the address without a year
+const yearLinks = years.map(({ year }, index) => ({ year, to: { path: route.path, query: index ? { year } : {} } }));
+
+/** The latest of the shown winners colors the page */
+const getCover = (placed: typeof winners) => placed.filter(isWinner).at(-1)?.resource;
+const shownCover = computed(() => getCover(hasYearSwitch ? winners.filter(isInYear(shownYears.value[0]!.year)) : winners));
+
+// Shared links always have the latest one
+const cover = getCover(winners);
+
+useSeoMeta({
+  title: name,
+  ogTitle: name,
+  description: description ?? undefined,
+  ogDescription: description ?? undefined,
+  ogImage: cover && img(getThumbnailPath(cover), {}, { provider: 'cdn' }),
+  robots: winners.length ? undefined : 'noindex',
+});
+</script>
+<template>
+  <AppBackdrop :resource="shownCover" />
+  <UContainer>
+    <div class="mx-auto flex max-w-6xl flex-col gap-10 py-8">
+      <header class="flex flex-col gap-3" :style="{ '--award-color': color || 'var(--ui-primary)' }">
+        <div class="flex flex-wrap items-center gap-2 text-sm font-medium text-toned">
+          <UIcon name="fas:award" class="size-4 text-primary" />
+          Award
+          <UButton v-if="canManage" :to="`/admin/awards/${id}`" label="Winners" icon="fas:pen" color="neutral" size="sm" class="ml-auto" />
+        </div>
+
+        <h1 class="flex items-center gap-4 text-3xl! font-bold wrap-anywhere text-highlighted sm:text-4xl!">
+          <UIcon v-if="icon" :name="icon" class="size-9 shrink-0 text-(--award-color)" />
+          {{ name }}
+        </h1>
+        <p v-if="description" class="max-w-3xl text-lg text-toned">{{ description }}</p>
+
+        <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span class="tabular-nums">{{ formatWinCount(winners.filter(isWinner).length) }}</span>
+          <template v-if="source">
+            <span aria-hidden="true">•</span>
+            <span>
+              Picked from the winners of
+              <NuxtLink :to="`/awards/${source.slug}`" class="font-medium text-toned hover:text-highlighted hover:underline">{{ source.name }}</NuxtLink>
+            </span>
+          </template>
+        </p>
+      </header>
+
+      <section v-for="entry in shownYears" :key="entry.year" class="flex flex-col gap-4" :aria-label="entry.year || 'Winners'">
+        <nav v-if="hasYearSwitch" class="flex flex-wrap gap-1" aria-label="Year">
+          <UButton
+            v-for="{ year, to } in yearLinks"
+            :key="year"
+            :to="to"
+            :label="year"
+            size="lg"
+            color="neutral"
+            :variant="year === entry.year ? 'soft' : 'ghost'"
+            :aria-current="year === entry.year ? 'true' : undefined"
+            class="tabular-nums"
+          />
+        </nav>
+        <h2 v-else-if="entry.year" class="text-2xl! font-bold text-highlighted tabular-nums">{{ entry.year }}</h2>
+
+        <AwardPodium v-for="{ final, winner, runnersUp } in entry.finals" :key="final.slug + winner?.resource.id" :winner="winner" :runners-up="runnersUp" :final="final" :label="entry.year" />
+
+        <ul v-if="entry.podiums.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <li v-for="{ period, winner, runnersUp } in entry.podiums" :key="`${period}-${winner?.resource.id}`">
+            <AwardPodium :winner="winner" :runners-up="runnersUp" :label="period ? formatPeriod(period) : undefined" />
+          </li>
+        </ul>
+      </section>
+
+      <UEmpty v-if="!winners.length" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
+    </div>
+  </UContainer>
+</template>

@@ -30,6 +30,7 @@ const isHovered = useElementHover(wrapper);
     </div>
 
     <div class="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-default via-default/70 to-transparent p-4 pt-16">
+      <div v-if="$slots['above-title']" class="flex"><slot name="above-title" /></div>
       <h3 class="truncate leading-tight font-bold text-highlighted">{{ res.name }}</h3>
 
       <!-- Leaves space for the arrows of the carousel -->

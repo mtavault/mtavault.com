@@ -18,6 +18,9 @@ export const difficultyLabels = {
 /** Also used in texts, like "your map" */
 export type VariantType = 'map' | 'resource' | 'model';
 
+/** What the pickers of the team show */
+export type UploadSummary = { id: string; sfu: string; type: VariantType; name: string; thumbnail?: string | null; authors: { name: string }[] };
+
 export const typeIcons: Record<VariantType, string> = { map: 'fas:map', resource: 'fas:code', model: 'fas:cube' };
 
 export const typeLabels: Record<VariantType, string> = { map: 'Map', resource: 'Resource', model: 'Model' };

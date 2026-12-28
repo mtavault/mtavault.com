@@ -25,7 +25,7 @@ const hiddenAuthorCount = computed(() => data.value.authors.length - shownAuthor
         <p v-if="data.description" class="wrap-anywhere text-muted">{{ data.description }}</p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:flex-nowrap">
+      <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:flex-nowrap">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <!-- Hidden authors stay in the page, so search engines still find them -->
           <ResourceAuthor v-for="(author, index) in data.authors" v-show="index < shownAuthorCount" :key="author.id" :author="author" large />

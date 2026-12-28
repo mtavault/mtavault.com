@@ -24,7 +24,7 @@ export const rolePermissions = [
   { value: 'resource', label: 'Resources', hint: 'Approve, edit and delete every resource' },
   { value: 'author', label: 'Authors', hint: 'Review author requests and change the authors of uploads' },
   { value: 'tag', label: 'Tags', hint: 'Edit tags and use the special ones' },
-  { value: 'collection', label: 'Collections', hint: 'Create, edit and delete collections' },
+  { value: 'award', label: 'Awards', hint: 'Create awards and choose the winners' },
   { value: 'comment', label: 'Comments', hint: 'Delete the comments of others' },
   { value: 'user', label: 'Users', hint: 'See all users and give them roles' },
   { value: 'role', label: 'Roles', hint: 'Create, edit and delete roles' },

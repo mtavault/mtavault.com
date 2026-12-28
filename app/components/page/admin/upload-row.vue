@@ -1,8 +1,7 @@
 <script lang="ts" setup>
-import type { CollectionUpload } from '~/utils/collection';
-import { typeLabels } from '~/utils/resource';
+import { typeLabels, type UploadSummary } from '~/utils/resource';
 
-defineProps<{ upload: CollectionUpload; isHidden?: boolean }>();
+defineProps<{ upload: UploadSummary; isHidden?: boolean }>();
 </script>
 <template>
   <div class="flex min-w-0 items-center gap-2.5">
