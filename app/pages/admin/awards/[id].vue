@@ -100,7 +100,8 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
           <USelect v-model="place" :items="places" size="lg" aria-label="Place" class="w-32" />
         </div>
 
-        <template v-if="candidates">
+        <section v-if="candidates" class="flex flex-col gap-2">
+          <h3 class="text-sm! font-semibold text-toned">Winners of the months</h3>
           <ul v-if="candidates.length" class="flex flex-col divide-y divide-default rounded-lg border border-default px-3">
             <li v-for="{ resource, isHidden } in candidates" :key="resource.id" class="py-2">
               <PageAdminUploadRow :upload="resource" :is-hidden="isHidden">
@@ -108,20 +109,23 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
               </PageAdminUploadRow>
             </li>
           </ul>
-          <p v-else class="text-sm text-muted">No map won a month of {{ period }} yet. Only those can win here.</p>
-        </template>
+          <p v-else class="text-sm text-muted">No map won a month of {{ period }} yet.</p>
+        </section>
 
-        <PageAdminUserSearch v-else-if="target === 'user'" v-slot="{ user }">
+        <PageAdminUserSearch v-if="target === 'user'" v-slot="{ user }">
           <PageAdminUserRow :user="user" :authors="user.authors">
             <PageAdminAddButton :name="user.name" :is-added="hasUser(user)" :loading="savingId === user.userId" :disabled="!!savingId" @click="addUser(user)" />
           </PageAdminUserRow>
         </PageAdminUserSearch>
 
-        <PageAdminUploadSearch v-else v-slot="{ upload }" type="map">
-          <PageAdminUploadRow :upload="upload">
-            <PageAdminAddButton :name="upload.name" :is-added="isPlaced(upload)" :loading="savingId === upload.id" :disabled="!!savingId" @click="add(upload)" />
-          </PageAdminUploadRow>
-        </PageAdminUploadSearch>
+        <section v-else class="flex flex-col gap-2">
+          <h3 v-if="candidates" class="text-sm! font-semibold text-toned">Any other map</h3>
+          <PageAdminUploadSearch v-slot="{ upload }" type="map">
+            <PageAdminUploadRow :upload="upload">
+              <PageAdminAddButton :name="upload.name" :is-added="isPlaced(upload)" :loading="savingId === upload.id" :disabled="!!savingId" @click="add(upload)" />
+            </PageAdminUploadRow>
+          </PageAdminUploadSearch>
+        </section>
       </div>
     </UPageCard>
 

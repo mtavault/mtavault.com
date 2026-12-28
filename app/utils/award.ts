@@ -24,6 +24,8 @@ export type AwardedUser = { userId: string; username: string; name: string };
 /** When searching for someone to give an award to */
 export type FoundUser = AwardedUser & { authors: string[] };
 
+export type AwardFinal = AwardLook & { slug: string };
+
 export type AwardDetails = AwardLook & {
   id: string;
   slug: string;
@@ -36,7 +38,7 @@ export type AwardDetails = AwardLook & {
   /** Only for awards that go to users */
   users: AwardedUser[];
   /** Awards that pick from the winners of this one */
-  finals: (AwardLook & { slug: string; winners: AwardWinner[] })[];
+  finals: (AwardFinal & { winners: AwardWinner[] })[];
 };
 
 /** The latest month or year of all awards, on the Discover page. Without the runners-up. */
@@ -53,6 +55,8 @@ export type AdminAward = AwardLook & {
   rule: AwardRule | null;
   /** How long the community votes on the winners, null if the team picks them */
   votingDays: number | null;
+  /** Where the votes are posted, null if they are only on the website */
+  discordChannelId: string | null;
   winCount: number;
   hasWinners: boolean;
 };
@@ -143,18 +147,17 @@ export const groupAwards = (awards: UserAward[]) => {
   return groups.sort((a, b) => a.bestPlace - b.bestPlace || Number(isYear(b.award.period)) - Number(isYear(a.award.period)));
 };
 
-/** One card for every winner. The runners-up are below the first one, in a tie they would show up twice otherwise. */
-export const getPodiums = (placed: AwardWinner[]) =>
-  [...new Set(placed.map((entry) => entry.period))].flatMap((period) => {
+/** The latest first, with everyone who won at the same time. Without a date, every winner is on its own. */
+export const getPodiums = (placed: AwardWinner[]) => {
+  const periods = [...new Set(placed.map((entry) => entry.period))].sort().reverse();
+
+  return periods.flatMap((period) => {
     const samePeriod = placed.filter((entry) => entry.period === period);
-    const winners = samePeriod.filter(isWinner);
-    const runnersUp = samePeriod.filter((entry) => !isWinner(entry));
+    if (!period) return samePeriod.map((winner) => ({ period, winners: [winner], runnersUp: [] }));
 
-    // The winner can be hidden
-    if (!winners.length) return [{ period, winner: undefined, runnersUp }];
-
-    return winners.map((winner, index) => ({ period, winner, runnersUp: index ? [] : runnersUp }));
+    return [{ period, winners: samePeriod.filter(isWinner), runnersUp: samePeriod.filter((entry) => !isWinner(entry)) }];
   });
+};
 
 /** Winners of a month are on the page of its year */
 export const getAwardLink = ({ slug, period }: { slug: string; period: string | null }) => ({ path: `/awards/${slug}`, query: period?.includes('-') ? { year: getPeriodYear(period) } : {} });

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { isBrightColor } from '~/utils/award';
 
-/** Has the color of the award */
-defineProps<{ month: string; color: string | null }>();
+/** When it won, in the color of the award */
+defineProps<{ label: string; color: string | null }>();
 </script>
 <template>
   <span
@@ -10,6 +10,6 @@ defineProps<{ month: string; color: string | null }>();
     :class="isBrightColor(color) ? 'text-black' : 'text-white'"
     :style="{ backgroundColor: color || 'var(--ui-primary)' }"
   >
-    {{ month }}
+    {{ label }}
   </span>
 </template>

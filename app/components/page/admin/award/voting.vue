@@ -12,9 +12,11 @@ const { data: status, error, refresh } = await useAsyncData(`admin-voting-${prop
 
 const isSaving = ref(false);
 const isConfirmOpen = ref(false);
+const isPostConfirmOpen = ref(false);
 
 const latest = computed(() => status.value?.latest);
 const next = computed(() => status.value?.next);
+const canPostWinners = computed(() => !!latest.value && !latest.value.isOpen && latest.value.hasChannel && !latest.value.isResultPosted);
 
 const change = async (path: string, success: string, failure: string) => {
   isSaving.value = true;
@@ -38,6 +40,12 @@ const end = async () => {
   isConfirmOpen.value = false;
   emit('ended');
 };
+
+const postWinners = async () => {
+  await change(`/discord/votings/${latest.value?.id}/result`, 'The winners were posted on Discord', 'Could not post the winners');
+
+  isPostConfirmOpen.value = false;
+};
 </script>
 <template>
   <UPageCard icon="fas:check-to-slot" title="Community Vote" :ui="{ container: 'min-w-0' }">
@@ -58,6 +66,8 @@ const end = async () => {
             <h3 class="text-sm! font-semibold text-toned">{{ formatPeriod(latest.period) }}</h3>
             <p class="text-xs text-muted tabular-nums">{{ latest.isOpen ? formatTimeLeft(latest.closesAt) : 'Ended' }} • {{ formatVoterCount(latest.voterCount) }}</p>
           </div>
+          <UButton v-if="canPostWinners" label="Post winners" icon="fab:discord" variant="solid" size="sm" :disabled="isSaving" @click="isPostConfirmOpen = true" />
+          <p v-else-if="latest.isResultPosted" class="flex items-center gap-1.5 text-xs text-muted"><UIcon name="fas:check" class="size-3 text-success" /> Winners posted on Discord</p>
           <UButton v-if="latest.isOpen" label="End now" icon="fas:stop" color="error" size="sm" :disabled="isSaving" @click="isConfirmOpen = true" />
         </div>
 
@@ -75,6 +85,10 @@ const end = async () => {
 
     <AppConfirmModal v-model:open="isConfirmOpen" title="End this vote now?" confirm-label="End vote" :loading="isSaving" @confirm="end">
       <p class="text-sm text-toned">The votes are counted right away and the winners go online. This action cannot be undone.</p>
+    </AppConfirmModal>
+
+    <AppConfirmModal v-model:open="isPostConfirmOpen" title="Post the winners on Discord?" confirm-label="Post winners" confirm-color="primary" :loading="isSaving" @confirm="postWinners">
+      <p class="text-sm text-toned">This tags everyone in the channel. Check the winners below first, later changes don't update the post.</p>
     </AppConfirmModal>
   </UPageCard>
 </template>

@@ -42,6 +42,7 @@ const getState = (award?: AdminAward) => ({
   target: award?.target ?? ('map' as AwardTarget),
   hasVoting: !!award?.votingDays,
   votingDays: award?.votingDays ?? DEFAULT_VOTING_DAYS,
+  discordChannelId: award?.discordChannelId ?? null,
 });
 
 const state = ref(getState());
@@ -93,11 +94,12 @@ const canVote = computed(() => !isAutomatic.value && (state.value.interval === '
 
 const save = async () => {
   const { award } = props;
-  const { kind, stat, goals: _goals, interval, sourceId, target, hasVoting, votingDays, ...look } = state.value;
+  const { kind, stat, goals: _goals, interval, sourceId, target, hasVoting, votingDays, discordChannelId, ...look } = state.value;
   const source = interval === 'year' && sourceId !== ANY_MAP ? sourceId : null;
 
+  const voting = canVote.value && hasVoting ? { votingDays, discordChannelId } : { votingDays: null, discordChannelId: null };
   // Only maps can win a month or year
-  const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map', votingDays: canVote.value && hasVoting ? votingDays : null };
+  const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map', ...voting };
   const rules = kind === 'automatic' ? { rule: { stat, goals: goals.value } } : manualRules;
 
   isSaving.value = true;
@@ -153,7 +155,11 @@ const save = async () => {
           <URadioGroup v-model="state.interval" :items="awardIntervals" :disabled="isLocked" />
         </UFormField>
 
-        <UFormField v-if="!isAutomatic && state.interval === 'year'" label="Who can win">
+        <UFormField
+          v-if="!isAutomatic && state.interval === 'year'"
+          label="Maps to choose from"
+          help="The community can only vote on the winners of a monthly award. You can still add any map as a winner yourself."
+        >
           <USelect v-model="state.sourceId" :items="sources" :disabled="isLocked" size="lg" class="w-full" :ui="{ content: 'z-502' }" />
         </UFormField>
 
@@ -163,6 +169,8 @@ const save = async () => {
           <UFormField v-if="state.hasVoting" label="Days to vote" :hint="`Up to ${MAX_VOTING_DAYS}`" help="A change counts from the next vote on.">
             <UInputNumber v-model="state.votingDays" :min="1" :max="MAX_VOTING_DAYS" size="lg" class="w-36" />
           </UFormField>
+
+          <PageAdminAwardChannelSelect v-if="state.hasVoting" v-model="state.discordChannelId" />
         </template>
 
         <UFormField v-if="!isAutomatic && state.interval === 'once'" label="Who can win">

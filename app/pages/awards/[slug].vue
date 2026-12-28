@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatWinCount, getMonthName, getPeriodYear, getPodiums, isWinner, type AwardDetails } from '~/utils/award';
+import { formatWinCount, getMonthName, getPeriodYear, getPodiums, isWinner, type AwardDetails, type AwardFinal } from '~/utils/award';
 import { getThumbnailPath } from '~/utils/thumbnail';
 import type { Voting } from '~/utils/voting';
 
@@ -28,19 +28,45 @@ const winCount = winners.filter(isWinner).length + users.length;
 
 const isInYear = (year: string) => (winner: { period: string | null }) => getPeriodYear(winner.period) === year;
 
-// The best of a year get the big cards, on their own page too
-const isYearly = interval === 'year';
-const bigAwards = isYearly ? [{ slug, name, icon, color, winners }] : finals;
+/** The year is already above the cards */
+const getMonth = (period: string | null) => {
+  const month = period?.split('-')[1];
+
+  return month && getMonthName(Number(month));
+};
+
+/** Monthly winners that also won the year, by the id of the map */
+const getFinals = (year: string): Record<string, AwardFinal> =>
+  Object.fromEntries(finals.flatMap(({ winners: finalWinners, ...final }) => finalWinners.filter((winner) => isWinner(winner) && winner.period === year).map(({ resource }) => [resource.id, final])));
+
+/** The best of a year only have big cards. In a tie, the first one has the other places. */
+const getYearlyCards = (podiums: ReturnType<typeof getPodiums>, year: string) =>
+  podiums.flatMap(({ winners: firsts, runnersUp }) =>
+    (firsts.length ? firsts : [undefined]).map((first, index) => ({ label: `${name} ${year}`, color, resource: first?.resource, runnersUp: index ? [] : runnersUp })),
+  );
+
+/** The latest month of a year is the big one. A tie looks better in the small card. */
+const splitLatest = (podiums: ReturnType<typeof getPodiums>, yearFinals: Record<string, AwardFinal>) => {
+  const [latest, ...others] = podiums;
+  if (!latest?.period || latest.winners.length !== 1) return { bigCards: [], podiums };
+
+  const { resource } = latest.winners[0]!;
+
+  return { bigCards: [{ label: getMonth(latest.period) || latest.period, color, resource, runnersUp: latest.runnersUp, final: yearFinals[resource.id] }], podiums: others };
+};
 
 /** The latest one first. An award without periods has a single one without a name. */
 const years = [...new Set(winners.map((winner) => getPeriodYear(winner.period)))]
   .sort()
   .reverse()
-  .map((year) => ({
-    year,
-    podiums: isYearly ? [] : getPodiums(winners.filter(isInYear(year))),
-    finals: bigAwards.flatMap((final) => getPodiums(final.winners.filter(isInYear(year))).map((podium) => ({ final, ...podium }))),
-  }));
+  .map((year) => {
+    const podiums = getPodiums(winners.filter(isInYear(year)));
+    if (interval === 'year') return { year, finals: {}, bigCards: getYearlyCards(podiums, year), podiums: [] };
+
+    const yearFinals = getFinals(year);
+
+    return { year, finals: yearFinals, ...splitLatest(podiums, yearFinals) };
+  });
 
 /** Every month has several maps, so a monthly award only shows one year at a time */
 const hasYearSwitch = interval === 'month' && years.length > 1;
@@ -48,13 +74,6 @@ const shownYears = computed(() => (hasYearSwitch ? [years.find((entry) => entry.
 
 // The latest one has the address without a year
 const yearLinks = years.map(({ year }, index) => ({ year, to: { path: route.path, query: index ? { year } : {} } }));
-
-/** The year is already above the cards */
-const getMonth = (period: string | null) => {
-  const month = period?.split('-')[1];
-
-  return month && getMonthName(Number(month));
-};
 
 /** The latest of the shown winners colors the page */
 const getCover = (placed: typeof winners) => placed.filter(isWinner).at(-1)?.resource;
@@ -94,7 +113,7 @@ useSeoMeta({
           <template v-if="source">
             <span aria-hidden="true">•</span>
             <span>
-              Picked from the winners of
+              See also
               <NuxtLink :to="`/awards/${source.slug}`" class="font-medium text-toned hover:text-highlighted hover:underline">{{ source.name }}</NuxtLink>
             </span>
           </template>
@@ -119,11 +138,11 @@ useSeoMeta({
         </nav>
         <h2 v-else-if="entry.year" class="text-2xl! font-bold text-highlighted tabular-nums">{{ entry.year }}</h2>
 
-        <AwardPodium v-for="{ final, winner, runnersUp } in entry.finals" :key="final.slug + winner?.resource.id" :winner="winner" :runners-up="runnersUp" :final="final" :label="entry.year" />
+        <AwardWinnerCard v-for="card in entry.bigCards" :key="card.label + card.resource?.id" v-bind="card" />
 
         <ul v-if="entry.podiums.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <li v-for="{ period, winner, runnersUp } in entry.podiums" :key="`${period}-${winner?.resource.id}`">
-            <AwardPodium :winner="winner" :runners-up="runnersUp" :label="getMonth(period)" :color="color" />
+          <li v-for="{ period, winners: firsts, runnersUp } in entry.podiums" :key="`${period}-${firsts[0]?.resource.id}`" class="min-w-0">
+            <AwardPeriodCard :winners="firsts" :runners-up="runnersUp" :label="getMonth(period)" :color="color" :finals="entry.finals" />
           </li>
         </ul>
       </section>
