@@ -17,7 +17,9 @@ if (error.value || !award.value) {
   throw createError({ statusCode: status, statusMessage: status === 404 ? 'Award not found' : 'Could not load this award', fatal: true });
 }
 
-const { id, name, description, icon, color, interval, canManage, source, winners, finals } = award.value;
+const { id, name, description, icon, color, interval, canManage, source, winners, users, finals } = award.value;
+
+const winCount = winners.filter(isWinner).length + users.length;
 
 const isInYear = (year: string) => (winner: { period: string | null }) => getPeriodYear(winner.period) === year;
 
@@ -62,7 +64,7 @@ useSeoMeta({
   description: description ?? undefined,
   ogDescription: description ?? undefined,
   ogImage: cover && img(getThumbnailPath(cover), {}, { provider: 'cdn' }),
-  robots: winners.length ? undefined : 'noindex',
+  robots: winners.length || users.length ? undefined : 'noindex',
 });
 </script>
 <template>
@@ -83,7 +85,7 @@ useSeoMeta({
         <p v-if="description" class="max-w-3xl text-lg text-toned">{{ description }}</p>
 
         <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <span class="tabular-nums">{{ formatWinCount(winners.filter(isWinner).length) }}</span>
+          <span class="tabular-nums">{{ formatWinCount(winCount) }}</span>
           <template v-if="source">
             <span aria-hidden="true">•</span>
             <span>
@@ -119,7 +121,11 @@ useSeoMeta({
         </ul>
       </section>
 
-      <UEmpty v-if="!winners.length" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
+      <ul v-if="users.length" class="flex flex-wrap gap-2" aria-label="Winners">
+        <li v-for="user in users" :key="user.userId" class="flex min-w-0"><ResourceAuthor :author="user" large /></li>
+      </ul>
+
+      <UEmpty v-if="!winners.length && !users.length" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
     </div>
   </UContainer>
 </template>

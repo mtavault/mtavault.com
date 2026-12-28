@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { awardStats, fillGoal, getAwardStat, removeGoal, type AwardTarget } from '~/utils/automatic-award';
 import { awardIcons, awardIntervals, type AdminAward, type AwardInterval } from '~/utils/award';
 
 /** A select can't have an empty value */
@@ -15,13 +16,27 @@ const isOpen = defineModel<boolean>('open', { required: true });
 const { $api } = useNuxtApp();
 const toast = useToast();
 
+const kinds = [
+  { value: 'manual', label: 'Manual', description: 'You pick the winners' },
+  { value: 'automatic', label: 'Automatic', description: 'For reaching a goal, like 100 downloads' },
+];
+
+const targets: { value: AwardTarget; label: string; description: string }[] = [
+  { value: 'map', label: 'Maps', description: 'Also shown on the profiles of their authors' },
+  { value: 'user', label: 'Users', description: 'Shown on their profile, like Community Helper' },
+];
+
 const getState = (award?: AdminAward) => ({
+  kind: award?.rule ? 'automatic' : 'manual',
+  stat: award?.rule?.stat ?? awardStats[0]!.value,
+  goals: award?.rule?.goals.map(String) ?? ['100'],
   name: award?.name ?? '',
   description: award?.description ?? '',
   icon: award ? award.icon : awardIcons[0]!,
   color: award?.color ?? null,
   interval: award?.interval ?? ('month' as AwardInterval),
   sourceId: award?.sourceId ?? ANY_MAP,
+  target: award?.target ?? ('map' as AwardTarget),
 });
 
 const state = ref(getState());
@@ -31,7 +46,30 @@ watch(isOpen, () => {
   if (isOpen.value) state.value = getState(props.award);
 });
 
-const preview = computed(() => ({ ...state.value, name: state.value.name.trim() || 'New award' }));
+const isAutomatic = computed(() => state.value.kind === 'automatic');
+
+const statGroups = [
+  [{ type: 'label' as const, label: 'For maps' }, ...awardStats.filter((stat) => stat.target === 'map')],
+  [{ type: 'label' as const, label: 'For users' }, ...awardStats.filter((stat) => stat.target === 'user')],
+];
+
+/** The highest possible goal, everything that can grow has none */
+const maxGoal = computed(() => getAwardStat(state.value.stat)?.max);
+
+const setStat = (stat: string) => {
+  const max = getAwardStat(stat)?.max;
+
+  state.value.stat = stat;
+  if (max) state.value.goals = [String(max)];
+};
+
+const goals = computed(() => state.value.goals.map(Number));
+
+const preview = computed(() => {
+  const name = state.value.name.trim() || 'New award';
+
+  return { ...state.value, name: isAutomatic.value ? fillGoal(name, goals.value[0] || 1) : name };
+});
 
 const sources = computed(() => [
   { value: ANY_MAP, label: 'Any map' },
@@ -42,19 +80,23 @@ const sources = computed(() => [
 const isLocked = computed(() => {
   const { award } = props;
 
-  return !!award && (award.hasPlaces || props.awards.some((entry) => entry.sourceId === award.id));
+  return !!award && (award.hasWinners || props.awards.some((entry) => entry.sourceId === award.id));
 });
 
 const save = async () => {
   const { award } = props;
-  const { interval, sourceId, ...look } = state.value;
+  const { kind, stat, goals: _goals, interval, sourceId, target, ...look } = state.value;
   const source = interval === 'year' && sourceId !== ANY_MAP ? sourceId : null;
+
+  // Only maps can win a month or year
+  const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map' };
+  const rules = kind === 'automatic' ? { rule: { stat, goals: goals.value } } : manualRules;
 
   isSaving.value = true;
 
   try {
-    await $api(award ? `/award/${award.id}` : '/award', { method: award ? 'PATCH' : 'POST', body: { ...look, interval, sourceId: source } });
-    toast.add({ title: `${look.name.trim()} was ${award ? 'saved' : 'created'}`, icon: 'fas:check', color: 'success' });
+    await $api(award ? `/award/${award.id}` : '/award', { method: award ? 'PATCH' : 'POST', body: { ...look, ...rules } });
+    toast.add({ title: `${removeGoal(look.name)} was ${award ? 'saved' : 'created'}`, icon: 'fas:check', color: 'success' });
     isOpen.value = false;
     emit('saved');
   } catch (err: any) {
@@ -70,20 +112,45 @@ const save = async () => {
       <form id="award-form" class="flex flex-col gap-5" @submit.prevent="save">
         <div class="flex"><AwardBadge :award="preview" /></div>
 
-        <UFormField label="Name" required>
-          <UInput v-model="state.name" required maxlength="40" placeholder="Map of the Month" size="lg" class="w-full" />
+        <UFormField label="Given" :help="award ? 'Can\'t be changed anymore. Create a new award instead.' : undefined">
+          <URadioGroup v-model="state.kind" :items="kinds" :disabled="!!award" />
         </UFormField>
 
-        <UFormField label="Description" hint="Shown on its page">
+        <UFormField label="Name" required :help="isAutomatic ? 'Write {goal} where the reached number should be, like {goal} Downloads. This also works in the description.' : undefined">
+          <UInput v-model="state.name" required maxlength="40" :placeholder="isAutomatic ? '{goal} Downloads' : 'Map of the Month'" size="lg" class="w-full" />
+        </UFormField>
+
+        <UFormField label="Description" :hint="isAutomatic ? 'Shown when a badge is opened' : 'Shown on its page'">
           <UTextarea v-model="state.description" :maxlength="300" :rows="2" size="lg" class="w-full" />
         </UFormField>
 
-        <UFormField label="Given" :help="isLocked ? 'Can only be changed while it has no winners and no other award picks from it.' : undefined">
+        <template v-if="isAutomatic">
+          <UFormField label="What counts">
+            <USelect :model-value="state.stat" :items="statGroups" :disabled="!!award" size="lg" class="w-full" :ui="{ content: 'z-502' }" @update:model-value="setStat" />
+          </UFormField>
+
+          <!-- There is nothing to choose with a single possible one -->
+          <UFormField
+            v-if="maxGoal !== 1"
+            label="Goals"
+            required
+            :hint="maxGoal ? `Up to ${maxGoal}` : 'Press Enter after each number'"
+            :help="award ? 'If you remove a goal, everyone who reached it loses it.' : 'Everyone who already reached a goal gets the award right away.'"
+          >
+            <UInputTags v-model="state.goals" add-on-blur inputmode="numeric" placeholder="Add a number..." size="lg" class="w-full" />
+          </UFormField>
+        </template>
+
+        <UFormField v-else label="How often" :help="isLocked ? 'Can only be changed while it has no winners and no other award picks from it.' : undefined">
           <URadioGroup v-model="state.interval" :items="awardIntervals" :disabled="isLocked" />
         </UFormField>
 
-        <UFormField v-if="state.interval === 'year'" label="Who can win">
+        <UFormField v-if="!isAutomatic && state.interval === 'year'" label="Who can win">
           <USelect v-model="state.sourceId" :items="sources" :disabled="isLocked" size="lg" class="w-full" :ui="{ content: 'z-502' }" />
+        </UFormField>
+
+        <UFormField v-if="!isAutomatic && state.interval === 'once'" label="Who can win">
+          <URadioGroup v-model="state.target" :items="targets" :disabled="isLocked" />
         </UFormField>
 
         <UFormField label="Color">

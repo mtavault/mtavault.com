@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatPeriod, getPeriodYear, isWinner, placeColors, placeLabels, type AdminAwardWin, type EditableAward } from '~/utils/award';
+import { formatPeriod, getPeriodYear, isWinner, placeColors, placeLabels, type AwardedUser, type EditableAward } from '~/utils/award';
 import type { UploadSummary } from '~/utils/resource';
 
 definePageMeta({ layout: 'admin', middleware: 'admin', key: (route) => route.path });
@@ -17,7 +17,7 @@ if (error.value || !award.value) {
   throw createError({ statusCode: status, statusMessage: status === 404 ? 'Award not found' : 'Could not load this award', fatal: true });
 }
 
-const { name, slug, interval } = award.value;
+const { name, slug, interval, target } = award.value;
 useSeoMeta({ title: name, robots: 'noindex' });
 
 const period = ref<string | null>(null);
@@ -43,6 +43,10 @@ const candidates = computed(() => {
 
 /** With any place, a map can't have two of them */
 const isPlaced = (upload: UploadSummary) => wins.value.some((win) => win.period === period.value && win.resource.id === upload.id);
+
+const hasUser = ({ userId }: AwardedUser) => award.value?.users.some((user) => user.userId === userId) ?? false;
+
+const hasWinners = computed(() => wins.value.length > 0 || !!award.value?.users.length);
 
 const change = async (savedId: string, request: () => Promise<unknown>, success: string, failure: string) => {
   savingId.value = savedId;
@@ -75,7 +79,9 @@ const add = (upload: UploadSummary) =>
     `Could not add ${upload.name}`,
   );
 
-const remove = (win: AdminAwardWin) => change(win.id, () => $api(`/award/${id}/win/${win.id}`, { method: 'DELETE' }), `${win.resource.name} was removed`, `Could not remove ${win.resource.name}`);
+const addUser = (user: AwardedUser) => change(user.userId, () => $api(`/award/${id}/win`, { method: 'POST', body: { userId: user.userId } }), `${user.name} got ${name}`, `Could not add ${user.name}`);
+
+const remove = (winId: string, winner: string) => change(winId, () => $api(`/award/${id}/win/${winId}`, { method: 'DELETE' }), `${winner} was removed`, `Could not remove ${winner}`);
 </script>
 <template>
   <AppDashboardPanel :title="name">
@@ -87,7 +93,7 @@ const remove = (win: AdminAwardWin) => change(win.id, () => $api(`/award/${id}/w
 
     <UPageCard icon="fas:plus" title="Add a Winner" :ui="{ container: 'min-w-0' }">
       <div class="flex flex-col gap-4">
-        <p class="text-sm text-muted">Changes are online right away. In a tie, give several maps the same place.</p>
+        <p class="text-sm text-muted">Changes are online right away.<template v-if="interval !== 'once'"> In a tie, give several maps the same place.</template></p>
 
         <div v-if="interval !== 'once'" class="flex flex-wrap gap-2">
           <PageAdminAwardPeriodSelect v-model="period" :interval="interval" />
@@ -105,6 +111,12 @@ const remove = (win: AdminAwardWin) => change(win.id, () => $api(`/award/${id}/w
           <p v-else class="text-sm text-muted">No map won a month of {{ period }} yet. Only those can win here.</p>
         </template>
 
+        <PageAdminUserSearch v-else-if="target === 'user'" v-slot="{ user }">
+          <PageAdminUserRow :user="user" :authors="user.authors">
+            <PageAdminAddButton :name="user.name" :is-added="hasUser(user)" :loading="savingId === user.userId" :disabled="!!savingId" @click="addUser(user)" />
+          </PageAdminUserRow>
+        </PageAdminUserSearch>
+
         <PageAdminUploadSearch v-else v-slot="{ upload }" type="map">
           <PageAdminUploadRow :upload="upload">
             <PageAdminAddButton :name="upload.name" :is-added="isPlaced(upload)" :loading="savingId === upload.id" :disabled="!!savingId" @click="add(upload)" />
@@ -114,7 +126,25 @@ const remove = (win: AdminAwardWin) => change(win.id, () => $api(`/award/${id}/w
     </UPageCard>
 
     <UPageCard icon="fas:trophy" title="Winners" :ui="{ container: 'min-w-0' }">
-      <p v-if="!wins.length" class="text-sm text-muted">Nobody has won yet.</p>
+      <p v-if="!hasWinners" class="text-sm text-muted">Nobody has won yet.</p>
+
+      <ul v-else-if="target === 'user'" class="flex flex-col divide-y divide-default">
+        <li v-for="user in award?.users" :key="user.winId" class="py-2">
+          <PageAdminUserRow :user="user">
+            <UButton
+              icon="fas:xmark"
+              color="error"
+              variant="ghost"
+              size="sm"
+              title="Remove"
+              :aria-label="`Remove ${user.name}`"
+              :loading="savingId === user.winId"
+              :disabled="!!savingId"
+              @click="remove(user.winId, user.name)"
+            />
+          </PageAdminUserRow>
+        </li>
+      </ul>
 
       <div v-else class="flex flex-col gap-5">
         <section v-for="group in groups" :key="group.period ?? ''" class="flex flex-col gap-1">
@@ -134,7 +164,7 @@ const remove = (win: AdminAwardWin) => change(win.id, () => $api(`/award/${id}/w
                   :aria-label="`Remove ${win.resource.name}`"
                   :loading="savingId === win.id"
                   :disabled="!!savingId"
-                  @click="remove(win)"
+                  @click="remove(win.id, win.resource.name)"
                 />
               </PageAdminUploadRow>
             </li>

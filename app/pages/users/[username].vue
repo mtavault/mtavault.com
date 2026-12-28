@@ -45,7 +45,8 @@ const stats = computed(() => [
 // Worth showing only when it differs from the name of the account
 const aliases = computed(() => data.value.authors.filter((author: any) => author.name !== name.value));
 
-const hasSidebar = computed(() => data.value.achievements.length > 0 || data.value.collaborators.length > 0 || data.value.tags.length > 0);
+const hasAwards = computed(() => data.value.awards.length > 0 || data.value.userAwards.length > 0 || data.value.automaticAwards.length > 0);
+const hasSidebar = computed(() => data.value.collaborators.length > 0 || data.value.tags.length > 0);
 
 const navItems = computed<NavigationMenuItem[]>(() => [
   { label: 'Uploads', to: { name: 'users-username', params: { username } }, icon: 'fas:map', badge: compact(data.value.stats.resources), exact: true },
@@ -77,9 +78,9 @@ useSeoMeta({
     <div class="flex flex-col gap-6 md:p-4">
       <!-- Name & stats -->
       <header class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex min-w-0 items-center gap-4 sm:gap-6">
-          <AppAvatar :user-id="data.id" :width="112" class="size-20 text-4xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28 sm:text-5xl" />
-          <div class="flex min-w-0 flex-col gap-2">
+        <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-6">
+          <AppAvatar :user-id="data.id" :width="112" class="size-20 text-4xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28 sm:text-5xl" :class="{ 'sm:row-span-2': hasAwards }" />
+          <div class="flex min-w-0 flex-col gap-2" :class="{ 'sm:self-end': hasAwards }">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 class="text-3xl! leading-tight font-bold wrap-anywhere text-highlighted sm:text-4xl!">{{ name }}</h1>
               <UTooltip v-if="data.role" :text="data.role.description ?? undefined">
@@ -98,11 +99,22 @@ useSeoMeta({
               </p>
               <UButton v-if="isMe" to="/studio/authors" icon="fas:user-pen" label="Author names" color="neutral" size="xs" class="rounded-full px-2.5" />
             </div>
-            <PageUserAwards v-if="data.awards.length" :awards="data.awards" />
           </div>
+
+          <!-- Below the picture on phones, there is too little space next to it -->
+          <PageUserAwards
+            v-if="hasAwards"
+            class="mt-4 max-sm:col-span-2 sm:mt-2 sm:self-start"
+            :awards="data.awards"
+            :user-awards="data.userAwards"
+            :automatic-awards="data.automaticAwards"
+            :user-id="data.id"
+            :user-name="name"
+            @changed="refresh()"
+          />
         </div>
 
-        <ul class="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:gap-x-8">
+        <ul class="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:gap-x-8 lg:shrink-0">
           <li v-for="stat in stats" :key="stat.label" :title="stat.value.toLocaleString('en-US')">
             <UUser :avatar="{ icon: stat.icon }" :name="compact(stat.value)" :description="stat.label" size="lg" :ui="{ name: 'tabular-nums' }" />
           </li>
@@ -116,7 +128,6 @@ useSeoMeta({
         </div>
 
         <aside v-if="hasSidebar" class="flex flex-col gap-4">
-          <PageUserAchievements v-if="data.achievements.length" :achievements="data.achievements" :user-id="data.id" :user-name="name" @changed="refresh()" />
           <UPageCard icon="fas:users" title="Collaborators" v-if="data.collaborators.length">
             <ul class="flex flex-wrap gap-1.5">
               <li v-for="author in data.collaborators" :key="author.id" class="flex min-w-0">

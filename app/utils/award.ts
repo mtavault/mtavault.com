@@ -1,3 +1,4 @@
+import type { AwardRule, AwardTarget } from './automatic-award';
 import type { UploadSummary } from './resource';
 import type { ThumbnailSource } from './thumbnail';
 
@@ -15,6 +16,14 @@ export type AwardWinner = { period: string | null; place: number; resource: Thum
 /** On the profile of its author */
 export type UserAward = ResourceAward & { resource: ThumbnailSource & { sfu: string; type: 'map'; name: string } };
 
+/** Given to the user directly, not for one of the maps */
+export type GivenAward = AwardLook & { slug: string; description: string | null; givenAt: string };
+
+export type AwardedUser = { userId: string; username: string; name: string };
+
+/** When searching for someone to give an award to */
+export type FoundUser = AwardedUser & { authors: string[] };
+
 export type AwardDetails = AwardLook & {
   id: string;
   slug: string;
@@ -24,6 +33,8 @@ export type AwardDetails = AwardLook & {
   /** Award its winners are picked from */
   source: { slug: string; name: string } | null;
   winners: AwardWinner[];
+  /** Only for awards that go to users */
+  users: AwardedUser[];
   /** Awards that pick from the winners of this one */
   finals: (AwardLook & { slug: string; winners: AwardWinner[] })[];
 };
@@ -31,12 +42,25 @@ export type AwardDetails = AwardLook & {
 /** The latest month or year of all awards, on the Discover page. Without the runners-up. */
 export type LatestAward = AwardLook & { slug: string; period: string; winners: AwardWinner[] };
 
-export type AdminAward = AwardLook & { id: string; slug: string; description: string | null; interval: AwardInterval; sourceId: string | null; winCount: number; hasPlaces: boolean };
+export type AdminAward = AwardLook & {
+  id: string;
+  slug: string;
+  description: string | null;
+  interval: AwardInterval;
+  sourceId: string | null;
+  /** Who can be picked, not used for automatic ones */
+  target: AwardTarget;
+  rule: AwardRule | null;
+  winCount: number;
+  hasWinners: boolean;
+};
 
 /** Hidden maps keep their award, but visitors don't see them */
 export type AdminAwardWin = { id: string; period: string | null; place: number; isHidden: boolean; resource: UploadSummary };
 
-export type EditableAward = AwardLook & { id: string; slug: string; interval: AwardInterval; wins: AdminAwardWin[]; candidates: AdminAwardWin[] | null };
+export type AdminUserWin = AwardedUser & { winId: string };
+
+export type EditableAward = AwardLook & { id: string; slug: string; interval: AwardInterval; target: AwardTarget; wins: AdminAwardWin[]; users: AdminUserWin[]; candidates: AdminAwardWin[] | null };
 
 export const awardIntervals: { value: AwardInterval; label: string; description: string }[] = [
   { value: 'month', label: 'Every month', description: 'Like Map of the Month' },
@@ -59,6 +83,18 @@ export const awardIcons = [
   'fas:certificate',
   'fas:flag-checkered',
   'fas:gift',
+  'fas:download',
+  'fas:eye',
+  'fas:arrow-trend-up',
+  'fas:map',
+  'fas:cloud-arrow-up',
+  'fas:shapes',
+  'fas:stairs',
+  'fas:toolbox',
+  'fas:user-group',
+  'fas:comment',
+  'fas:bookmark',
+  'fas:hourglass',
 ];
 
 /** The same everywhere, winners of today can be added right away */
