@@ -11,7 +11,7 @@ defineProps<{
 </script>
 <template>
   <article class="group relative isolate flex flex-col overflow-hidden rounded-lg border border-default bg-(--surface-solid) transition-colors hover:border-accented sm:flex-row">
-    <div class="relative aspect-video shrink-0 overflow-hidden sm:w-1/2">
+    <div class="relative aspect-video shrink-0 overflow-hidden sm:w-1/2 xl:w-2/5">
       <!-- The zoom needs its own element, the thumbnail is already scaled -->
       <div class="size-full transition-transform duration-500 group-hover:scale-105">
         <ResourceThumbnail :resource="resource" :width="960" alt="" class="size-full object-cover" />

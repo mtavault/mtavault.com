@@ -58,7 +58,7 @@ const getMonth = (period: string | null) => {
 
 /** The latest of the shown winners colors the page */
 const getCover = (placed: typeof winners) => placed.filter(isWinner).at(-1)?.resource;
-const shownCover = computed(() => getCover(hasYearSwitch ? winners.filter(isInYear(shownYears.value[0]!.year)) : winners));
+const shownCover = computed(() => getCover(hasYearSwitch ? winners.filter(isInYear(shownYears.value[0]!.year)) : winners) ?? voting.value?.candidates[0]);
 
 // Shared links always have the latest one
 const cover = getCover(winners);
@@ -75,7 +75,7 @@ useSeoMeta({
 <template>
   <AppBackdrop :resource="shownCover" />
   <UContainer>
-    <div class="mx-auto flex max-w-6xl flex-col gap-10 py-8">
+    <div class="flex flex-col gap-10 py-8">
       <header class="flex flex-col gap-3" :style="{ '--award-color': color || 'var(--ui-primary)' }">
         <div class="flex flex-wrap items-center gap-2 text-sm font-medium text-toned">
           <UIcon name="fas:award" class="size-4 text-primary" />
@@ -89,7 +89,7 @@ useSeoMeta({
         </h1>
         <p v-if="description" class="max-w-3xl text-lg text-toned">{{ description }}</p>
 
-        <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
+        <p v-if="winCount || source" class="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span class="tabular-nums">{{ formatWinCount(winCount) }}</span>
           <template v-if="source">
             <span aria-hidden="true">•</span>
@@ -101,7 +101,7 @@ useSeoMeta({
         </p>
       </header>
 
-      <AwardVoting v-if="voting" :voting="voting" :interval="interval" />
+      <AwardVoting v-if="voting" :voting="voting" :award="{ name, icon, color }" :interval="interval" />
 
       <section v-for="entry in shownYears" :key="entry.year" class="flex flex-col gap-4" :aria-label="entry.year || 'Winners'">
         <nav v-if="hasYearSwitch" class="flex flex-wrap gap-1" aria-label="Year">
@@ -121,7 +121,7 @@ useSeoMeta({
 
         <AwardPodium v-for="{ final, winner, runnersUp } in entry.finals" :key="final.slug + winner?.resource.id" :winner="winner" :runners-up="runnersUp" :final="final" :label="entry.year" />
 
-        <ul v-if="entry.podiums.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul v-if="entry.podiums.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <li v-for="{ period, winner, runnersUp } in entry.podiums" :key="`${period}-${winner?.resource.id}`">
             <AwardPodium :winner="winner" :runners-up="runnersUp" :label="getMonth(period)" :color="color" />
           </li>
