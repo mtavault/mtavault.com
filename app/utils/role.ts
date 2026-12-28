@@ -51,5 +51,6 @@ export const roleIcons = [
   'fas:trophy',
   'fas:heart',
   'fas:bolt',
+  'fas:dove',
   'fas:user',
 ];

@@ -100,7 +100,9 @@ export default defineNuxtConfig({
       externalizeIconsJson: true,
     },
     clientBundle: {
-      scan: true,
+      // Icons outside of the bundle are loaded one by one, and stay empty until the next reload if that fails once.
+      // Many are only named in .ts files, which are not part of the default.
+      scan: { globInclude: ['**/*.{vue,ts}'] },
       includeCustomCollections: false,
       icons: ['fas:chevron-down', 'fas:check'],
     },
