@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { formatWinCount, getMonthName, getPeriodYear, getPodiums, isWinner, type AwardDetails } from '~/utils/award';
 import { getThumbnailPath } from '~/utils/thumbnail';
+import type { Voting } from '~/utils/voting';
 
 definePageMeta({ key: (route) => route.path });
 
@@ -9,7 +10,11 @@ const route = useRoute();
 const img = useImage();
 
 const slug = String(route.params.slug);
-const { data: award, error } = await useAsyncData(`award-${slug}`, () => $api<AwardDetails>(`/award/${encodeURIComponent(slug)}`));
+const [{ data: award, error }, { data: voting }] = await Promise.all([
+  useAsyncData(`award-${slug}`, () => $api<AwardDetails>(`/award/${encodeURIComponent(slug)}`)),
+  // The answer is empty without an open vote
+  useAsyncData(`voting-${slug}`, async () => (await $api<Voting | undefined>(`/voting/award/${encodeURIComponent(slug)}`)) || null),
+]);
 
 if (error.value || !award.value) {
   const status = error.value?.statusCode ?? 404;
@@ -64,7 +69,7 @@ useSeoMeta({
   description: description ?? undefined,
   ogDescription: description ?? undefined,
   ogImage: cover && img(getThumbnailPath(cover), {}, { provider: 'cdn' }),
-  robots: winners.length || users.length ? undefined : 'noindex',
+  robots: winners.length || users.length || voting.value ? undefined : 'noindex',
 });
 </script>
 <template>
@@ -96,6 +101,8 @@ useSeoMeta({
         </p>
       </header>
 
+      <AwardVoting v-if="voting" :voting="voting" :interval="interval" />
+
       <section v-for="entry in shownYears" :key="entry.year" class="flex flex-col gap-4" :aria-label="entry.year || 'Winners'">
         <nav v-if="hasYearSwitch" class="flex flex-wrap gap-1" aria-label="Year">
           <UButton
@@ -125,7 +132,7 @@ useSeoMeta({
         <li v-for="user in users" :key="user.userId" class="flex min-w-0"><ResourceAuthor :author="user" large /></li>
       </ul>
 
-      <UEmpty v-if="!winners.length && !users.length" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
+      <UEmpty v-if="!winners.length && !users.length && !voting" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
     </div>
   </UContainer>
 </template>

@@ -5,6 +5,9 @@ import { awardIcons, awardIntervals, type AdminAward, type AwardInterval } from 
 /** A select can't have an empty value */
 const ANY_MAP = 'any';
 
+const MAX_VOTING_DAYS = 14;
+const DEFAULT_VOTING_DAYS = 7;
+
 const props = defineProps<{
   /** Missing for a new one */
   award?: AdminAward;
@@ -17,7 +20,7 @@ const { $api } = useNuxtApp();
 const toast = useToast();
 
 const kinds = [
-  { value: 'manual', label: 'Manual', description: 'You pick the winners' },
+  { value: 'manual', label: 'Manual', description: 'You or the community pick the winners' },
   { value: 'automatic', label: 'Automatic', description: 'For reaching a goal, like 100 downloads' },
 ];
 
@@ -37,6 +40,8 @@ const getState = (award?: AdminAward) => ({
   interval: award?.interval ?? ('month' as AwardInterval),
   sourceId: award?.sourceId ?? ANY_MAP,
   target: award?.target ?? ('map' as AwardTarget),
+  hasVoting: !!award?.votingDays,
+  votingDays: award?.votingDays ?? DEFAULT_VOTING_DAYS,
 });
 
 const state = ref(getState());
@@ -83,13 +88,16 @@ const isLocked = computed(() => {
   return !!award && (award.hasWinners || props.awards.some((entry) => entry.sourceId === award.id));
 });
 
+/** There are too many maps in a year to vote on all of them */
+const canVote = computed(() => !isAutomatic.value && (state.value.interval === 'month' || (state.value.interval === 'year' && state.value.sourceId !== ANY_MAP)));
+
 const save = async () => {
   const { award } = props;
-  const { kind, stat, goals: _goals, interval, sourceId, target, ...look } = state.value;
+  const { kind, stat, goals: _goals, interval, sourceId, target, hasVoting, votingDays, ...look } = state.value;
   const source = interval === 'year' && sourceId !== ANY_MAP ? sourceId : null;
 
   // Only maps can win a month or year
-  const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map' };
+  const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map', votingDays: canVote.value && hasVoting ? votingDays : null };
   const rules = kind === 'automatic' ? { rule: { stat, goals: goals.value } } : manualRules;
 
   isSaving.value = true;
@@ -148,6 +156,14 @@ const save = async () => {
         <UFormField v-if="!isAutomatic && state.interval === 'year'" label="Who can win">
           <USelect v-model="state.sourceId" :items="sources" :disabled="isLocked" size="lg" class="w-full" :ui="{ content: 'z-502' }" />
         </UFormField>
+
+        <template v-if="canVote">
+          <USwitch v-model="state.hasVoting" label="Let the community vote" :description="`Opens by itself after every ${state.interval}. The three best places win.`" />
+
+          <UFormField v-if="state.hasVoting" label="Days to vote" :hint="`Up to ${MAX_VOTING_DAYS}`" help="A change counts from the next vote on.">
+            <UInputNumber v-model="state.votingDays" :min="1" :max="MAX_VOTING_DAYS" size="lg" class="w-36" />
+          </UFormField>
+        </template>
 
         <UFormField v-if="!isAutomatic && state.interval === 'once'" label="Who can win">
           <URadioGroup v-model="state.target" :items="targets" :disabled="isLocked" />

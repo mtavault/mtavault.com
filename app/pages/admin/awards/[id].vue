@@ -125,6 +125,8 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
       </div>
     </UPageCard>
 
+    <PageAdminAwardVoting v-if="interval !== 'once'" :award-id="id" @ended="refresh()" />
+
     <UPageCard icon="fas:trophy" title="Winners" :ui="{ container: 'min-w-0' }">
       <p v-if="!hasWinners" class="text-sm text-muted">Nobody has won yet.</p>
 

@@ -28,7 +28,7 @@ const getInfo = ({ interval, target, rule, winCount }: AdminAward) => {
 const getName = (award: AdminAward) => removeGoal(award.name);
 
 const groups = computed(() => [
-  { title: 'Manual', icon: 'fas:trophy', text: 'You pick the winners, who get a badge on their page or profile.', awards: awards.value?.filter((award) => !award.rule) ?? [] },
+  { title: 'Manual', icon: 'fas:trophy', text: 'You or the community pick the winners, who get a badge on their page or profile.', awards: awards.value?.filter((award) => !award.rule) ?? [] },
   { title: 'Automatic', icon: 'fas:bolt', text: 'Maps and users get these by themselves as soon as they reach a goal.', awards: awards.value?.filter((award) => award.rule) ?? [] },
 ]);
 

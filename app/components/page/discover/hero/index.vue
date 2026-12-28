@@ -52,6 +52,8 @@ const features = [
         </div>
       </div>
 
+      <PageDiscoverHeroVotes />
+
       <ul class="grid gap-x-6 gap-y-4 border-t border-default pt-5 sm:grid-cols-3 lg:max-xl:gap-x-4">
         <li v-for="feature in features" :key="feature.title">
           <p class="flex items-center gap-2 text-sm font-semibold text-highlighted">

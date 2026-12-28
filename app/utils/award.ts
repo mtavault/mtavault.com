@@ -51,6 +51,8 @@ export type AdminAward = AwardLook & {
   /** Who can be picked, not used for automatic ones */
   target: AwardTarget;
   rule: AwardRule | null;
+  /** How long the community votes on the winners, null if the team picks them */
+  votingDays: number | null;
   winCount: number;
   hasWinners: boolean;
 };
