@@ -34,15 +34,16 @@ export const awardStats: { value: string; target: AwardTarget; label: string; un
   { value: 'mapViews', target: 'map', label: 'Views', unit: ['view', 'views'] },
   { value: 'mapUpdates', target: 'map', label: 'Updates', unit: ['update', 'updates'] },
   { value: 'mapFeatured', target: 'map', label: 'Being featured', unit: ['time', 'times'], max: 1 },
+  { value: 'userUploads', target: 'user', label: 'Uploads of every type', unit: ['upload', 'uploads'] },
   { value: 'userMaps', target: 'user', label: 'Published maps', unit: ['map', 'maps'] },
-  { value: 'userCollaborations', target: 'user', label: 'Maps made with another author', unit: ['map', 'maps'] },
+  { value: 'userCollaborations', target: 'user', label: 'Uploads made with another author', unit: ['upload', 'uploads'] },
   { value: 'userDifficulties', target: 'user', label: 'Different difficulties', unit: ['difficulty', 'difficulties'], max: 6 },
   { value: 'userGamemodes', target: 'user', label: 'Different gamemodes', unit: ['gamemode', 'gamemodes'], max: 5 },
   { value: 'userTypes', target: 'user', label: 'Different types (map, model, resource)', unit: ['type', 'types'], max: 3 },
   { value: 'userDownloads', target: 'user', label: 'Downloads of all uploads', unit: ['download', 'downloads'] },
   { value: 'userLikes', target: 'user', label: 'Likes on all uploads', unit: ['like', 'likes'] },
   { value: 'userCommentLikes', target: 'user', label: 'Likes on comments', unit: ['like', 'likes'] },
-  { value: 'userLikedMaps', target: 'user', label: 'Maps the user likes', unit: ['map', 'maps'] },
+  { value: 'userLikedUploads', target: 'user', label: 'Uploads the user likes', unit: ['upload', 'uploads'] },
   { value: 'userYears', target: 'user', label: 'Years as a member', unit: ['year', 'years'] },
 ];
 
