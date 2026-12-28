@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatPeriod, formatWinCount, getPeriodYear, getPodiums, isWinner, type AwardDetails } from '~/utils/award';
+import { formatWinCount, getMonthName, getPeriodYear, getPodiums, isWinner, type AwardDetails } from '~/utils/award';
 import { getThumbnailPath } from '~/utils/thumbnail';
 
 definePageMeta({ key: (route) => route.path });
@@ -41,6 +41,13 @@ const shownYears = computed(() => (hasYearSwitch ? [years.find((entry) => entry.
 
 // The latest one has the address without a year
 const yearLinks = years.map(({ year }, index) => ({ year, to: { path: route.path, query: index ? { year } : {} } }));
+
+/** The year is already above the cards */
+const getMonth = (period: string | null) => {
+  const month = period?.split('-')[1];
+
+  return month && getMonthName(Number(month));
+};
 
 /** The latest of the shown winners colors the page */
 const getCover = (placed: typeof winners) => placed.filter(isWinner).at(-1)?.resource;
@@ -107,7 +114,7 @@ useSeoMeta({
 
         <ul v-if="entry.podiums.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="{ period, winner, runnersUp } in entry.podiums" :key="`${period}-${winner?.resource.id}`">
-            <AwardPodium :winner="winner" :runners-up="runnersUp" :label="period ? formatPeriod(period) : undefined" />
+            <AwardPodium :winner="winner" :runners-up="runnersUp" :label="getMonth(period)" :color="color" />
           </li>
         </ul>
       </section>

@@ -127,6 +127,7 @@ h6 {
 
 /* Long descriptions, on the page and in the editor. Unlayered to win over the heading sizes above. */
 .rich-text {
+  font-size: 14px;
   overflow-wrap: anywhere;
 
   > * {

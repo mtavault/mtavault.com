@@ -18,6 +18,12 @@ const sortTabs = [
   { label: props.popularBy === 'trending' ? 'Recently Popular' : 'Popular', value: 'popular' },
 ];
 
+// Until the page is hydrated there is no indicator, the active tab has its own background then
+const sortTabsUi = {
+  indicator: 'bg-accented',
+  trigger: 'data-[state=active]:text-highlighted in-[[data-slot=list]:not(:has([data-slot=indicator]))]:data-[state=active]:before:bg-accented',
+};
+
 const getShelf = (sortBy: string) => $api<any[]>(`resource/shelf/${sortBy}/${props.type}`);
 
 const { data: latest } = await useAsyncData(`latest-${props.type}`, () => getShelf('latest'));
@@ -52,16 +58,7 @@ const searchSort = computed(() => {
   <PageDiscoverCardRow v-if="resources.length" :icon="typeIcons[type]" :title="title" :items="items" :list-key="shownSort" :loading="sort !== shownSort">
     <template #header>
       <!-- Sorting makes no difference if everything is visible anyway -->
-      <UTabs
-        v-if="resources.length > SHELF_ROW_SIZE"
-        v-model="sort"
-        :items="sortTabs"
-        :content="false"
-        color="neutral"
-        size="sm"
-        class="max-sm:order-last max-sm:w-full"
-        :ui="{ indicator: 'bg-accented', trigger: 'data-[state=active]:text-highlighted' }"
-      />
+      <UTabs v-if="resources.length > SHELF_ROW_SIZE" v-model="sort" :items="sortTabs" :content="false" color="neutral" size="sm" class="max-sm:order-last max-sm:w-full" :ui="sortTabsUi" />
     </template>
 
     <template #actions>

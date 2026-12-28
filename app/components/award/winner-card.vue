@@ -1,29 +1,28 @@
 <script lang="ts" setup>
 import type { AwardLook, AwardWinner } from '~/utils/award';
 
+/** The big card for the best of the year */
 defineProps<{
   resource: AwardWinner['resource'];
   /** When it won */
   label?: string;
-  /** Makes it the big card for the best of the year */
-  final?: AwardLook;
+  award: AwardLook;
 }>();
 </script>
 <template>
-  <article class="group relative isolate flex flex-col overflow-hidden rounded-lg border border-default bg-(--surface-solid) transition-colors hover:border-accented" :class="{ 'sm:flex-row': final }">
-    <div class="relative aspect-video shrink-0 overflow-hidden" :class="{ 'sm:w-1/2': final }">
+  <article class="group relative isolate flex flex-col overflow-hidden rounded-lg border border-default bg-(--surface-solid) transition-colors hover:border-accented sm:flex-row">
+    <div class="relative aspect-video shrink-0 overflow-hidden sm:w-1/2">
       <!-- The zoom needs its own element, the thumbnail is already scaled -->
       <div class="size-full transition-transform duration-500 group-hover:scale-105">
-        <ResourceThumbnail :resource="resource" :width="final ? 960 : 450" alt="" class="size-full object-cover" />
+        <ResourceThumbnail :resource="resource" :width="960" alt="" class="size-full object-cover" />
       </div>
       <ResourceDifficultyBadge :difficulty="resource.difficulty" class="absolute top-2 left-2 z-10" />
     </div>
 
-    <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-4" :class="{ 'justify-center sm:gap-3 sm:p-8': final }">
-      <div v-if="final" class="flex"><AwardBadge :award="final" :period="label" /></div>
-      <p v-else-if="label" class="text-sm font-medium text-primary">{{ label }}</p>
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-4 sm:gap-3 sm:p-8">
+      <div class="flex"><AwardBadge :award="award" :period="label" /></div>
 
-      <h3 class="leading-tight font-semibold wrap-anywhere text-highlighted" :class="final ? 'text-xl! sm:text-3xl!' : 'text-lg!'">
+      <h3 class="text-xl! leading-tight font-semibold wrap-anywhere text-highlighted sm:text-3xl!">
         <!-- The link covers the whole card -->
         <ResourceLink
           :id="resource.sfu"

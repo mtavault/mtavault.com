@@ -26,7 +26,7 @@ export const rolePermissions = [
   { value: 'tag', label: 'Tags', hint: 'Edit tags and use the special ones' },
   { value: 'award', label: 'Awards', hint: 'Create awards and choose the winners' },
   { value: 'comment', label: 'Comments', hint: 'Delete the comments of others' },
-  { value: 'user', label: 'Users', hint: 'See all users and give them roles' },
+  { value: 'user', label: 'Users', hint: 'See all users, give them roles and take away achievements' },
   { value: 'role', label: 'Roles', hint: 'Create, edit and delete roles' },
 ];
 

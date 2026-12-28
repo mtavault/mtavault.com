@@ -40,9 +40,7 @@ const isHovered = useElementHover(wrapper);
         class="absolute top-0 left-0 w-full h-full -z-10 rounded-lg transition-all bg-elevated/50 opacity-0 group-hover:opacity-100 pointer-events-none [--spotlight-size:500px] before:absolute before:-inset-px before:pointer-events-none before:rounded-[inherit] before:bg-[radial-gradient(var(--spotlight-size)_var(--spotlight-size)_at_calc(var(--spotlight-x,0px))_calc(var(--spotlight-y,0px)),var(--spotlight-color),transparent_30%)] [--spotlight-color:var(--ui-primary)]"
       /> -->
 
-      <div
-        class="relative isolate overflow-hidden bg-(--surface-solid) group-hover:shadow-xl shadow-black/50 rounded-lg transition-all group-hover:border-accented border border-default"
-      >
+      <div class="relative isolate overflow-hidden bg-(--surface-solid) group-hover:shadow-xl shadow-black/50 rounded-lg transition-all group-hover:border-accented border border-default">
         <!-- Link Overlay, has to share the stacking context with the buttons and links above it -->
         <ResourceLink :id="res.sfu" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-50" />
 
@@ -65,6 +63,7 @@ const isHovered = useElementHover(wrapper);
             </Transition>
             <!-- Difficulty -->
             <ResourceDifficultyBadge :difficulty="res.difficulty" class="absolute top-2 left-2 z-30" />
+            <div v-if="$slots.badge" class="absolute top-2 right-2 z-30 flex"><slot name="badge" /></div>
           </div>
         </div>
 

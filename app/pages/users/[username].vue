@@ -10,7 +10,7 @@ const route = useRoute();
 const img = useImage();
 const { user: me } = useUserSession();
 
-const { data, error } = await useUserProfile(route.params.username as string);
+const { data, error, refresh } = await useUserProfile(route.params.username as string);
 
 if (error.value || !data.value) {
   const status = error.value?.statusCode ?? 404;
@@ -45,7 +45,7 @@ const stats = computed(() => [
 // Worth showing only when it differs from the name of the account
 const aliases = computed(() => data.value.authors.filter((author: any) => author.name !== name.value));
 
-const hasSidebar = computed(() => data.value.collaborators.length > 0 || data.value.tags.length > 0);
+const hasSidebar = computed(() => data.value.achievements.length > 0 || data.value.collaborators.length > 0 || data.value.tags.length > 0);
 
 const navItems = computed<NavigationMenuItem[]>(() => [
   { label: 'Uploads', to: { name: 'users-username', params: { username } }, icon: 'fas:map', badge: compact(data.value.stats.resources), exact: true },
@@ -116,6 +116,7 @@ useSeoMeta({
         </div>
 
         <aside v-if="hasSidebar" class="flex flex-col gap-4">
+          <PageUserAchievements v-if="data.achievements.length" :achievements="data.achievements" :user-id="data.id" :user-name="name" @changed="refresh()" />
           <UPageCard icon="fas:users" title="Collaborators" v-if="data.collaborators.length">
             <ul class="flex flex-wrap gap-1.5">
               <li v-for="author in data.collaborators" :key="author.id" class="flex min-w-0">
