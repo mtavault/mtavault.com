@@ -1,7 +1,12 @@
-export const pageLinks = [
-  { label: 'Discover', to: '/', icon: 'fas:house', exact: true },
-  { label: 'Browse All', to: '/search', icon: 'fas:magnifying-glass' },
-];
+import { typeIcons, typePlurals, type VariantType } from './resource';
+
+const toTypeLink = (type: VariantType) => ({ type, label: typePlurals[type], to: { path: '/search', query: { variant: type } }, icon: typeIcons[type] });
+
+export const homeLink = { label: 'Discover', to: '/', icon: 'fas:house', exact: true };
+
+export const typeLinks = [toTypeLink('map'), toTypeLink('resource'), toTypeLink('model')];
+
+export const browseLink = { label: 'Browse All', to: '/search', icon: 'fas:magnifying-glass' };
 
 export const uploadLink = { label: 'Create', to: '/studio/upload', icon: 'fas:plus' };
 

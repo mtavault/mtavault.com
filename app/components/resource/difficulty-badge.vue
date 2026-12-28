@@ -14,6 +14,7 @@ const label = computed(() => difficultyLabels[props.difficulty as keyof typeof d
 
 const style = computed(() => {
   if (props.plain) return 'gap-1.5 font-medium';
+
   if (props.small) return 'gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[0.65rem] leading-tight font-medium';
 
   return 'gap-1.5 rounded-md bg-black/65 px-2 py-1 text-xs font-medium';

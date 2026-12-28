@@ -12,11 +12,9 @@ function savePreferences() {
   <div class="fixed bottom-5 left-0 right-0 z-501 flex justify-center pointer-events-none">
     <UPageCard class="w-full md:w-auto md:max-w-[36em] pointer-events-auto bg-(--surface-solid) ring-accented shadow-xl shadow-black/50" variant="solid" title="🍪 Cookies" v-if="isConsentExpired || !hasUserMadeChoice">
       <template #description>
-        <div class="text-sm text-muted">
-          <span>mtavault utilizes cookies to enable essential site functionality and analytics.</span>
-          <span> You may change your settings at any time or accept the default settings.</span>
-          <span> You may close this banner to continue with only essential cookies.</span>
-        </div>
+        <p class="text-sm text-muted">
+          We use essential cookies to keep mtavault running and, if you agree, analytics cookies to make it better. You can change your choice at any time under "Manage Cookies" at the bottom of the page.
+        </p>
       </template>
       <template #footer>
         <div class="flex gap-4 items-center">

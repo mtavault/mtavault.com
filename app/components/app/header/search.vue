@@ -70,6 +70,7 @@ const submit = () => {
 const move = (step: number) => {
   isOpen.value = true;
   if (!isVisible.value || !optionCount.value) return;
+
   // -1 is the text field itself
   const count = optionCount.value + 1;
   active.value = ((active.value + 1 + step + count) % count) - 1;

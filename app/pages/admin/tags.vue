@@ -139,7 +139,7 @@ const remove = async () => {
     <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this tag?" confirm-label="Delete tag" :loading="isDeleting" @confirm="remove">
       <p v-if="selected" class="text-sm text-toned">
         <template v-if="selected.count">
-          <strong>{{ selected.id }}</strong> is removed from <strong>{{ getUploads(selected) }}</strong>. The uploads stay online, but this can't be undone.
+          <strong>{{ selected.id }}</strong> is removed from <strong>{{ getUploads(selected) }}</strong>. The uploads stay online. This action cannot be undone.
         </template>
         <template v-else>
           <strong>{{ selected.id }}</strong> is not used by any upload.

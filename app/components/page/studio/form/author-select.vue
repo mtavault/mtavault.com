@@ -34,6 +34,7 @@ const createItem = computed(() => (isSearching.value || error.value ? false : 'a
 
 const emptyText = computed(() => {
   if (!term.value) return 'Type to search for authors';
+
   if (error.value) return 'The search failed. Please try again.';
 
   return isSearching.value ? 'Searching...' : 'No author with this name';

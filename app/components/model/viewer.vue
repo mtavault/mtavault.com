@@ -141,6 +141,7 @@ const showSkin = async (index: number) => {
   try {
     const images = await loadTextures(skin);
     if (!shownDff.value) return;
+
     if (!(await draw(shownDff.value, images, () => shown.value === model && isReady.value, true))) return;
 
     skinIndex.value = index;

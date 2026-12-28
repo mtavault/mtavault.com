@@ -4,6 +4,7 @@ export const adminSections = [
   { label: 'Problems', icon: 'fas:triangle-exclamation', to: '/admin/problems', subjects: ['map', 'resource', 'model'] },
   { label: 'Authors', icon: 'fas:user-pen', to: '/admin/authors', subjects: ['author'] },
   { label: 'Tags', icon: 'fas:tags', to: '/admin/tags', subjects: ['tag'] },
+  { label: 'Collections', icon: 'fas:layer-group', to: '/admin/collections', subjects: ['collection'] },
   { label: 'Users', icon: 'fas:users', to: '/admin/users', subjects: ['user'] },
   { label: 'Roles', icon: 'fas:user-shield', to: '/admin/roles', subjects: ['role'] },
 ];

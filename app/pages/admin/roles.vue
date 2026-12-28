@@ -91,7 +91,7 @@ const remove = async () => {
     <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this role?" confirm-label="Delete role" :loading="isDeleting" @confirm="remove">
       <p v-if="selected" class="text-sm text-toned">
         <template v-if="selected.userCount">
-          <strong>{{ getUsers(selected) }}</strong> will no longer have the role <strong>{{ selected.name }}</strong> and its permissions. This can't be undone.
+          <strong>{{ getUsers(selected) }}</strong> will no longer have the role <strong>{{ selected.name }}</strong> and its permissions. This action cannot be undone.
         </template>
         <template v-else>
           Nobody has the role <strong>{{ selected.name }}</strong>.

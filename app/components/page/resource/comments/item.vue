@@ -213,7 +213,7 @@ const menuItems = computed(() => [
       v-if="comment.canDelete"
       v-model:open="isConfirming"
       title="Delete this comment?"
-      :description="comment.replyCount ? `This also deletes ${repliesLabel}. It can't be undone.` : `This can't be undone.`"
+      :description="comment.replyCount ? `This also deletes ${repliesLabel}. This action cannot be undone.` : 'This action cannot be undone.'"
       confirm-label="Delete"
       :loading="isDeleting"
       @confirm="remove"

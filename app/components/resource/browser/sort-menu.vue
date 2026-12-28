@@ -12,7 +12,7 @@ const sort = defineModel<string>({ required: true });
 const periods = [
   { label: 'Today', value: 'popular-day' },
   { label: 'This week', value: 'popular-week' },
-  { label: 'Last month', value: 'popular-month' },
+  { label: 'This month', value: 'popular-month' },
   { label: 'This year', value: 'popular-year' },
   { label: 'All time', value: 'popular' },
 ];

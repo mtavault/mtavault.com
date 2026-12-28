@@ -52,8 +52,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
 </script>
 <template>
   <div class="flex items-center">
-    <UButton icon="fab:discord" color="neutral" size="lg" aria-label="Login with Discord" @click="login" v-if="ready && !loggedIn"
-      >Login<span class="max-sm:hidden xl:max-2xl:hidden -ml-0.5 whitespace-nowrap">with Discord</span></UButton
+    <UButton icon="fab:discord" color="neutral" size="lg" class="whitespace-nowrap" aria-label="Log in with Discord" @click="login" v-if="ready && !loggedIn"
+      >Log in<span class="max-sm:hidden lg:max-2xl:hidden -ml-0.5">with Discord</span></UButton
     >
     <UDropdownMenu :items="items" :content="{ align: 'end' }" :ui="{ content: 'min-w-52' }" v-if="loggedIn">
       <UButton color="neutral" variant="ghost" trailing-icon="fas:chevron-down" :aria-label="`Account menu of ${name}`" :ui="{ trailingIcon: 'size-3 text-muted' }">

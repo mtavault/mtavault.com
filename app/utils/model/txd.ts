@@ -59,6 +59,7 @@ function readImage(data: DataView): TextureImage {
 function readCompression(data: DataView, platform: number) {
   const flags = data.getUint8(87);
   if (platform !== PLATFORM_D3D9) return flags;
+
   if (!(flags & IS_COMPRESSED)) return 0;
 
   return Number(readText(slice(data, 76, 4)).match(/^DXT([1-5])$/)?.[1] ?? NaN);
@@ -68,7 +69,9 @@ const toBytes = (data: DataView) => new Uint8Array(data.buffer, data.byteOffset,
 
 function decode(header: Header, content: Uint8Array, palette: Uint8Array) {
   if (Number.isNaN(header.compression)) throw new Error('This compression is not supported');
+
   if (header.compression) return decodeBlocks(header, content);
+
   if (palette.length) return decodePalette(header, content, palette);
 
   return decodePixels(header, content);
@@ -92,6 +95,7 @@ function decodePixels(header: Header, content: Uint8Array) {
   const format = header.format & FORMAT_MASK;
 
   if (format === RasterFormat.ARGB8888 || format === RasterFormat.RGB888) return decodeBgra(header, content, format === RasterFormat.ARGB8888);
+
   if (format === RasterFormat.GRAY8) return decodeGray(header, content);
 
   return decodeShorts(header, content, format);
@@ -190,6 +194,7 @@ function decodeColors(content: Uint8Array, start: number, block: Uint8Array, col
     colors[8 + channel] = isTransparent ? (a + b) / 2 : (a * 2 + b) / 3;
     colors[12 + channel] = isTransparent ? 0 : (a + b * 2) / 3;
   }
+
   colors[15] = isTransparent ? 0 : 255;
 
   for (let i = 0; i < 16; i++) {

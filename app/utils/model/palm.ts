@@ -43,6 +43,7 @@ function createFrond(rise: number): BufferGeometry {
 
     position.setXYZ(i, FROND.length * along * (1 - along * 0.2), rise * along - 1.9 * along ** 2 - Math.abs(side) * 0.5, side);
   }
+
   frond.computeVertexNormals();
 
   return frond;

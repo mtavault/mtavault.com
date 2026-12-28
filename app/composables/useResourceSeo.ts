@@ -5,6 +5,7 @@ export const useResourceSeo = (resource: any, label: string) => {
 
   const getImage = () => {
     if (resource.thumbnail) return img(getThumbnailPath(resource), {}, { provider: 'cdn' });
+
     if (resource.videoID) return img(`/${resource.id}/images/yt-preview.webp`, {}, { provider: 'cdn' });
   };
 

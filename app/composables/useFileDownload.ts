@@ -35,7 +35,7 @@ export const useFileDownload = () => {
     } catch (err: any) {
       toast.add({
         color: 'error',
-        title: 'Download Failed',
+        title: 'Could not download the file',
         description: err?.data?.message ?? 'Please try again.',
         icon: 'fas:user-robot-xmarks',
       });

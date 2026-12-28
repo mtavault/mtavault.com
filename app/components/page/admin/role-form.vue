@@ -29,6 +29,7 @@ const parseColor = (text: string) => {
   const hex = text.trim().replace(/^#/, '').toLowerCase();
 
   if (!hex) return null;
+
   if (/^[0-9a-f]{3}$/.test(hex)) return `#${hex.replace(/./g, '$&$&')}`;
 
   return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : undefined;

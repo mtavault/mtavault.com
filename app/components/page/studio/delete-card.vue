@@ -43,7 +43,7 @@ const remove = async () => {
     <UModal
       v-model:open="isOpen"
       :title="`Delete ${resource.name}?`"
-      description="This can't be undone. All versions of the file are deleted too."
+      description="All versions of the file are deleted too. This action cannot be undone."
       :dismissible="!isDeleting"
       :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
     >

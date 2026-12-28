@@ -14,8 +14,11 @@ export const formatAge = (date: string) => {
   const format = new Intl.RelativeTimeFormat('en-US');
 
   if (days < 1) return 'today';
+
   if (days < 7) return format.format(-days, 'day');
+
   if (days < 30) return format.format(-Math.floor(days / 7), 'week');
+
   if (days < 365) return format.format(-Math.floor(days / 30), 'month');
 
   return format.format(-Math.floor(days / 365), 'year');
@@ -30,7 +33,9 @@ export const formatTimeAgo = (date: string) => {
   const format = new Intl.RelativeTimeFormat('en-US');
 
   if (passed < MINUTE) return 'just now';
+
   if (passed < HOUR) return format.format(-Math.floor(passed / MINUTE), 'minute');
+
   if (passed < DAY) return format.format(-Math.floor(passed / HOUR), 'hour');
 
   return formatAge(date);

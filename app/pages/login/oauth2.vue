@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { FetchError } from 'ofetch';
 import vAutoAnimate from '@formkit/auto-animate';
 import { useUserSession } from '~/composables/useUserSession';
 
@@ -30,6 +29,7 @@ const storedToken = localStorage.getItem('oauth-token');
 if (!token || !token?.length || !storedToken || !storedToken?.length || token !== storedToken) {
   throw createError({ statusCode: 400, statusMessage: 'invalid response (possible csrf attack)' });
 }
+
 localStorage.removeItem('oauth-token');
 
 try {
@@ -43,18 +43,14 @@ try {
   });
   await load();
 } catch (err) {
-  let description: string = 'Unknown Reason';
-
-  if (err instanceof FetchError) {
-    if (err.statusText) description = `${err.statusText} (code:${err.statusCode})`;
-  }
+  console.warn('Could not log in', err);
 
   toast.add({
     id: 'oauth-error',
     color: 'error',
-    title: 'Identification Failed',
+    title: 'Could not log you in',
     icon: 'fas:user-key',
-    description,
+    description: 'Something went wrong while logging in. Please try again.',
   });
 } finally {
   ready.value = true;

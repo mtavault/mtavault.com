@@ -52,6 +52,7 @@ async function readFileNames(file: File) {
 /** Finds the usual mistakes before a large file is uploaded. The API still checks everything. */
 export async function checkUploadFile(file: File, type: VariantType) {
   if (!/\.zip$/i.test(file.name)) throw new Error(`Your ${type} has to be a .zip file.`);
+
   if (file.size > MAX_FILE_SIZE) throw new Error(`Your ${type} can be up to 100 MB.`);
 
   const names = await readFileNames(file);

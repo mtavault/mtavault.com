@@ -17,7 +17,7 @@ const login = useDiscordLogin();
         icon="fas:cloud-arrow-up"
         title="Log in to upload"
         description="Your uploads are linked to your account, so you can edit them later."
-        :actions="[{ label: 'Login with Discord', icon: 'fab:discord', variant: 'solid', onClick: login }]"
+        :actions="[{ label: 'Log in with Discord', icon: 'fab:discord', variant: 'solid', onClick: login }]"
       />
     </AppDashboardPanel>
   </AppDashboard>

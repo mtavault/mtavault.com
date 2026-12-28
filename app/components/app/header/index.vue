@@ -1,12 +1,32 @@
 <script lang="ts" setup>
-import { communityLinks, pageLinks, supportLink, uploadLink } from '~/utils/links';
+import type { NavigationMenuItem } from '@nuxt/ui';
+import { useMapMenu } from '~/composables/useMapMenu';
+import { browseLink, communityLinks, homeLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
+import { typePaths } from '~/utils/resource';
 
 const route = useRoute();
 
-const menuItems = [
-  [...pageLinks, uploadLink],
+const mapGroups = useMapMenu();
+
+// The links only differ in the query, which is not part of the normal check
+const typeItems = computed(() =>
+  typeLinks.map(({ type, ...link }) => ({
+    ...link,
+    slot: type,
+    active: (route.path === '/search' && route.query.variant === type) || route.path.startsWith(`/${typePaths[type]}/`),
+  })),
+);
+
+const desktopItems = computed<NavigationMenuItem[]>(() => [homeLink, ...typeItems.value]);
+
+const mapChildren = computed<NavigationMenuItem[]>(() => mapGroups.value.map(({ label, icon, links }) => ({ label, icon, type: 'trigger', children: links.map(({ dot, ...link }) => link) })));
+
+const mobileItems = computed<NavigationMenuItem[][]>(() => [
+  [homeLink, ...typeItems.value.map((item) => (item.slot === 'map' ? { ...item, children: mapChildren.value } : item)), { ...browseLink, exactQuery: true }, uploadLink],
   [...communityLinks, supportLink],
-];
+]);
+
+const openMenu = ref('');
 
 // Browse All has its own search field
 const showSearch = computed(() => route.path !== '/search');
@@ -21,10 +41,29 @@ const isAtTop = computed(() => y.value < 8);
       <AppHeaderLogo />
     </template>
 
-    <UNavigationMenu variant="pill" color="neutral" :items="pageLinks" :ui="{ list: 'gap-1', link: 'px-3.5 py-2 before:rounded-lg', linkLeadingIcon: 'size-4 text-current' }" />
+    <UNavigationMenu
+      v-model="openMenu"
+      variant="pill"
+      color="neutral"
+      content-orientation="vertical"
+      :viewport="{ align: 'start' }"
+      :items="desktopItems"
+      :ui="{
+        list: 'gap-1',
+        link: 'px-3 py-2 before:rounded-lg',
+        linkLeadingIcon: 'size-4 text-current',
+        linkTrailingIcon: 'size-3',
+        viewport: 'mt-1 shrink-0 rounded-lg bg-(--surface-solid) ring-accented shadow-xl shadow-black/50',
+        content: 'w-xl',
+      }"
+    >
+      <template #map-content>
+        <AppHeaderMapMenu :groups="mapGroups" @select="openMenu = ''" />
+      </template>
+    </UNavigationMenu>
 
     <template #body>
-      <UNavigationMenu orientation="vertical" :items="menuItems" :ui="{ link: 'py-2.5 text-base' }" />
+      <UNavigationMenu orientation="vertical" :items="mobileItems" :ui="{ link: 'py-2.5 text-base', linkTrailingIcon: 'size-4' }" />
     </template>
 
     <template #right>

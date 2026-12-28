@@ -32,6 +32,7 @@ const toggle = async () => {
     toast.add({ id: 'like-login', title: 'Log in to like this', description: 'You can log in with Discord at the top of the page.', icon: 'fas:heart', color: 'neutral' });
     return;
   }
+
   // The API toggles, so a second request may only start after the first one is done
   if (isSaving.value) return;
 

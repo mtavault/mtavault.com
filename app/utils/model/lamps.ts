@@ -220,6 +220,7 @@ function createTexture(getBrightness: (x: number, y: number) => number) {
 
     image.data.set([brightness, brightness, brightness, 255], i * 4);
   }
+
   context.putImageData(image, 0, 0);
 
   const texture = new CanvasTexture(canvas);

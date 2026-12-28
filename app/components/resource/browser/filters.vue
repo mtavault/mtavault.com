@@ -19,7 +19,7 @@ const { variant, filteredType, gamemodes, difficulties, models, tags, author, fr
 const countOf = (options: Option[] | undefined, value: string) => options?.find((option) => option.value === value)?.count ?? 0;
 
 const typeItems = computed(() => [
-  { value: '', label: 'Everything', icon: 'fas:layer-group', count: props.options?.types.reduce((sum, type) => sum + type.count, 0) ?? 0 },
+  { value: '', label: 'All', icon: 'fas:layer-group', count: props.options?.types.reduce((sum, type) => sum + type.count, 0) ?? 0 },
   { value: 'map', label: typePlurals.map, icon: 'fas:map', count: countOf(props.options?.types, 'map') },
   { value: 'resource', label: typePlurals.resource, icon: 'fas:code', count: countOf(props.options?.types, 'resource') },
   { value: 'model', label: typePlurals.model, icon: 'fas:cube', count: countOf(props.options?.types, 'model') },

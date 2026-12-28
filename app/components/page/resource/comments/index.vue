@@ -60,7 +60,7 @@ const onDeleted = (comment: Comment) => {
     </div>
     <div v-else-if="ready" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-elevated px-4 py-3 text-sm text-muted">
       Log in to write a comment.
-      <UButton label="Login with Discord" icon="fab:discord" color="neutral" @click="login" />
+      <UButton label="Log in with Discord" icon="fab:discord" color="neutral" @click="login" />
     </div>
 
     <ul v-if="comments.length" class="flex flex-col gap-6">

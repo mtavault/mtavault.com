@@ -60,6 +60,7 @@ const getName = (user: ListedUser) => user.displayName || user.username;
 /** Why the role can't be changed */
 const getLockReason = (user: ListedUser) => {
   if (user.id === me.value?.id) return "You can't change your own role";
+
   if (getRole(user.roleId)?.canManage === false) return 'This role has permissions you do not have';
 
   return undefined;

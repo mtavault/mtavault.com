@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { communityLinks, pageLinks, supportLink, uploadLink } from '~/utils/links';
+import { browseLink, communityLinks, homeLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
 
 const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
 
 const version = [config.public.GIT_BRANCH, config.public.GIT_COMMIT, config.public.GIT_DATE].join('.');
-const footerLinks = [...pageLinks, uploadLink, supportLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
+const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
 </script>
 <template>
   <footer class="glass mt-12 border-t border-default">
