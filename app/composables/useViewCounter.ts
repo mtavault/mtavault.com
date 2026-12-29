@@ -3,7 +3,7 @@ export const useViewCounter = (resource: any) => {
   const { $api } = useNuxtApp();
   const viewed = useLocalStorage<{ day: string; ids: string[] }>('viewed-resources', { day: '', ids: [] });
 
-  // Only runs in the browser, so crawlers and link previews are not counted
+  // Only runs in the browser. Crawlers that run scripts are skipped by the API.
   onMounted(async () => {
     const day = new Date().toISOString().slice(0, 10);
     const ids = viewed.value.day === day ? viewed.value.ids : [];

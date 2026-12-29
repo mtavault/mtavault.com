@@ -74,6 +74,8 @@ export default defineNuxtConfig({
 
   robots: {
     blockNonSeoBots: true,
+    // Opening these counts a download or a view
+    disallow: ['/api/resource/*/download', '/api/resource/*/view'],
   },
 
   app: {
