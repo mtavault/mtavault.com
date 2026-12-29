@@ -1,9 +1,11 @@
 import MarkdownIt from 'markdown-it';
 import { splitAlign } from './align';
 import { getContentImage, parseImageLayout } from './content-image';
+import { limitHeadingLevel } from './heading';
+import { taskLists, underline } from './markdown-plugins';
 
 // Written by users: html stays disabled and links to scripts are dropped by markdown-it
-const markdown = new MarkdownIt({ html: false, linkify: true });
+const markdown = new MarkdownIt({ html: false, linkify: true }).use(underline).use(taskLists);
 
 markdown.renderer.rules.image = (tokens, index, options, env) => {
   const token = tokens[index]!;
@@ -17,10 +19,9 @@ markdown.renderer.rules.image = (tokens, index, options, env) => {
   return `<img src="${src}" width="${image.width}" height="${image.height}" alt="${alt}" data-align="${align}" loading="lazy">`;
 };
 
-// The page already has its own h1
-markdown.core.ruler.push('shift_h1', (state) => {
+markdown.core.ruler.push('heading_levels', (state) => {
   for (const token of state.tokens) {
-    if (token.tag === 'h1') token.tag = 'h2';
+    if (token.type.startsWith('heading_')) token.tag = `h${limitHeadingLevel(Number(token.tag.slice(1)))}`;
   }
 });
 

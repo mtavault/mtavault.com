@@ -1,16 +1,15 @@
 <script lang="ts" setup>
 import type { EditorToolbarItem } from '@nuxt/ui';
 import editorTheme from '#build/ui/editor';
-import { AlignedHeading, AlignedParagraph, setAlign } from '~/utils/editor/aligned-text';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { getAlignItems } from '~/utils/editor/align-items';
+import { AlignedHeading, AlignedParagraph } from '~/utils/editor/aligned-text';
 import { createEditorImage } from '~/utils/editor/image';
 import { renderMarkdown } from '~/utils/editor/markdown';
 import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
 
-const PLACEHOLDER = 'What should people know about it?';
+const PLACEHOLDER = '...';
 const TEXT_CLASS = 'rich-text min-h-48 p-4!';
-
-// Shows the toolbar disabled until the editor is ready
-const IDLE_EDITOR = { isEditable: false } as any;
 
 const props = defineProps<{ imageUrl: string }>();
 const content = defineModel<string>({ required: true });
@@ -44,9 +43,11 @@ const preview = computed(() => {
 });
 
 const ContentImage = createEditorImage(cdn);
+const NestedTaskItem = TaskItem.configure({ nested: true });
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const isUploading = ref(false);
+const isLinkOpen = ref(false);
 
 const uploadImage = async (file: File) => {
   const { path } = await $api<{ path: string }>(props.imageUrl, { method: 'POST', body: createImageBody(file) });
@@ -94,6 +95,13 @@ const SCROLL_SPACE = { top: 5, right: 5, bottom: 96, left: 5 };
 const editorProps = {
   scrollThreshold: SCROLL_SPACE,
   scrollMargin: SCROLL_SPACE,
+  handleKeyDown: (_view: unknown, event: KeyboardEvent) => {
+    if (event.key !== 'k' || !(event.ctrlKey || event.metaKey)) return false;
+
+    event.preventDefault();
+    isLinkOpen.value = true;
+    return true;
+  },
   handlePaste: (_view: unknown, event: ClipboardEvent) => {
     const images = getImages(event.clipboardData);
     // Office apps add a picture of the copied text
@@ -115,45 +123,8 @@ const editorProps = {
   },
 };
 
-const alignItems = computed<EditorToolbarItem[]>(() => {
-  const options = [
-    { align: 'left', icon: 'fas:align-left', label: 'Align left' },
-    { align: 'center', icon: 'fas:align-center', label: 'Center' },
-    { align: 'right', icon: 'fas:align-right', label: 'Align right' },
-  ] as const;
-
-  return options.map(({ align, icon, label }) => ({
-    icon,
-    tooltip: { text: label },
-    active: editor.value?.isActive({ align }) ?? false,
-    onClick: () => setAlign(editor.value, align),
-  }));
-});
-
-const toolbar = computed<EditorToolbarItem[][]>(() => [
-  [
-    { kind: 'heading', level: 2, icon: 'fas:heading', tooltip: { text: 'Heading' } },
-    { kind: 'mark', mark: 'bold', icon: 'fas:bold', tooltip: { text: 'Bold' } },
-    { kind: 'mark', mark: 'italic', icon: 'fas:italic', tooltip: { text: 'Italic' } },
-    { kind: 'mark', mark: 'strike', icon: 'fas:strikethrough', tooltip: { text: 'Strikethrough' } },
-    { kind: 'link', icon: 'fas:link', tooltip: { text: 'Link the selected text' } },
-  ],
-  [
-    { kind: 'bulletList', icon: 'fas:list-ul', tooltip: { text: 'List' } },
-    { kind: 'orderedList', icon: 'fas:list-ol', tooltip: { text: 'Numbered list' } },
-    { kind: 'blockquote', icon: 'fas:quote-left', tooltip: { text: 'Quote' } },
-    { kind: 'codeBlock', icon: 'fas:code', tooltip: { text: 'Code' } },
-    { icon: 'fas:image', tooltip: { text: 'Add images' }, loading: isUploading.value, onClick: () => fileInput.value?.click() },
-  ],
-  alignItems.value,
-  [
-    { kind: 'undo', icon: 'fas:rotate-left', tooltip: { text: 'Undo' } },
-    { kind: 'redo', icon: 'fas:rotate-right', tooltip: { text: 'Redo' } },
-  ],
-]);
-
 const imageToolbar = computed<EditorToolbarItem[][]>(() => [
-  alignItems.value,
+  getAlignItems(editor.value),
   [
     {
       icon: 'fas:expand',
@@ -169,7 +140,7 @@ const shouldShowImageToolbar = ({ editor: current, view, element }: any) => curr
 </script>
 <template>
   <div class="w-full rounded-md bg-elevated focus-within:ring-2 focus-within:ring-primary">
-    <UEditorToolbar :editor="editor ?? IDLE_EDITOR" :items="toolbar" class="flex-wrap border-b border-default p-1.5" />
+    <PageStudioFormEditorToolbar v-model:link-open="isLinkOpen" :editor="editor" :is-uploading="isUploading" @add-images="fileInput?.click()" />
 
     <template v-if="!isReady">
       <div v-if="content" :class="[editorTheme.slots.base, TEXT_CLASS]" inert v-html="preview" />
@@ -180,7 +151,7 @@ const shouldShowImageToolbar = ({ editor: current, view, element }: any) => curr
 
     <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" multiple hidden @change="onFilesPicked" />
 
-    <!-- Only offers what the page can show, which leaves out mentions and underlines. Images, paragraphs and headings have their own extensions. -->
+    <!-- Only offers what the page can show, which leaves out mentions. Images, paragraphs and headings have their own extensions. -->
     <UEditor
       v-show="isReady"
       ref="editorRef"
@@ -189,10 +160,10 @@ const shouldShowImageToolbar = ({ editor: current, view, element }: any) => curr
       :placeholder="PLACEHOLDER"
       aria-label="Description"
       :image="false"
-      :extensions="[ContentImage, AlignedParagraph, AlignedHeading]"
+      :extensions="[ContentImage, AlignedParagraph, AlignedHeading, TaskList, NestedTaskItem]"
       :editor-props="editorProps"
       :mention="false"
-      :starter-kit="{ underline: false, paragraph: false, heading: false }"
+      :starter-kit="{ paragraph: false, heading: false }"
       :ui="{ base: TEXT_CLASS }"
     />
 

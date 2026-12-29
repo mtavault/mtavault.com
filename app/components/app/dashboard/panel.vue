@@ -15,7 +15,7 @@ defineProps<{
     </template>
 
     <template #body>
-      <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <slot />
       </div>
     </template>

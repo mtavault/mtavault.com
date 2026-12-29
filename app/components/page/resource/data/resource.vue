@@ -54,11 +54,11 @@ const rights = computed(() => meta.value?.rights.map((right) => right.replace(/^
       <span class="tabular-nums">{{ meta.exports.toLocaleString('en-US') }}</span>
     </PageResourceDataRow>
 
-    <PageResourceDataRow v-if="meta.minVersion" icon="fas:code-branch" label="Needs MTA">
+    <PageResourceDataRow v-if="meta.minVersion" icon="fas:code-branch" label="Minimum MTA Version">
       <span class="tabular-nums">{{ meta.minVersion }}</span>
     </PageResourceDataRow>
 
-    <PageResourceDataRow v-if="meta.includes.length" icon="fas:link" label="Needs">
+    <PageResourceDataRow v-if="meta.includes.length" icon="fas:link" label="Requires">
       <PageResourceDataList :items="meta.includes" name="resources" />
     </PageResourceDataRow>
 
