@@ -37,9 +37,15 @@ const getAwards = (awards: ResourceAward[] = []) =>
     .slice(0, MAX_AWARDS)
     .map(({ name, period }) => `🏆 ${name}${period ? `, ${formatPeriod(period)}` : ''}`);
 
+const getFacts = (resource: any, authorNames: string[], modelNames: string[]) =>
+  [authorNames.length && `by ${authorList.format(authorNames)}`, getDetails(resource, modelNames), getStats(resource), ...getAwards(resource.awards)].filter(Boolean) as string[];
+
 /** For links that are shared on Discord and similar apps, which keep the line breaks */
 export function getPreviewText(resource: any, authorNames: string[], modelNames: string[]) {
-  const facts = [authorNames.length && `by ${authorList.format(authorNames)}`, getDetails(resource, modelNames), getStats(resource), ...getAwards(resource.awards)];
+  const facts = getFacts(resource, authorNames, modelNames);
 
-  return [facts.filter(Boolean).join('\n'), resource.description].filter(Boolean).join('\n\n');
+  return [facts.join('\n'), resource.description].filter(Boolean).join('\n\n');
 }
+
+/** For the small line above the title, which Discord also shows with a video */
+export const getPreviewLine = (resource: any, authorNames: string[], modelNames: string[]) => joinParts(['mtavault', ...getFacts(resource, authorNames, modelNames)]);
