@@ -5,9 +5,13 @@ type Settings = {
   releaseChannelId: string | null;
   isUploadPaused: boolean;
   uploadPauseMessage: string | null;
+  isAnnounced: boolean;
+  announcement: string | null;
+  announcementUrl: string | null;
 };
 
 const MAX_MESSAGE_LENGTH = 200;
+const MAX_ANNOUNCEMENT_LENGTH = 150;
 
 const NONE = "Don't post them";
 
@@ -25,6 +29,9 @@ const getForm = () => ({
   releaseChannelId: settings.value?.releaseChannelId ?? null,
   isUploadPaused: settings.value?.isUploadPaused ?? false,
   uploadPauseMessage: settings.value?.uploadPauseMessage ?? '',
+  isAnnounced: settings.value?.isAnnounced ?? false,
+  announcement: settings.value?.announcement ?? '',
+  announcementUrl: settings.value?.announcementUrl ?? '',
 });
 
 const form = ref(getForm());
@@ -52,6 +59,22 @@ const save = async () => {
     <AppLoadError v-if="error" title="Could not load the settings" @retry="refresh()" />
 
     <form v-else class="flex flex-col items-start gap-6" @submit.prevent="save">
+      <UPageCard icon="fas:bullhorn" title="Announcement" class="w-full">
+        <div class="flex max-w-xl flex-col gap-6">
+          <USwitch v-model="form.isAnnounced" label="Show an announcement" description="Everyone sees it at the top of the website, except in the studio and the admin area." />
+
+          <template v-if="form.isAnnounced">
+            <UFormField label="Text" required :hint="`${form.announcement.length} / ${MAX_ANNOUNCEMENT_LENGTH}`" help="Whoever closes it sees it again once you change the text or the link.">
+              <UInput v-model="form.announcement" :maxlength="MAX_ANNOUNCEMENT_LENGTH" required placeholder="Vote for the Map of the Month until Sunday!" size="lg" class="w-full" />
+            </UFormField>
+
+            <UFormField label="Link" hint="Optional" help="A page like /awards/map-of-the-month, or an address that starts with https://">
+              <UInput v-model="form.announcementUrl" :maxlength="300" placeholder="/awards/map-of-the-month" size="lg" class="w-full" />
+            </UFormField>
+          </template>
+        </div>
+      </UPageCard>
+
       <UPageCard icon="fab:discord" title="Discord" class="w-full">
         <div class="flex max-w-xl flex-col gap-6">
           <PageAdminChannelSelect v-model="form.uploadChannelId" label="Waiting uploads" :none-label="NONE" hint="The bot posts every upload here that waits for approval." />

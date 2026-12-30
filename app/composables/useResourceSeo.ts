@@ -1,3 +1,5 @@
+import { useModelNames } from '~/composables/useModelNames';
+import { getPreviewText } from '~/utils/link-preview';
 import { getThumbnailPath } from '~/utils/thumbnail';
 
 export const useResourceSeo = (resource: any, label: string) => {
@@ -10,6 +12,17 @@ export const useResourceSeo = (resource: any, label: string) => {
   };
 
   const authorNames = resource.authors.flatMap((author: { name?: string }) => author.name ?? []);
+
+  const modelIds: number[] = resource.type === 'model' ? [...new Set<number>((resource.variants ?? []).map((variant: { objectId: number }) => variant.objectId))] : [];
+  const getModelName = useModelNames(`seo-${resource.id}`, modelIds);
+
+  // The names are still loading at first
+  const getPreview = () =>
+    getPreviewText(
+      resource,
+      authorNames,
+      modelIds.flatMap((id) => getModelName(id) ?? []),
+    );
 
   const seo = {
     title: resource.name,
@@ -25,7 +38,7 @@ export const useResourceSeo = (resource: any, label: string) => {
     twitterTitle: seo.title,
 
     description: seo.description,
-    ogDescription: seo.description,
+    ogDescription: getPreview,
 
     ogImage: seo.image,
     ogImageAlt: seo.title,

@@ -2,7 +2,7 @@
 import { fillGoal, getLevelLabel, type AutomaticAward } from '~/utils/automatic-award';
 import { formatPeriod, getAwardLink, type ResourceAward } from '~/utils/award';
 import { renderMarkdown } from '~/utils/editor/markdown';
-import { formatDate } from '~/utils/format';
+import { formatCount, formatDate } from '~/utils/format';
 
 const props = defineProps<{ resource: any }>();
 
@@ -18,8 +18,6 @@ const automaticAwards = computed(() =>
     level: getLevelLabel(award),
   })),
 );
-
-const formatCount = (count = 0, label: string) => `${count.toLocaleString('en-US')} ${count === 1 ? label : `${label}s`}`;
 </script>
 <template>
   <UPageCard :ui="{ container: 'gap-y-4' }">

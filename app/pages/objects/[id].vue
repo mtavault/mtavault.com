@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { formatCount } from '~/utils/format';
 import { typeIcons } from '~/utils/resource';
 
 type ObjectUsage = { id: number; maps: number; amount: number; pairs: { id: number; maps: number }[] };
@@ -37,8 +38,6 @@ if (error.value || !data.value || (!data.value.name && !data.value.maps)) {
 
 const { maps, amount, pairs, mapList, modelList } = data.value;
 const name = data.value.name ?? `Object ${id}`;
-
-const formatCount = (count: number, label: string) => `${count.toLocaleString('en-US')} ${count === 1 ? label : `${label}s`}`;
 
 const description = maps
   ? `${name} (id ${id}) is used in ${formatCount(maps, 'map')} on mtavault. See how other mappers use it and which objects go with it.`
