@@ -5,7 +5,8 @@ const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
 
 const version = [config.public.GIT_BRANCH, config.public.GIT_COMMIT, config.public.GIT_DATE].join('.');
-const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
+const apiLink = { label: 'API', to: '/docs' };
+const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink, apiLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
 </script>
 <template>
   <footer class="glass mt-12 border-t border-default">
@@ -19,8 +20,6 @@ const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink
           <ULink v-for="link in footerLinks" :key="link.label" raw :to="link.to" :target="link.target" class="text-muted transition-colors hover:text-highlighted">
             {{ link.label }}
           </ULink>
-          <!-- Not available yet -->
-          <span class="cursor-not-allowed text-muted opacity-50">API</span>
         </nav>
 
         <div class="flex gap-2">
