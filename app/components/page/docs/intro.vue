@@ -16,12 +16,6 @@ const notes = [
   { icon: 'fas:shuffle', title: 'Undocumented fields', text: 'You may see fields that aren’t listed here. Better not rely on them, they can change at any time.' },
 ];
 
-const images = [
-  { name: 'Custom thumbnail, if `thumbnail` is set', path: '/{id}/content/{thumbnail}' },
-  { name: 'YouTube thumbnail, for everything else', path: '/{id}/images/yt-thumbnail.webp' },
-  { name: 'User avatar', path: '/.avatars/{userId}.webp' },
-];
-
 const quickStart = `fetchRemote("${props.baseUrl}/resource?type=map&limit=5", {}, function(body, info)
     if not info.success then return end
 
@@ -80,20 +74,6 @@ end)`;
       </ul>
     </section>
 
-    <section id="images" class="flex scroll-mt-32 flex-col gap-5 lg:scroll-mt-24" aria-label="Images">
-      <PageDiscoverSectionHeader icon="fas:image" title="Images" />
-      <PageDocsText
-        text="Put `https://mvcd.net` in front of these paths. Add `?width=450` if you need a smaller version. Not every upload or user has an image, so be ready for a 404."
-        class="text-toned"
-      />
-      <dl class="divide-y divide-default rounded-lg border border-default bg-elevated px-4">
-        <div v-for="{ name, path } in images" :key="path" class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
-          <dt class="text-sm text-toned"><PageDocsText :text="name" /></dt>
-          <dd class="min-w-0">
-            <code class="text-sm wrap-anywhere text-highlighted">{{ path }}</code>
-          </dd>
-        </div>
-      </dl>
-    </section>
+    <PageDocsImages />
   </div>
 </template>
