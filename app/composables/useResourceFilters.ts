@@ -20,7 +20,7 @@ const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'object', 'model', 'ta
 const TYPE_FILTERS: Record<string, string> = { gamemode: 'map', difficulty: 'map', object: 'map', model: 'model' };
 
 /** Filter state of the browse page. The URL is the only source of truth, so links and the back button just work. */
-export function useResourceFilters(firstSort = 'latest') {
+export function useResourceFilters(firstSort: MaybeRefOrGetter<string | undefined> = 'latest') {
   const route = useRoute();
   const router = useRouter();
 
@@ -51,7 +51,7 @@ export function useResourceFilters(firstSort = 'latest') {
     });
 
   const search = single('search');
-  /** Only for the own uploads in the studio */
+  /** Only for the studio and the admin area, visitors just see public uploads */
   const status = single('status');
   const variant = computed<string>({
     get: () => values('variant')[0] ?? '',
@@ -88,7 +88,7 @@ export function useResourceFilters(firstSort = 'latest') {
   const limit = number('limit', RESOURCE_PAGE_SIZE);
 
   // Searches are ordered by relevance unless another order is picked
-  const defaultSort = computed(() => (search.value ? 'relevance' : firstSort));
+  const defaultSort = computed(() => (search.value ? 'relevance' : (toValue(firstSort) ?? 'latest')));
   const sort = computed<string>({
     get: () => values('sortBy')[0] || defaultSort.value,
     set: (value) => setQuery({ sortBy: value === defaultSort.value ? undefined : value }),

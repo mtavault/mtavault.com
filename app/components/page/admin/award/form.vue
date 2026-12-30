@@ -170,7 +170,12 @@ const save = async () => {
             <UInputNumber v-model="state.votingDays" :min="1" :max="MAX_VOTING_DAYS" size="lg" class="w-36" />
           </UFormField>
 
-          <PageAdminAwardChannelSelect v-if="state.hasVoting" v-model="state.discordChannelId" />
+          <PageAdminChannelSelect
+            v-if="state.hasVoting"
+            v-model="state.discordChannelId"
+            none-label="Only on the website"
+            hint="The bot tags everyone here when a vote opens and when you post the winners."
+          />
         </template>
 
         <UFormField v-if="!isAutomatic && state.interval === 'once'" label="Who can win">

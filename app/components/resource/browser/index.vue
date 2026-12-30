@@ -11,14 +11,14 @@ const props = defineProps<{
 }>();
 
 const { $api } = useNuxtApp();
-const { search, status, page, limit, sort, apiQuery, active, reset } = useResourceFilters(props.firstSort);
+const { search, status, page, limit, sort, apiQuery, active, reset } = useResourceFilters(() => props.firstSort);
 
 // Has to be before the first await, the parent wouldn't get it otherwise
 defineExpose({ refresh: () => Promise.all([refresh(), refreshOptions()]) });
 
 const [{ data, status: loadStatus, error, refresh }, { data: options, refresh: refreshOptions }] = await Promise.all([
   useAsyncData(`results-${props.url}`, () => $api<any>(props.url, { query: apiQuery.value }), { watch: [apiQuery] }),
-  useAsyncData(`filters-${props.url}`, () => $api<any>(`${props.url}/filters`)),
+  useAsyncData(`filters-${props.url}`, () => $api<any>(`${props.url}/filters`, { query: { status: status.value || undefined } }), { watch: [status] }),
 ]);
 
 const isLoading = computed(() => loadStatus.value === 'pending');

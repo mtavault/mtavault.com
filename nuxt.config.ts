@@ -78,6 +78,21 @@ export default defineNuxtConfig({
     disallow: ['/api/resource/*/download', '/api/resource/*/view'],
   },
 
+  seo: {
+    // Usernames can have capitals, and are not found without them
+    canonicalLowercase: false,
+  },
+
+  sitemap: {
+    exclude: ['/admin/**', '/studio/**', '/login/**'],
+    sitemaps: {
+      pages: { includeAppSources: true, sources: ['/api/__sitemap__/awards'] },
+      uploads: { sources: ['/api/__sitemap__/uploads'] },
+      users: { sources: ['/api/__sitemap__/users'] },
+      objects: { sources: ['/api/__sitemap__/objects'] },
+    },
+  },
+
   app: {
     head: {
       // The design is only made for dark mode

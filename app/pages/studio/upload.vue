@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
 import { useOwnAuthors } from '~/composables/useOwnAuthors';
+import { useUploadPause } from '~/composables/useUploadPause';
 import type { ResourceUpload } from '~/composables/useResourceUpload';
-import { typePaths, type VariantType } from '~/utils/resource';
+import { typeLabels, typePaths, type VariantType } from '~/utils/resource';
 import { useResourceTags } from '~/composables/useResourceTags';
 
 definePageMeta({ layout: 'studio' });
@@ -11,7 +12,10 @@ useSeoMeta({ title: 'Upload', robots: 'noindex' });
 const ability = useAbility();
 const toast = useToast();
 
-const [{ data: tags }, { data: ownAuthors, error, refresh }] = await Promise.all([useResourceTags(), useOwnAuthors()]);
+const [{ data: tags }, { data: ownAuthors, error, refresh }, { data: pause }] = await Promise.all([useResourceTags(), useOwnAuthors(), useUploadPause()]);
+
+// A pause is only for users who can't manage what they upload
+const isTeam = Object.keys(typeLabels).some((value) => ability.can('manage', value));
 
 const type = ref<VariantType>('map');
 const upload = ref<ResourceUpload>();
@@ -68,7 +72,11 @@ useEventListener('beforeunload', (event) => {
       @created="onCreated"
       @restart="isDiscardOpen = true"
     />
-    <PageStudioUploadFilePicker v-else v-model:type="type" @uploaded="upload = $event" />
+    <UEmpty v-else-if="pause.message && !isTeam" icon="fas:circle-pause" title="Uploads are paused" :description="pause.message" />
+    <template v-else>
+      <UAlert v-if="pause.message" color="warning" variant="soft" icon="fas:circle-pause" title="Uploads are paused" description="Only the team can upload at the moment." />
+      <PageStudioUploadFilePicker v-model:type="type" @uploaded="upload = $event" />
+    </template>
 
     <AppConfirmModal v-model:open="isDiscardOpen" title="Discard this upload?" description="Your details will be lost." confirm-label="Discard" @confirm="discard" />
   </AppDashboardPanel>

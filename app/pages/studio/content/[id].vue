@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useAbility } from '@casl/vue';
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { typePaths, type VariantType } from '~/utils/resource';
 import { useResource } from '~/composables/useResource';
@@ -7,6 +8,7 @@ import { useResource } from '~/composables/useResource';
 definePageMeta({ layout: 'studio', key: (route) => `studio-${route.params.id}` });
 
 const route = useRoute();
+const ability = useAbility();
 const { data, error } = await useResource(route.params.id as string);
 
 if (error.value || !data.value) {
@@ -29,6 +31,8 @@ const tabs: NavigationMenuItem[] = [
   { label: 'Details', to: `/studio/content/${route.params.id}`, icon: 'fas:pen', exact: true },
   { label: 'Versions', to: `/studio/content/${route.params.id}/versions`, icon: 'fas:clock-rotate-left' },
   { label: 'Statistics', to: `/studio/content/${route.params.id}/statistics`, icon: 'fas:chart-column' },
+  // Only for the team
+  ...(ability.can('manage', data.value.type) ? [{ label: 'Changes', to: `/studio/content/${route.params.id}/changes`, icon: 'fas:list-check' }] : []),
 ];
 </script>
 <template>

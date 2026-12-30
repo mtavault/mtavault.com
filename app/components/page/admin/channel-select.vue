@@ -1,20 +1,35 @@
 <script lang="ts" setup>
 import type { DiscordChannel } from '~/utils/voting';
 
+const props = withDefaults(
+  defineProps<{
+    label?: string;
+    /** For the option without a channel */
+    noneLabel: string;
+    /** What the bot does there */
+    hint: string;
+  }>(),
+  { label: 'Discord channel' },
+);
+
 const channelId = defineModel<string | null>({ required: true });
 
 const { $api } = useNuxtApp();
-const { data: channels, error, pending } = useAsyncData('discord-channels', () => $api<DiscordChannel[]>('/discord/channels'), { server: false });
+// A page can have several of these, which share one request
+const { data: channels, error } = useAsyncData('discord-channels', () => $api<DiscordChannel[]>('/discord/channels'), { server: false, dedupe: 'defer' });
+
+// Not `pending`, which is false on the server
+const isLoading = computed(() => !channels.value && !error.value);
 
 /** A select can't have an empty value */
 const NONE = 'none';
 
 const items = computed(() => {
   const list = (channels.value ?? []).map(({ id, name, group }) => ({ value: id, label: `#${name}`, description: group ?? undefined }));
-  // Deleted on Discord, or the list couldn't be loaded
-  const isUnknown = channelId.value && !pending.value && !list.some(({ value }) => value === channelId.value);
+  // Not loaded yet, or deleted on Discord
+  const isUnknown = channelId.value && !list.some(({ value }) => value === channelId.value);
 
-  return [{ value: NONE, label: 'Only on the website' }, ...(isUnknown ? [{ value: channelId.value!, label: 'Unknown channel' }] : []), ...list];
+  return [{ value: NONE, label: props.noneLabel }, ...(isUnknown ? [{ value: channelId.value!, label: isLoading.value ? 'Loading...' : 'Unknown channel' }] : []), ...list];
 });
 
 const selected = computed({
@@ -27,18 +42,18 @@ const help = computed(() => {
 
   if (channels.value && !channels.value.length) return 'No channels found. The bot has to be set up and on your Discord server.';
 
-  return 'The bot tags everyone here when a vote opens and when you post the winners. It needs permission to post in this channel.';
+  return props.hint;
 });
 </script>
 <template>
-  <UFormField label="Discord channel" :help="help">
+  <UFormField :label="label" :help="help">
     <USelectMenu
       v-model="selected"
       :items="items"
       value-key="value"
       :filter-fields="['label', 'description']"
       :search-input="{ placeholder: 'Search channel...' }"
-      :loading="pending"
+      :loading="isLoading"
       icon="fab:discord"
       size="lg"
       class="w-full"

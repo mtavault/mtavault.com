@@ -1,3 +1,5 @@
+import { FULL_ACCESS } from './role';
+
 /** Every section needs the permission to manage one of its subjects */
 export const adminSections = [
   { label: 'Uploads', icon: 'fas:cloud-arrow-up', to: '/admin/uploads', subjects: ['map', 'resource', 'model'] },
@@ -7,6 +9,8 @@ export const adminSections = [
   { label: 'Awards', icon: 'fas:award', to: '/admin/awards', subjects: ['award'] },
   { label: 'Users', icon: 'fas:users', to: '/admin/users', subjects: ['user'] },
   { label: 'Roles', icon: 'fas:user-shield', to: '/admin/roles', subjects: ['role'] },
+  // Only for full access
+  { label: 'Settings', icon: 'fas:gear', to: '/admin/settings', subjects: [FULL_ACCESS] },
 ];
 
 /** What the API looks for in published uploads */
