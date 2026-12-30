@@ -15,9 +15,14 @@ const emit = defineEmits<{ toggle: [] }>();
 const label = computed(() => (props.isPicked ? 'Voted' : 'Vote'));
 </script>
 <template>
-  <!-- A new tab keeps the vote open -->
-  <ResourceCardVertical :res="resource" target="_blank" :is-marked="isPicked">
-    <template #footer>
+  <div
+    class="overflow-hidden rounded-lg border bg-(--surface-solid) transition-colors"
+    :class="isPicked ? 'border-(--award-color) ring-1 ring-(--award-color)' : 'border-default hover:border-accented'"
+  >
+    <!-- A new tab keeps the vote open -->
+    <ResourceCardVertical :res="resource" target="_blank" is-framed />
+
+    <div class="px-3 pb-3">
       <UButton
         :label="label"
         :icon="isPicked ? 'fas:check' : 'fas:plus'"
@@ -31,6 +36,6 @@ const label = computed(() => (props.isPicked ? 'Voted' : 'Vote'));
         :class="isPicked && ['bg-(--award-color)! hover:brightness-110', isBright ? 'text-black!' : 'text-white!']"
         @click="emit('toggle')"
       />
-    </template>
-  </ResourceCardVertical>
+    </div>
+  </div>
 </template>

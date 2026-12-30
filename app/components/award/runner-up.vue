@@ -4,24 +4,21 @@ import type { AwardWinner } from '~/utils/award';
 defineProps<{
   resource: AwardWinner['resource'] & { videoID?: string | null };
   place: number;
-  /** Has a big picture on wide screens, which fills the height that is left */
-  isLarge?: boolean;
 }>();
 
 const card = useTemplateRef('card');
 const isHovered = useElementHover(card);
 </script>
 <template>
-  <article ref="card" class="relative isolate flex items-center gap-3 rounded-lg p-2 pr-3 transition-colors hover:bg-white/6" :class="{ 'xl:h-full xl:flex-col xl:items-stretch xl:pr-2': isLarge }">
-    <!-- The picture must not make the card higher -->
-    <div class="relative aspect-video h-11 shrink-0 overflow-hidden rounded-md" :class="{ 'xl:aspect-auto xl:h-auto xl:min-h-24 xl:flex-1': isLarge }">
-      <ResourceThumbnail :resource="resource" :width="isLarge ? 450 : 160" loading="lazy" alt="" class="absolute inset-0 size-full object-cover" />
+  <article ref="card" class="relative isolate flex items-center gap-3 rounded-lg p-2 pr-3 transition-colors hover:bg-white/6">
+    <div class="relative aspect-video h-11 shrink-0 overflow-hidden rounded-md">
+      <ResourceThumbnail :resource="resource" :width="160" loading="lazy" alt="" class="absolute inset-0 size-full object-cover" />
       <Transition v-if="resource.videoID" name="fade">
         <LazyResourcePreview v-if="isHovered" :id="resource.id" class="absolute inset-0 size-full object-cover" />
       </Transition>
     </div>
 
-    <div class="flex min-w-0 flex-1 items-center gap-3" :class="{ 'xl:flex-none': isLarge }">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
       <div class="min-w-0 flex-1 text-sm">
         <h4 class="truncate text-sm! font-medium text-highlighted">
           <!-- The link covers the whole row -->

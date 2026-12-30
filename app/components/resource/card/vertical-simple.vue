@@ -7,12 +7,13 @@ const wrapper = useTemplateRef('wrapper');
 const isHovered = useElementHover(wrapper);
 </script>
 <template>
-  <article ref="wrapper" class="relative isolate aspect-video min-w-0 overflow-hidden rounded-lg border border-default bg-default">
+  <article ref="wrapper" class="relative isolate aspect-video min-w-0 overflow-hidden rounded-lg border border-default bg-default transition-colors hover:border-accented">
     <!-- Link Overlay -->
     <ResourceLink
       :id="res.sfu"
       :type="res.type"
       :aria-label="res.name"
+      :title="res.name"
       class="absolute inset-0 z-30 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     />
 
@@ -30,7 +31,7 @@ const isHovered = useElementHover(wrapper);
     </div>
 
     <div class="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t from-default via-default/70 to-transparent p-4 pt-16">
-      <div v-if="$slots['above-title']" class="flex"><slot name="above-title" /></div>
+      <div v-if="$slots['above-title']" class="flex flex-wrap gap-2"><slot name="above-title" /></div>
       <h3 class="truncate leading-tight font-bold text-highlighted">{{ res.name }}</h3>
 
       <!-- Leaves space for the arrows of the carousel -->

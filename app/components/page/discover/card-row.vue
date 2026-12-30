@@ -28,19 +28,9 @@ const updateArrows = () => {
   canScrollPrev.value = api?.canScrollPrev() ?? false;
   canScrollNext.value = api?.canScrollNext() ?? false;
 };
-
-const isCutOffHovered = ref(false);
-
-const updateHovered = (event: MouseEvent) => {
-  const item = (event.target as HTMLElement).closest('[data-slot="item"]');
-  const viewport = item?.closest('[data-slot="viewport"]');
-
-  isCutOffHovered.value = !!item && !!viewport && item.getBoundingClientRect().right > viewport.getBoundingClientRect().right;
-};
 </script>
 <template>
-  <!-- An opened card has to cover the next section -->
-  <section class="relative flex flex-col gap-4 hover:z-10" :aria-label="title">
+  <section class="flex flex-col gap-4" :aria-label="title">
     <PageDiscoverSectionHeader :icon="icon" :title="title">
       <slot name="header" />
 
@@ -54,7 +44,7 @@ const updateHovered = (event: MouseEvent) => {
       </div>
     </PageDiscoverSectionHeader>
 
-    <!-- Only clipped sideways, opened cards are higher than the row -->
+    <!-- The heights of the cards are not whole pixels, without room around them their border is cut off -->
     <UCarousel
       ref="carousel"
       :key="listKey"
@@ -64,41 +54,19 @@ const updateHovered = (event: MouseEvent) => {
       align="start"
       slides-to-scroll="auto"
       class="transition-opacity"
-      :class="{ 'opacity-50': loading, 'shelf-fade': canScrollNext, 'shelf-fade-off': isCutOffHovered }"
-      :ui="{ viewport: '-mx-4 overflow-x-clip overflow-y-visible px-4', container: 'items-stretch', item: 'basis-4/5 sm:basis-[45%] md:basis-[31%] lg:basis-[23.5%]' }"
+      :class="{ 'opacity-50': loading, 'shelf-fade': canScrollNext }"
+      :ui="{ viewport: '-mx-4 -my-1 px-4 py-1', container: 'items-stretch', item: 'basis-4/5 sm:basis-[45%] md:basis-[31%] lg:basis-[23.5%]' }"
       @select="updateArrows"
-      @mouseover="updateHovered"
-      @mouseleave="isCutOffHovered = false"
     >
       <slot :item="item" />
     </UCarousel>
   </section>
 </template>
 <style scoped>
-/* Only registered colors can be animated */
-@property --shelf-edge {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
-/* Fades out the card at the edge. The mask also cuts off above and below, so it needs room for the opened cards. */
+/* Fades out the card at the edge */
 @media (min-width: 40rem) {
   .shelf-fade :deep([data-slot='viewport']) {
-    margin-block: -10rem -15rem;
-    padding-block: 10rem 15rem;
-    pointer-events: none;
-    mask-image: linear-gradient(to right, black calc(100% - 5rem), var(--shelf-edge));
-    transition: --shelf-edge 150ms;
-  }
-
-  /* The arrows would shine through the opened card */
-  .shelf-fade-off :deep([data-slot='viewport']) {
-    --shelf-edge: black;
-  }
-
-  .shelf-fade :deep([data-slot='item']) {
-    pointer-events: auto;
+    mask-image: linear-gradient(to right, black calc(100% - 5rem), transparent);
   }
 }
 </style>

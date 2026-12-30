@@ -13,7 +13,6 @@ const title = computed(() => {
 <template>
   <PageDiscoverCardRow v-if="resources?.length" icon="fas:calendar-day" :title="title" :items="resources">
     <template #default="{ item }">
-      <p class="mb-2 text-sm font-medium text-toned">{{ item.yearsAgo }} {{ item.yearsAgo === 1 ? 'year' : 'years' }} ago</p>
       <ResourceCardVertical :key="item.id" :res="item" />
     </template>
   </PageDiscoverCardRow>
