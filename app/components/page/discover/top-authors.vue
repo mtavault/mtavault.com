@@ -3,9 +3,7 @@ import type { TopAuthor } from '~/utils/discover';
 
 const PODIUM_SIZE = 3;
 
-const { $api } = useNuxtApp();
-
-const { data: authors } = await useAsyncData('top-authors', () => $api<TopAuthor[]>('/discover/top-authors'));
+defineProps<{ authors?: TopAuthor[] | null }>();
 </script>
 <template>
   <section v-if="authors?.length" class="flex flex-col gap-4" aria-label="Top Authors This Month">

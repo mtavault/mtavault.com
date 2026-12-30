@@ -1,9 +1,7 @@
 <script lang="ts" setup>
-type Theme = { tag: string; count: number; cover: { id: string; thumbnail: string | null } | null };
+import type { Theme } from '~/utils/discover';
 
-const { $api } = useNuxtApp();
-
-const { data: themes } = await useAsyncData('themes', () => $api<Theme[]>('/discover/themes'));
+defineProps<{ themes?: Theme[] | null }>();
 </script>
 <template>
   <section v-if="themes?.length" class="flex flex-col gap-4" aria-label="Maps by Theme">

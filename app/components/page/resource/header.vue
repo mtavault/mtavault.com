@@ -13,7 +13,7 @@ const hiddenAuthorCount = computed(() => data.value.authors.length - shownAuthor
 <template>
   <header class="flex gap-4 max-sm:flex-col sm:items-center sm:gap-6">
     <div v-if="hasThumbnail" class="aspect-video w-full shrink-0 overflow-hidden rounded-lg shadow-lg shadow-black/40 sm:w-64">
-      <ResourceThumbnail :resource="data" :width="500" class="size-full object-cover" />
+      <ResourceThumbnail :resource="data" :width="500" loading="eager" class="size-full object-cover" />
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-3">

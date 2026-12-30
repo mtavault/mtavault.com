@@ -57,7 +57,7 @@ watch(current, (index) => {
       @select="current = $event"
     >
       <!-- The others are only transparent, their links could still be focused -->
-      <ResourceCardVerticalSimple :res="item.resource" :inert="index !== current">
+      <ResourceCardVerticalSimple :res="item.resource" :is-first="index === 0" :inert="index !== current">
         <template v-if="!item.award" #badges>
           <span class="inline-flex items-center gap-1.5 rounded-md bg-primary px-2 py-1 text-xs font-medium text-white">
             <UIcon name="fas:star" class="size-3" />

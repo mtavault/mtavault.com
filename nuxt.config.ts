@@ -11,6 +11,9 @@ export default defineNuxtConfig({
       // prerender: true,
       // swr: true,
     },
+    '/img/**': {
+      headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' },
+    },
     '/login/oauth2': {
       ssr: false,
     },

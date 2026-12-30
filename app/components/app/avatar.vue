@@ -14,26 +14,18 @@ const props = withDefaults(
 const status = ref<'unknown' | 'loading' | 'loaded' | 'missing'>('unknown');
 const image = useTemplateRef('image');
 
-// The load and error events are missed if the image is faster than the page, so it's checked directly
-const checkImage = async () => {
+// The load and error events are missed if the image is faster than the page, so it's checked directly.
+// Otherwise it waits for them, decode() fails in Firefox as long as a lazy image has not started to load.
+const checkImage = () => {
   const element: HTMLImageElement | undefined = image.value?.imgEl;
   if (!element) return;
 
-  if (element.complete && element.naturalWidth) {
-    status.value = 'loaded';
+  if (!element.complete) {
+    status.value = 'loading';
     return;
   }
 
-  const { userId } = props;
-  status.value = 'loading';
-
-  // Waits until it's loaded and fails if it's missing
-  const isLoaded = await element.decode().then(
-    () => true,
-    () => false,
-  );
-
-  if (userId === props.userId) status.value = isLoaded ? 'loaded' : 'missing';
+  status.value = element.naturalWidth ? 'loaded' : 'missing';
 };
 
 onMounted(checkImage);
@@ -59,9 +51,12 @@ watch(
         provider="cdn"
         :width="width"
         :height="width"
+        loading="lazy"
         alt=""
         class="absolute inset-0 size-full object-cover data-error:hidden"
         :class="{ 'opacity-0': status === 'loading' }"
+        @load="status = 'loaded'"
+        @error="status = 'missing'"
       />
     </span>
   </UAvatar>

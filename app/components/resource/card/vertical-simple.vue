@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 const props = defineProps<{
   res: any;
+  /** Visible right away, so its picture is loaded first */
+  isFirst?: boolean;
 }>();
 
 const wrapper = useTemplateRef('wrapper');
@@ -18,7 +20,7 @@ const isHovered = useElementHover(wrapper);
     />
 
     <!-- Image -->
-    <ResourceThumbnail :resource="res" :width="960" alt="" class="absolute inset-0 size-full object-cover" />
+    <ResourceThumbnail :resource="res" :width="960" :loading="isFirst ? 'eager' : 'lazy'" :fetchpriority="isFirst ? 'high' : undefined" alt="" class="absolute inset-0 size-full object-cover" />
 
     <!-- Preview -->
     <Transition name="fade">

@@ -7,6 +7,7 @@ const props = defineProps<{
   title: string;
   /** Trending only counts the views of the last month */
   popularBy: 'popular' | 'trending';
+  latest?: any[] | null;
 }>();
 
 const { $api } = useNuxtApp();
@@ -18,10 +19,7 @@ const sortTabs = [
   { label: props.popularBy === 'trending' ? 'Recently popular' : 'Popular', value: 'popular' },
 ];
 
-const getShelf = (sortBy: string) => $api<any[]>(`resource/shelf/${sortBy}/${props.type}`);
-
-const { data: latest } = await useAsyncData(`latest-${props.type}`, () => getShelf('latest'));
-const { data: popular, error, execute: loadPopular } = useLazyAsyncData(`${props.popularBy}-${props.type}`, () => getShelf(props.popularBy), { immediate: false });
+const { data: popular, error, execute: loadPopular } = useLazyAsyncData(`${props.popularBy}-${props.type}`, () => $api<any[]>(`resource/shelf/${props.popularBy}/${props.type}`), { immediate: false });
 
 watch(sort, () => {
   if (sort.value === 'popular' && !popular.value) loadPopular();
@@ -36,7 +34,7 @@ watch(error, () => {
 
 // The latest ones stay visible until the popular ones are loaded
 const shownSort = computed(() => (sort.value === 'popular' && popular.value ? 'popular' : 'latest'));
-const resources = computed(() => (shownSort.value === 'popular' ? popular.value : latest.value) ?? []);
+const resources = computed(() => (shownSort.value === 'popular' ? popular.value : props.latest) ?? []);
 const isFullRow = computed(() => resources.value.length >= SHELF_ROW_SIZE);
 // Null is the card to share something, it fills up a short row
 const items = computed(() => (isFullRow.value ? resources.value : [...resources.value, null]));
