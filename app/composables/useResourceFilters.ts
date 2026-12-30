@@ -14,10 +14,10 @@ const API_SORT = {
   name: { sortBy: 'name', sortOrder: 'asc' },
 };
 
-const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'model', 'tags', 'author', 'exactAuthor', 'from', 'to', 'featured'];
+const FILTER_KEYS = ['variant', 'gamemode', 'difficulty', 'object', 'model', 'tags', 'author', 'exactAuthor', 'from', 'to', 'featured'];
 
 /** These only exist for one type, so they can't be combined with the ones of another type */
-const TYPE_FILTERS: Record<string, string> = { gamemode: 'map', difficulty: 'map', model: 'model' };
+const TYPE_FILTERS: Record<string, string> = { gamemode: 'map', difficulty: 'map', object: 'map', model: 'model' };
 
 /** Filter state of the browse page. The URL is the only source of truth, so links and the back button just work. */
 export function useResourceFilters(firstSort = 'latest') {
@@ -70,8 +70,10 @@ export function useResourceFilters(firstSort = 'latest') {
 
   const gamemodes = typeFilter('gamemode');
   const difficulties = typeFilter('difficulty');
+  /** Maps have to contain all of them */
+  const objects = typeFilter('object');
   const models = typeFilter('model');
-  const getModelName = useModelNames('filters', () => models.value.map(Number));
+  const getModelName = useModelNames('filters', () => [...models.value, ...objects.value].map(Number));
   const tags = multiple('tags');
   // Links on author names ask for an exact match, typing a name also finds parts of it
   const exactAuthor = flag('exactAuthor');
@@ -98,6 +100,7 @@ export function useResourceFilters(firstSort = 'latest') {
     type: variant.value || undefined,
     gamemode: gamemodes.value,
     difficulty: difficulties.value,
+    usedObject: objects.value,
     objectId: models.value,
     tags: tags.value,
     author: author.value || undefined,
@@ -119,6 +122,7 @@ export function useResourceFilters(firstSort = 'latest') {
     if (variant.value) add('variant', typePlurals[variant.value as keyof typeof typePlurals] ?? variant.value, () => (variant.value = ''));
     for (const g of gamemodes.value) add(`gamemode-${g}`, gamemodeLabels[g as keyof typeof gamemodeLabels] ?? g, () => (gamemodes.value = without(gamemodes.value, g)));
     for (const d of difficulties.value) add(`difficulty-${d}`, difficultyLabels[d as keyof typeof difficultyLabels] ?? d, () => (difficulties.value = without(difficulties.value, d)));
+    for (const id of objects.value) add(`object-${id}`, `uses ${getModelName(Number(id)) ?? id}`, () => (objects.value = without(objects.value, id)));
     for (const id of models.value) add(`model-${id}`, `replaces ${getModelName(Number(id)) ?? id}`, () => (models.value = without(models.value, id)));
     for (const t of tags.value) add(`tag-${t}`, `#${t}`, () => (tags.value = without(tags.value, t)));
     if (author.value) add('author', `by ${author.value}`, () => (author.value = ''));

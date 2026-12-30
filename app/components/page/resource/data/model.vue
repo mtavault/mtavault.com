@@ -12,14 +12,20 @@ type ModelMeta = {
 const props = defineProps<{ resource: any }>();
 
 const meta = computed<ModelMeta | undefined>(() => props.resource.meta);
-const getModelName = useModelNames(`info-${props.resource.id}`, () => [props.resource.objectId]);
+/** The files of a model can replace different ones */
+const modelIds = computed<number[]>(() => [...new Set<number>((props.resource.variants ?? []).map((variant: { objectId: number }) => variant.objectId))]);
+const getModelName = useModelNames(`info-${props.resource.id}`, modelIds);
 </script>
 <template>
-  <PageResourceDataRow icon="fas:cube" label="Model">
-    <ULink raw :to="{ path: '/search', query: { variant: 'model', model: String(resource.objectId) } }" title="Show all uploads for this model" class="underline-offset-4 hover:underline">
-      {{ getModelName(resource.objectId) ?? 'Model' }}
-    </ULink>
-    <span class="ml-1.5 text-xs font-normal whitespace-nowrap text-muted">id {{ resource.objectId }}</span>
+  <PageResourceDataRow v-if="modelIds.length" icon="fas:cube" :label="modelIds.length > 1 ? 'Replaces' : 'Model'">
+    <ul class="max-h-60 overflow-y-auto">
+      <li v-for="id in modelIds" :key="id">
+        <ULink raw :to="{ path: '/search', query: { variant: 'model', model: String(id) } }" title="Show all uploads for this model" class="underline-offset-4 hover:underline">
+          {{ getModelName(id) ?? 'Model' }}
+        </ULink>
+        <span class="ml-1.5 text-xs font-normal whitespace-nowrap text-muted">id {{ id }}</span>
+      </li>
+    </ul>
   </PageResourceDataRow>
 
   <!-- Protected files can't be read, so everything below may be missing -->

@@ -30,8 +30,8 @@ export type ResourceForm = {
   difficulty?: string;
   /** Only for resources */
   resourceType?: string;
-  /** Only for models, the id of the model it replaces */
-  objectId?: number | null;
+  /** Only for models, every file with the id of the model it replaces */
+  variants?: { path: string; objectId?: number | null }[];
   tags: string[];
   isDownloadable: boolean;
   isPrivate: boolean;
@@ -58,17 +58,21 @@ export const getAuthorBody = (authors: UploadAuthor[]) => ({
   newAuthors: authors.filter((author) => !author.id).map((author) => author.name),
 });
 
-const requiredFields: Record<VariantType, { name: 'gamemode' | 'difficulty' | 'resourceType' | 'objectId'; message: string }[]> = {
+const requiredFields: Record<VariantType, { name: 'gamemode' | 'difficulty' | 'resourceType'; message: string }[]> = {
   map: [
     { name: 'gamemode', message: 'Select a gamemode' },
     { name: 'difficulty', message: 'Select a difficulty' },
   ],
   resource: [{ name: 'resourceType', message: 'Select what it is' }],
-  model: [{ name: 'objectId', message: 'Enter the id of the model it replaces' }],
+  model: [],
 };
 
 export function validateResourceForm(form: ResourceForm, type: VariantType) {
   const errors: FormError[] = requiredFields[type].filter(({ name }) => !form[name]);
+
+  for (const [index, { objectId }] of (form.variants ?? []).entries()) {
+    if (!objectId) errors.push({ name: `variants.${index}.objectId`, message: 'Enter the id of the model it replaces' });
+  }
 
   if (!form.name.trim()) errors.push({ name: 'name', message: `Your ${type} needs a name` });
   if (form.video.trim() && !getYoutubeId(form.video)) errors.push({ name: 'video', message: 'This is not a YouTube link' });

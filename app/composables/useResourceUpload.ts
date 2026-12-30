@@ -12,6 +12,8 @@ export type ResourceUpload = {
   objects?: number;
   /** Names of the files in a model */
   models?: string[];
+  /** The ones that replace a model of the game */
+  modelPaths?: string[];
   suggestion: { name: string; authors: UploadAuthor[]; gamemode?: string; resourceType?: string };
 };
 

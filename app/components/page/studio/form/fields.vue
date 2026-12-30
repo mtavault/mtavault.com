@@ -2,7 +2,6 @@
 import { scriptTypeLabels, gamemodeLabels, difficultyLabels, type VariantType } from '~/utils/resource';
 import { MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type ResourceForm } from '~/utils/resource-form';
 import { getYoutubeId } from '~/utils/youtube';
-import { getModelName } from '~/utils/game/model-name';
 
 defineSlots<{ authors?: () => any; admin?: () => any }>();
 defineProps<{
@@ -23,8 +22,6 @@ const toOptions = (labels: Record<string, string>) => Object.entries(labels).map
 const gamemodes = toOptions(gamemodeLabels);
 const difficulties = toOptions(difficultyLabels);
 const scriptTypeItems = toOptions(scriptTypeLabels);
-
-const modelName = computed(() => (form.value.objectId ? getModelName(form.value.objectId) : undefined));
 
 const videoID = computed(() => getYoutubeId(form.value.video));
 </script>
@@ -67,20 +64,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
               <USelect v-model="form.resourceType" :items="scriptTypeItems" placeholder="Select what it is" size="lg" class="w-full" />
             </UFormField>
 
-            <UFormField v-else label="Replaced model" name="objectId" description="The id of the vehicle, skin or object it replaces." :help="modelName" required>
-              <UInputNumber
-                v-model="form.objectId"
-                :min="1"
-                :max="19999"
-                :increment="false"
-                :decrement="false"
-                :format-options="{ useGrouping: false }"
-                placeholder="411"
-                size="lg"
-                class="w-full"
-                :ui="{ base: 'text-left' }"
-              />
-            </UFormField>
+            <PageStudioFormReplacedModels v-else-if="form.variants?.length" v-model="form.variants" />
 
             <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
               <PageStudioFormTagSelect v-model="form.tags" :tags="tags" />

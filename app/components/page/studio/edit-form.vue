@@ -28,7 +28,8 @@ const getSaved = (): ResourceForm => ({
   gamemode: data.value.gamemode as string,
   difficulty: data.value.difficulty as string,
   resourceType: data.value.resourceType as string,
-  objectId: data.value.objectId as number,
+  // Copied, the fields must not change the loaded resource
+  variants: data.value.variants?.map((variant: { path: string; objectId: number }) => ({ ...variant })) as ResourceForm['variants'],
   // Special tags are only in the list for users who can manage them
   tags: data.value.tags.map((tag: { tagId: string }) => tag.tagId).filter((tag: string) => tags.value.includes(tag)) as string[],
   isDownloadable: data.value.isDownloadable as boolean,

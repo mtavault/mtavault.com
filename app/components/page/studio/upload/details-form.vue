@@ -5,7 +5,7 @@ import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUplo
 import { toDay, isValidReleaseDate, validateResourceForm, getAuthorBody, type ResourceForm } from '~/utils/resource-form';
 import { useUserSession } from '~/composables/useUserSession';
 import { getYoutubeId } from '~/utils/youtube';
-import { findModelId } from '~/utils/game/model-name';
+import { suggestModelIds } from '~/utils/game/model-name';
 
 const props = defineProps<{ upload: ResourceUpload; tags: string[]; ownAuthors: UploadAuthor[]; isReviewed: boolean }>();
 const emit = defineEmits<{ created: [slug: string, isPublished: boolean]; restart: [] }>();
@@ -38,7 +38,7 @@ const form = ref<ResourceForm>({
   gamemode: suggestion.gamemode,
   difficulty: undefined,
   resourceType: suggestion.resourceType,
-  objectId: findModelId(props.upload.models ?? []),
+  variants: suggestModelIds(props.upload.modelPaths ?? [], props.upload.models ?? []),
   tags: [],
   isDownloadable: true,
   isPrivate: false,

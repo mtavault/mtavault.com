@@ -30,13 +30,7 @@ const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) *
     <UScrollArea id="most-used-objects" :key="String(isExpanded)" class="-mx-2 lg:max-h-104" shadow>
       <ul class="flex flex-col gap-1">
         <li v-for="object in shownObjects" :key="object.id">
-          <ULink
-            raw
-            :to="`https://dev.prineside.com/en/gtasa_samp_model_id/model/${object.id}`"
-            target="_blank"
-            external
-            class="group/object flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-elevated focus-visible:bg-elevated"
-          >
+          <ULink raw :to="`/objects/${object.id}`" class="flex items-center gap-2.5 rounded-lg p-2 transition-colors hover:bg-elevated focus-visible:bg-elevated">
             <div class="size-10 shrink-0 overflow-hidden rounded-md">
               <NuxtImg :src="`/.objects/${object.id}.webp`" provider="cdn" class="size-full scale-250 object-cover" width="150" height="150" loading="lazy" alt="" />
             </div>
@@ -48,13 +42,7 @@ const getShare = (amount: number) => `${((100 / data.value.meta.total_objects) *
               </div>
 
               <div class="flex justify-between gap-2 text-xs text-muted tabular-nums">
-                <span class="flex items-center gap-1.5">
-                  id {{ object.id }}
-                  <UIcon
-                    name="fas:arrow-up-right-from-square"
-                    class="size-2.5 shrink-0 opacity-0 transition-opacity group-hover/object:opacity-100 group-focus-visible/object:opacity-100 pointer-coarse:opacity-100"
-                  />
-                </span>
+                <span>id {{ object.id }}</span>
                 <span>{{ getShare(object.amount) }}</span>
               </div>
 
