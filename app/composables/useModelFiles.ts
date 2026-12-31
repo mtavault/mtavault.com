@@ -14,8 +14,8 @@ const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWi
 /** Reads the 3D files of an uploaded model, the API takes them out of the zip */
 export const useModelFiles = (filesUrl: () => string) => {
   const { $api } = useNuxtApp();
-  /** Models and textures of the game */
-  const gameFilesUrl = `${useRuntimeConfig().public.cdn}/.sa-models`;
+  /** Models and textures of the game. The address can end with a slash. */
+  const gameFilesUrl = `${useRuntimeConfig().public.cdn.replace(/\/$/, '')}/.sa-models`;
   /** Browsers keep the files for a day, a new version of a file needs another address */
   const checksums = new Map<string, number | undefined>();
 
