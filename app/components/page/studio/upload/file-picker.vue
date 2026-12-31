@@ -16,6 +16,7 @@ const types = [
 ];
 const fileHint = computed(() => (type.value === 'model' ? 'The .zip with your .dff and .txd files, up to 100 MB' : 'The .zip with your meta.xml, up to 100 MB'));
 
+const isImporting = ref(false);
 const file = ref<File | null>(null);
 const error = ref<string>();
 
@@ -52,7 +53,7 @@ watch(file, async (value) => {
       :items="types"
       variant="card"
       indicator="hidden"
-      :disabled="isUploading"
+      :disabled="isUploading || isImporting"
       aria-label="What do you want to upload?"
       :ui="{ fieldset: 'grid gap-3 sm:grid-cols-3', item: 'bg-elevated' }"
     />
@@ -76,9 +77,12 @@ watch(file, async (value) => {
       :description="fileHint"
       :preview="false"
       size="xl"
+      :disabled="isImporting"
       class="w-full"
       :ui="{ base: 'min-h-72 bg-elevated hover:bg-accented transition-colors' }"
     />
+
+    <PageStudioUploadGithub v-if="type === 'resource' && !isUploading" v-model:busy="isImporting" @uploaded="emit('uploaded', $event)" />
 
     <PageStudioUploadModelFolders v-if="type === 'model' && !isUploading" />
 

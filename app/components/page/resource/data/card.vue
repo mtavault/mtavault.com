@@ -13,6 +13,12 @@ const { data } = await useResource(computed(() => route.params.id as string));
       <PageResourceDataResource v-else-if="data.type === 'resource'" :resource="data" />
       <PageResourceDataModel v-else :resource="data" />
 
+      <PageResourceDataRow v-if="data.repository" icon="fab:github" label="Source code">
+        <ULink raw :to="`https://github.com/${data.repository.fullName}`" target="_blank" rel="nofollow ugc noopener noreferrer" class="underline-offset-4 hover:underline">
+          {{ data.repository.fullName }}
+        </ULink>
+      </PageResourceDataRow>
+
       <!-- Tags need the full width -->
       <div v-if="data.tags?.length" class="py-3">
         <dt class="sr-only">Tags</dt>

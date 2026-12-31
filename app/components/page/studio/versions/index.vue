@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
 import { MAX_VERSION_NOTES, type ResourceVersion } from '~/utils/version';
+import { useGitHubAccount } from '~/composables/useGitHubAccount';
 import { useResource } from '~/composables/useResource';
 
 const route = useRoute();
@@ -10,7 +11,13 @@ const { $api } = useNuxtApp();
 
 const { data, refresh } = await useResource(computed(() => route.params.id as string));
 
+const { data: github } = useGitHubAccount();
+
+/** Maps and models are not made on GitHub */
+const canImport = computed(() => data.value.type === 'resource' && github.value?.isAvailable);
+
 const isUploadOpen = ref(false);
+const isImportOpen = ref(false);
 const isNotesOpen = ref(false);
 const isDeleteOpen = ref(false);
 const isCheckOpen = ref(false);
@@ -89,7 +96,10 @@ const getMenuItems = (version: ResourceVersion) => {
 </script>
 <template>
   <div class="flex flex-col gap-4">
-    <UButton label="Upload new version" icon="fas:cloud-arrow-up" variant="solid" class="self-start" @click="isUploadOpen = true" />
+    <div class="flex flex-wrap gap-2">
+      <UButton label="Upload new version" icon="fas:cloud-arrow-up" variant="solid" @click="isUploadOpen = true" />
+      <UButton v-if="canImport" :label="data.repository ? 'Check for new release' : 'Import from GitHub'" icon="fab:github" color="neutral" @click="isImportOpen = true" />
+    </div>
 
     <PageStudioVersionsList>
       <template #actions="{ version }">
@@ -100,6 +110,7 @@ const getMenuItems = (version: ResourceVersion) => {
     </PageStudioVersionsList>
 
     <PageStudioVersionsUpload v-model:open="isUploadOpen" :resource="data" @uploaded="refresh()" />
+    <PageStudioVersionsGithub v-if="canImport" v-model:open="isImportOpen" :resource="data" @imported="refresh()" />
 
     <UModal v-model:open="isNotesOpen" :title="`What changed in version ${selected?.number}?`" :dismissible="!isSaving" :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }">
       <template #body>

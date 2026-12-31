@@ -14,7 +14,10 @@ export default defineNuxtConfig({
     '/img/**': {
       headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' },
     },
-    '/login/oauth2': {
+    '/login': {
+      ssr: false,
+    },
+    '/studio/connections/github': {
       ssr: false,
     },
   },
@@ -106,7 +109,7 @@ export default defineNuxtConfig({
   },
 
   sitemap: {
-    exclude: ['/admin/**', '/studio/**', '/login/**'],
+    exclude: ['/admin/**', '/studio/**', '/login'],
     sitemaps: {
       pages: { includeAppSources: true, sources: ['/api/__sitemap__/awards'] },
       uploads: { sources: ['/api/__sitemap__/uploads'] },

@@ -44,6 +44,7 @@ const changeFields: Record<string, { label: string; values?: Record<string, stri
   isDownloadable: { label: 'Allow downloads', values: switchLabels },
   hasCommentsEnabled: { label: 'Allow comments', values: switchLabels },
   isFeatured: { label: 'Featured', values: switchLabels },
+  repository: { label: 'GitHub repository' },
   latestVersion: { label: 'Latest version' },
   notes: { label: 'What changed' },
 };

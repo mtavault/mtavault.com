@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { FormError } from '@nuxt/ui';
 import { useFileUpload } from '~/composables/useFileUpload';
-import { isValidVersion, suggestVersion, MAX_VERSION_NOTES } from '~/utils/version';
+import { validateVersion, suggestVersion, MAX_VERSION_NOTES } from '~/utils/version';
 import { checkUploadFile } from '~/utils/zip';
 
 const props = defineProps<{ resource: any }>();
@@ -31,11 +31,11 @@ watch(
 
 const validate = () => {
   const errors: FormError[] = [];
-  const number = form.value.number.trim();
 
   if (!form.value.file) errors.push({ name: 'file', message: 'Choose the new .zip file' });
-  if (!isValidVersion(number)) errors.push({ name: 'number', message: 'Use numbers and dots, like 1.0.1' });
-  else if (props.resource.versions.some((version: { number: string }) => version.number === number)) errors.push({ name: 'number', message: `Version ${number} already exists` });
+
+  const message = validateVersion(form.value.number, props.resource.versions);
+  if (message) errors.push({ name: 'number', message });
 
   return errors;
 };

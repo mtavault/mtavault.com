@@ -15,7 +15,7 @@ const { $api } = useNuxtApp();
 const { user } = useUserSession();
 const toast = useToast();
 
-const { type, suggestion } = props.upload;
+const { type, suggestion, source } = props.upload;
 
 const hasAuthorName = props.ownAuthors.length > 0;
 const isOwn = (author: UploadAuthor) => props.ownAuthors.some((own) => own.id === author.id);
@@ -32,8 +32,8 @@ const today = toDay(new Date());
 const form = ref<ResourceForm>({
   name: suggestion.name,
   createdAt: today,
-  description: '',
-  content: '',
+  description: suggestion.description ?? '',
+  content: suggestion.content ?? '',
   video: '',
   thumbnail: null,
   gallery: [],
@@ -61,6 +61,8 @@ const contents = computed(() => {
   return models?.slice(0, 3).join(', ');
 });
 const fileInfo = computed(() => [formatFileSize(props.upload.size), contents.value].filter(Boolean).join(' • '));
+
+const sourceInfo = [source?.version && `v${source.version}`, source?.license && `License: ${source.license}`].filter(Boolean).join(' • ');
 
 /** Admins can also upload what others made */
 const getAuthorError = () => {
@@ -140,10 +142,23 @@ const submit = async () => {
         <div class="min-w-0 flex-1">
           <p class="font-semibold wrap-anywhere text-highlighted">{{ upload.fileName }}</p>
           <p class="text-sm text-muted">{{ fileInfo }}</p>
+          <p v-if="source" class="text-sm wrap-anywhere text-muted">
+            <ULink raw :to="source.url" target="_blank" class="underline underline-offset-4">{{ source.repository }}</ULink>
+            {{ sourceInfo }}
+          </p>
         </div>
         <UButton label="Change file" color="neutral" :disabled="isSending" class="shrink-0" @click="emit('restart')" />
       </div>
     </UPageCard>
+
+    <UAlert
+      v-if="source && !source.license"
+      color="warning"
+      variant="soft"
+      icon="fas:scale-balanced"
+      title="This repository has no license"
+      description="Without a license, others are generally not permitted to modify or share your files. You can add one on GitHub."
+    />
 
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would show its own message for a wrong date -->

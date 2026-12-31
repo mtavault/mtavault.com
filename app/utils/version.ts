@@ -5,6 +5,14 @@ export const MAX_VERSION_NOTES = 1000;
 /** The API checks this too */
 export const isValidVersion = (number: string) => /^\d{1,4}(\.\d{1,4}){0,3}$/.test(number);
 
+/** What is wrong with the number, nothing if it can be used */
+export function validateVersion(value: string, versions: { number: string }[]) {
+  const number = value.trim();
+  if (!isValidVersion(number)) return 'Use numbers and dots, like 1.0.1';
+
+  if (versions.some((version) => version.number === number)) return `Version ${number} already exists`;
+}
+
 /** Newest first */
 export const sortVersions = (versions: ResourceVersion[] = []) => [...versions].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 

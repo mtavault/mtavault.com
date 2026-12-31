@@ -12,7 +12,7 @@ export const useDiscordLogin = () => {
 
     const oauthURL = new URL('https://discord.com/api/oauth2/authorize');
     oauthURL.searchParams.set('client_id', config.discordClientID);
-    oauthURL.searchParams.set('redirect_uri', new URL('login/oauth2', `${protocol}//${host}`).href);
+    oauthURL.searchParams.set('redirect_uri', new URL('login', `${protocol}//${host}`).href);
     oauthURL.searchParams.set('response_type', 'code');
     oauthURL.searchParams.set('scope', 'identify email');
     oauthURL.searchParams.set('prompt', 'consent');
