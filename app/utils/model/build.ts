@@ -28,6 +28,7 @@ import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './df
 import { getLampType, setLampType } from './lamps';
 import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
 import type { TextureImage } from './txd';
+import { getTyre, TYRE_TEXTURE } from './tyre';
 
 /** The game replaces these with the paint and the state of the lights */
 const VEHICLE_COLORS: Record<string, string> = {
@@ -87,7 +88,7 @@ export const isVehicleModel = ({ frames }: DffModel) => frames.some(({ name }) =
 
 export function buildModel(model: DffModel, images: Textures): Group {
   const isVehicle = isVehicleModel(model);
-  const getTexture = createTextureLoader(isVehicle ? addSteeringWheel(images) : images);
+  const getTexture = createTextureLoader(isVehicle ? addGameTextures(images) : images);
   const vehicleColors = isVehicle ? getVehicleColors(model, images) : {};
   const objects = model.frames.map(createObject);
   const group = new Group();
@@ -116,7 +117,8 @@ export function buildModel(model: DffModel, images: Textures): Group {
   return group;
 }
 
-const addSteeringWheel = (images: Textures): Textures => (images.has(STEERING_TEXTURE) ? images : new Map([...images, [STEERING_TEXTURE, getSteeringWheel()]]));
+/** Textures in the files come last, so they replace the drawn ones */
+const addGameTextures = (images: Textures): Textures => new Map([[STEERING_TEXTURE, getSteeringWheel()], [TYRE_TEXTURE, getTyre()], ...images]);
 
 export function disposeModel(group: Object3D) {
   group.traverse((object) => {
