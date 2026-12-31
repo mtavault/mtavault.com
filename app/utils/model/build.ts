@@ -298,6 +298,9 @@ function toLinearColors({ colors, nightColors, normals }: DffGeometry) {
   return linear;
 }
 
+/** Some trees are exported with slightly less than 255, which nobody can see */
+const SOLID_ALPHA = 240;
+
 type LoadedTexture = { map: DataTexture; transparency: Transparency };
 
 function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, getTexture: (texture: DffTexture) => LoadedTexture | undefined, isVehicle: boolean) {
@@ -320,11 +323,12 @@ function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, ge
   const lamp = isVehicle && getLampType(key);
   if (lamp) setLampType(material, lamp);
 
-  if (loaded?.transparency === 'soft' || alpha < 255) {
+  const isSeeThrough = alpha < SOLID_ALPHA;
+  if (loaded?.transparency === 'soft' || isSeeThrough) {
     material.transparent = true;
     material.opacity = alpha / 255;
-    // Glass must not hide what is behind it
-    material.depthWrite = alpha === 255;
+    // Glass must not hide what is behind it, but leaves would be drawn in the wrong order
+    material.depthWrite = !isSeeThrough || loaded?.transparency === 'cutout';
   }
 
   return material;

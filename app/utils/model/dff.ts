@@ -120,7 +120,9 @@ function readGeometry(geometry: Chunk): DffGeometry {
   const uvs = uvCount ? new Float32Array(read(vertexCount * 8)) : undefined;
   if (uvCount > 1) position += (uvCount - 1) * vertexCount * 8;
 
-  const { triangles, triangleMaterials } = readTriangles(new Uint16Array(read(triangleCount * TRIANGLE_SIZE)), vertexCount);
+  const materials = readMaterials(findChunk(chunks, ChunkType.MATERIAL_LIST));
+  const stored = readTriangles(new Uint16Array(read(triangleCount * TRIANGLE_SIZE)), vertexCount);
+  const { triangles, triangleMaterials } = (hasLostMaterials(stored, materials) && readMeshList(chunks, vertexCount, materials.length)) || stored;
 
   // The bounding sphere is not needed
   position += 16;
@@ -136,7 +138,7 @@ function readGeometry(geometry: Chunk): DffGeometry {
     nightColors: readNightColors(chunks, vertexCount),
     triangles,
     triangleMaterials,
-    materials: readMaterials(findChunk(chunks, ChunkType.MATERIAL_LIST)),
+    materials,
     usesMaterialColor: (flags & HAS_MATERIAL_COLOR) > 0,
     bones: readSkin(chunks, vertexCount),
   };
@@ -188,8 +190,10 @@ function readSkin(chunks: Chunk[], vertexCount: number) {
   return Array.from({ length: count }, (_, bone) => Float32Array.from({ length: 16 }, (_, i) => data.getFloat32(start + bone * (64 + gap) + gap + i * 4, true)));
 }
 
+type Triangles = Pick<DffGeometry, 'triangles' | 'triangleMaterials'>;
+
 /** Every triangle is stored as its second vertex, first vertex, material and third vertex */
-function readTriangles(values: Uint16Array, vertexCount: number) {
+function readTriangles(values: Uint16Array, vertexCount: number): Triangles {
   const count = values.length / 4;
   const triangles = new Uint32Array(count * 3);
   const triangleMaterials = new Uint16Array(count);
@@ -204,6 +208,58 @@ function readTriangles(values: Uint16Array, vertexCount: number) {
   if (triangles.some((vertex) => vertex >= vertexCount)) throw new Error('A triangle uses a vertex that does not exist');
 
   return { triangles, triangleMaterials };
+}
+
+/** Some tools give every triangle the same material. Nobody notices it in the game, which only uses the mesh list. */
+const hasLostMaterials = ({ triangleMaterials }: Triangles, materials: DffMaterial[]) => materials.length > 1 && triangleMaterials.every((material) => material === triangleMaterials[0]);
+
+/** The same triangles again, sorted by material. Returns nothing if the list can't be used. */
+function readMeshList(chunks: Chunk[], vertexCount: number, materialCount: number): Triangles | undefined {
+  const data = findPlugin(chunks, ChunkType.MESH_LIST)?.data;
+  if (!data || data.byteLength < 12) return;
+
+  const isStrip = data.getUint32(0, true) === 1;
+  const triangles: number[] = [];
+  const triangleMaterials: number[] = [];
+  let position = 12;
+
+  for (let mesh = 0; mesh < data.getUint32(4, true); mesh++) {
+    if (position + 8 > data.byteLength) return;
+
+    const count = data.getUint32(position, true);
+    const material = data.getUint32(position + 4, true);
+    const start = position + 8;
+    position = start + count * 4;
+    if (position > data.byteLength || material >= materialCount) return;
+
+    const vertices = Array.from({ length: count }, (_, index) => data.getUint32(start + index * 4, true));
+    if (vertices.some((vertex) => vertex >= vertexCount)) return;
+
+    for (const triangle of toTriangles(vertices, isStrip)) {
+      triangles.push(...triangle);
+      triangleMaterials.push(material);
+    }
+  }
+
+  if (!triangles.length) return;
+
+  return { triangles: Uint32Array.from(triangles), triangleMaterials: Uint16Array.from(triangleMaterials) };
+}
+
+/** In a strip, every vertex forms a triangle with the two before it */
+function toTriangles(vertices: number[], isStrip: boolean) {
+  const triangles: [number, number, number][] = [];
+
+  for (let i = 0; i + 2 < vertices.length; i += isStrip ? 1 : 3) {
+    const [a, b, c] = [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!];
+    // Only connects two parts of a strip
+    if (a === b || b === c || a === c) continue;
+
+    // Every second one is stored the other way around
+    triangles.push(isStrip && i % 2 ? [b, a, c] : [a, b, c]);
+  }
+
+  return triangles;
 }
 
 function readMaterials(list: Chunk): DffMaterial[] {
