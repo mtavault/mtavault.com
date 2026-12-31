@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { scriptTypeLabels, gamemodeLabels, difficultyLabels, type VariantType } from '~/utils/resource';
-import { MAX_GALLERY_IMAGES, MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type ResourceForm } from '~/utils/resource-form';
+import { MAX_GALLERY_IMAGES, MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type PhotoSource, type ResourceForm } from '~/utils/resource-form';
 import { getYoutubeId } from '~/utils/youtube';
 
 defineSlots<{ authors?: () => any; admin?: () => any }>();
@@ -30,8 +30,8 @@ const difficulties = toOptions(difficultyLabels);
 const scriptTypeItems = toOptions(scriptTypeLabels);
 
 const videoID = computed(() => getYoutubeId(form.value.video));
-/** Only models have a 3D view */
-const modelFilesUrl = computed(() => (props.type === 'model' ? `${props.uploadUrl}/files` : undefined));
+/** Scripts have no 3D view */
+const photoSource = computed<PhotoSource | undefined>(() => (props.type === 'resource' ? undefined : { type: props.type, url: props.uploadUrl }));
 </script>
 <template>
   <!-- The sidebar of the studio takes space as well, so the width of the page doesn't tell if two columns fit -->
@@ -91,7 +91,7 @@ const modelFilesUrl = computed(() => (props.type === 'model' ? `${props.uploadUr
                 :resource-id="resourceId"
                 :upload-url="`${uploadUrl}/thumbnail`"
                 :video-id="videoID"
-                :model-files-url="modelFilesUrl"
+                :photo-source="photoSource"
                 :capture-model="isNew"
               />
             </UFormField>
@@ -104,7 +104,7 @@ const modelFilesUrl = computed(() => (props.type === 'model' ? `${props.uploadUr
                 v-model:uploading="isGalleryUploading"
                 :resource-id="resourceId"
                 :upload-url="`${uploadUrl}/thumbnail`"
-                :model-files-url="modelFilesUrl"
+                :photo-source="photoSource"
               />
             </UFormField>
 

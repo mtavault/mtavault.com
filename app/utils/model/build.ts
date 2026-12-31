@@ -33,9 +33,12 @@ import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
 import type { TextureImage } from './txd';
 import { getTyre, TYRE_TEXTURE } from './tyre';
 
+/** The blue of the logo, `--color-brand-500` */
+const DEFAULT_PAINT = '#4864fc';
+
 /** The game replaces these with the paint and the state of the lights */
 const VEHICLE_COLORS: Record<string, string> = {
-  '60,255,0': '#8f0c14',
+  '60,255,0': DEFAULT_PAINT,
   '255,0,175': '#2b2e36',
   '0,255,255': '#2b2e36',
   '255,0,255': '#2b2e36',
@@ -89,8 +92,8 @@ type Textures = Map<string, TextureImage>;
 
 export const isVehicleModel = ({ frames }: DffModel) => frames.some(({ name }) => WHEEL_DUMMY.test(name) || name === 'chassis_dummy');
 
-export function buildModel(model: DffModel, images: Textures): Group {
-  const isVehicle = isVehicleModel(model);
+/** Boats have no wheels, so their content doesn't tell that they are vehicles */
+export function buildModel(model: DffModel, images: Textures, isVehicle = isVehicleModel(model)): Group {
   const getTexture = createTextureLoader(isVehicle ? addGameTextures(images) : images);
   const lights = model.geometries.flatMap((geometry) => geometry.lights);
   const vehicleColors = isVehicle ? getVehicleColors(model, images) : {};
@@ -302,7 +305,7 @@ function createGeometry(source: DffGeometry) {
 }
 
 /** Sorted by material, as every group is drawn on its own */
-function addTriangles(geometry: BufferGeometry, { triangles, triangleMaterials, materials }: DffGeometry) {
+export function addTriangles(geometry: BufferGeometry, { triangles, triangleMaterials, materials }: DffGeometry) {
   const index = new Uint32Array(triangles.length);
   let position = 0;
 

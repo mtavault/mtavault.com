@@ -2,6 +2,7 @@
 import { useModelFiles } from '~/composables/useModelFiles';
 import { useYoutubeConsent } from '~/composables/useYoutubeConsent';
 import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
+import type { PhotoSource } from '~/utils/resource-form';
 
 const props = defineProps<{
   resourceId: string;
@@ -9,9 +10,9 @@ const props = defineProps<{
   uploadUrl: string;
   /** Its thumbnail is used while there is no uploaded one */
   videoId?: string;
-  /** Models can use an image of their 3D view */
-  modelFilesUrl?: string;
-  /** Takes the first image of the 3D view without being asked */
+  /** Models and maps can use an image of their 3D view */
+  photoSource?: PhotoSource;
+  /** Takes the first image of a model without being asked */
   captureModel?: boolean;
 }>();
 
@@ -79,8 +80,8 @@ const onFilePicked = () => {
   if (fileInput.value) fileInput.value.value = '';
 };
 
-const { captureModel } = useModelFiles(() => props.modelFilesUrl!);
-const isModelOpen = ref(false);
+const { captureModel } = useModelFiles(() => `${props.photoSource!.url}/files`);
+const isViewOpen = ref(false);
 
 /** Only a suggestion, so nothing is shown if it doesn't work */
 const uploadFirstImage = async () => {
@@ -98,14 +99,14 @@ const uploadFirstImage = async () => {
 
 const uploadPhoto = async (photo: File) => {
   await upload(photo);
-  isModelOpen.value = false;
+  isViewOpen.value = false;
 };
 
 onMounted(() => {
   // The error can come before the page is ready
   if (previewImage.value?.complete && !previewImage.value.naturalWidth) brokenUrl.value = previewUrl.value;
 
-  if (props.captureModel && props.modelFilesUrl && !thumbnail.value) uploadFirstImage();
+  if (props.captureModel && props.photoSource?.type === 'model' && !thumbnail.value) uploadFirstImage();
 });
 
 const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(files?.[0]) });
@@ -140,7 +141,7 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
           @click="fileInput?.click()"
         />
         <UButton
-          v-if="modelFilesUrl"
+          v-if="photoSource"
           label="3D view"
           icon="fas:camera"
           size="xs"
@@ -148,7 +149,7 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
           :class="buttonClass"
           aria-label="Take the thumbnail from the 3D view"
           :disabled="isUploading"
-          @click="isModelOpen = true"
+          @click="isViewOpen = true"
         />
         <UButton v-if="thumbnail" icon="fas:trash" size="xs" color="neutral" class="ms-auto" :class="buttonClass" aria-label="Remove the thumbnail" :disabled="isUploading" @click="thumbnail = null" />
       </div>
@@ -160,12 +161,11 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
 
     <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
 
-    <PageStudioFormModelPhoto
-      v-if="modelFilesUrl"
-      v-model:open="isModelOpen"
-      :files-url="modelFilesUrl"
-      title="Take from 3D view"
-      description="Rotate the model to the desired position. The thumbnail will match this view exactly."
+    <PageStudioFormViewPhoto
+      v-if="photoSource"
+      v-model:open="isViewOpen"
+      :source="photoSource"
+      description="The thumbnail will match this view exactly."
       take-label="Use this view"
       close-label="Cancel"
       :loading="isUploading"

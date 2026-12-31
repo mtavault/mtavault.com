@@ -212,3 +212,5 @@ export const gtasaVehicles = {
   610: { name: 'Farm Trailer', model: 'farmtr1', category: 'Trailers', modifications: 'None', seats: 0 },
   611: { name: 'Utility Trailer', model: 'utiltr1', category: 'Trailers', modifications: 'None', seats: 0 },
 };
+
+export const getVehicleName = (id: number): string | undefined => gtasaVehicles[id as keyof typeof gtasaVehicles]?.name;

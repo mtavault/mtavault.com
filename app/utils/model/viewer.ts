@@ -4,6 +4,7 @@ import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures,
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
 import { createLightEffects } from './light-effects';
+import { takePhoto } from './photo';
 import { pause } from './scenery/breaks';
 import { compilePrograms } from './scenery/programs';
 import type { SceneryName } from './scenery';
@@ -49,11 +50,6 @@ type ShowOptions = {
   isSameModel?: boolean;
   isAnimated?: boolean;
 };
-
-/** Parts per side of a photo, each one is drawn in the size of the whole photo */
-const PHOTO_PARTS = 2;
-/** The API compresses it again */
-const PHOTO_QUALITY = 0.98;
 
 /** The lamps of a vehicle or the light sources that are stored in a model, it can have both */
 type Lamps = NonNullable<ReturnType<typeof createLamps> | ReturnType<typeof createLightEffects>>;
@@ -474,25 +470,14 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     },
 
     /** Image of the current view */
-    async capture(width: number, height: number): Promise<File> {
+    async capture() {
       finishSweep();
       dim(NIGHTFALL);
       finishScene();
       glide?.advance(SWEEP_DURATION);
       stopGlide();
 
-      const previous = { width: canvas.width, height: canvas.height };
-      renderer.setDrawingBufferSize(width, height, 1);
-      const photo = drawPhoto(renderer, scene, camera, width, height);
-
-      const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-      renderer.setDrawingBufferSize(previous.width / pixelRatio, previous.height / pixelRatio, pixelRatio);
-      renderer.render(scene, camera);
-
-      const blob = await new Promise<Blob | null>((resolve) => photo.toBlob(resolve, 'image/webp', PHOTO_QUALITY));
-      if (!blob) throw new Error('The image could not be created');
-
-      return new File([blob], 'model', { type: blob.type });
+      return takePhoto(renderer, scene, camera, 'model');
     },
 
     dispose() {
@@ -509,34 +494,6 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       renderer.forceContextLoss();
     },
   };
-}
-
-/**
- * Draws more pixels than the photo has and scales them down, the edges of leaves and fences are jagged otherwise.
- * One part after another, a single large picture needs too much memory on phones.
- */
-function drawPhoto(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, width: number, height: number) {
-  const photo = document.createElement('canvas');
-  photo.width = width;
-  photo.height = height;
-
-  const context = photo.getContext('2d');
-  if (!context) throw new Error('The image could not be created');
-
-  const shot = camera.clone();
-  const partWidth = width / PHOTO_PARTS;
-  const partHeight = height / PHOTO_PARTS;
-
-  for (let row = 0; row < PHOTO_PARTS; row++) {
-    for (let column = 0; column < PHOTO_PARTS; column++) {
-      shot.setViewOffset(width * PHOTO_PARTS, height * PHOTO_PARTS, column * width, row * height, width, height);
-      renderer.render(scene, shot);
-      // Has to happen before the next part is drawn, the canvas would be empty otherwise
-      context.drawImage(renderer.domElement, column * partWidth, row * partHeight, partWidth, partHeight);
-    }
-  }
-
-  return photo;
 }
 
 /** Moves a value to its target, but not further than one step */

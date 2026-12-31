@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MAX_AUTO_LOAD_SIZE, MODEL_THUMBNAIL, useModelFiles, type ModelEntry, type ModelSource } from '~/composables/useModelFiles';
+import { MAX_AUTO_LOAD_SIZE, useModelFiles, type ModelEntry, type ModelSource } from '~/composables/useModelFiles';
 import { formatFileSize } from '~/utils/format';
 import type { DffModel } from '~/utils/model/dff';
 import { DEFAULT_SCENERY, SCENERIES, type SceneryName } from '~/utils/model/scenery';
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
   isReady: computed(() => isReady.value && !isSwitching.value && !isLoadingSkin.value && !isLoadingScene.value),
-  capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height),
+  capture: () => viewer.value!.capture(),
 });
 </script>
 <template>

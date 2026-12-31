@@ -1,11 +1,10 @@
-import { gtasaVehicles } from '~/utils/game/vehicles';
+import { getVehicleName } from '~/utils/game/vehicles';
 
 /**
  * Names of the models with these ids. The list of all objects is large, so the server only sends the names a page needs.
  * The browser loads the list itself when the ids change later.
  */
 export function useModelNames(key: string, ids: MaybeRefOrGetter<number[]>) {
-  const getVehicleName = (id: number): string | undefined => gtasaVehicles[id as keyof typeof gtasaVehicles]?.name;
   const objectIds = computed(() => toValue(ids).filter((id) => !getVehicleName(id)));
 
   const { data: names } = useAsyncData(

@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-defineProps<{
-  /** Where the 3D view gets the model from */
-  filesUrl: string;
-  title: string;
+import type { PhotoSource } from '~/utils/resource-form';
+
+const props = defineProps<{
+  source: PhotoSource;
+  /** Follows after how to move the view */
   description: string;
   takeLabel: string;
   closeLabel: string;
@@ -18,6 +19,8 @@ const isOpen = defineModel<boolean>('open', { required: true });
 
 const toast = useToast();
 const viewer = useTemplateRef('viewer');
+const isMap = computed(() => props.source.type === 'map');
+const help = computed(() => (isMap.value ? 'Move the camera to the desired position.' : 'Rotate the model to the desired position.'));
 
 const take = async () => {
   try {
@@ -28,9 +31,10 @@ const take = async () => {
 };
 </script>
 <template>
-  <UModal v-model:open="isOpen" :title="title" :description="description" :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }">
+  <UModal v-model:open="isOpen" title="Take from 3D view" :description="`${help} ${description}`" :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }">
     <template #body>
-      <ModelViewer ref="viewer" :source="filesUrl" still />
+      <LazyMapViewer v-if="isMap" ref="viewer" :source="source.url" active />
+      <ModelViewer v-else ref="viewer" :source="`${source.url}/files`" still />
     </template>
     <template #footer>
       <p v-if="note" class="mr-auto text-sm text-muted tabular-nums" aria-live="polite">{{ note }}</p>

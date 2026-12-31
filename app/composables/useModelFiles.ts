@@ -7,8 +7,8 @@ export type ModelEntry = { path: string; name: string; label: string; size: numb
 /** One model out of a list of files that is already loaded */
 export type ModelSource = { files: ModelFile[]; path: string; getUrl: (path: string) => string };
 
-/** Also sharp on screens with a high resolution */
-export const MODEL_THUMBNAIL = { width: 2560, height: 1440 };
+/** Has the shape of a photo, which is larger */
+const PREVIEW_SIZE = { width: 640, height: 360 };
 
 /** Larger models are only loaded when someone asks for it */
 export const MAX_AUTO_LOAD_SIZE = 25 * 1024 * 1024;
@@ -102,12 +102,12 @@ export const useModelFiles = (getSource: () => string | ModelSource) => {
     const viewer = createModelViewer(document.createElement('canvas'));
 
     try {
-      viewer.resize(MODEL_THUMBNAIL.width / 4, MODEL_THUMBNAIL.height / 4);
+      viewer.resize(PREVIEW_SIZE.width, PREVIEW_SIZE.height);
       const { isVehicle } = viewer.show(await viewer.prepare(dff, images));
       // The plain room is good enough if the scenery is not available
       if (isVehicle) await viewer.setScenery(DEFAULT_SCENERY, gameFilesUrl).catch(() => {});
 
-      return await viewer.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height);
+      return await viewer.capture();
     } finally {
       viewer.dispose();
     }

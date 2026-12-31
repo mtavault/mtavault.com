@@ -1,0 +1,47 @@
+import { Color, SRGBColorSpace } from 'three';
+import type { DffGeometry } from '../model/dff';
+import type { SceneLook } from './types';
+
+/** Below this, the baked light is empty and would make the whole model black */
+const MIN_BRIGHTNESS = 8;
+
+/** Screens show dark places darker than the game does, nobody could see how a map is built at night */
+const NIGHT_LIFT = 0.22;
+
+/** From 0 during the day to 1 at night, which starts at 20:00 and ends at 7:00 */
+export const getDarkness = (hour: number) => (hour >= 12 ? Math.min(Math.max(hour - 20, 0), 1) : Math.min(Math.max(7 - hour, 0), 1));
+
+export const toColor = ([red, green, blue]: number[]) => new Color().setRGB(red! / 255, green! / 255, blue! / 255, SRGBColorSpace);
+
+/** The baked light at the time of the map, undefined if the model has none */
+export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambient }: SceneLook) {
+  if (!colors || isEmpty(colors)) return;
+
+  const nightAmount = getDarkness(hour);
+  const darkness = nightColors ? nightAmount : 0;
+  const lift = nightAmount * NIGHT_LIFT;
+  const light = new Float32Array((colors.length / 4) * 3);
+  const color = new Color();
+
+  for (let i = 0; i < colors.length / 4; i++) {
+    const [red, green, blue] = [0, 1, 2].map((channel) => {
+      const day = colors[i * 4 + channel]!;
+      const night = nightColors?.[i * 4 + channel] ?? day;
+
+      const value = (day + (night - day) * darkness + ambient[channel]!) / 255;
+
+      return Math.min(lift + value * (1 - lift), 1);
+    }) as [number, number, number];
+
+    color.setRGB(red, green, blue, SRGBColorSpace).toArray(light, i * 3);
+  }
+
+  return light;
+}
+
+function isEmpty(colors: Uint8Array) {
+  let total = 0;
+  for (let i = 0; i < colors.length; i += 4) total += colors[i]! + colors[i + 1]! + colors[i + 2]!;
+
+  return total / ((colors.length / 4) * 3) <= MIN_BRIGHTNESS;
+}

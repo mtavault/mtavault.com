@@ -85,3 +85,6 @@ export function validateResourceForm(form: ResourceForm, type: VariantType) {
 
   return errors;
 }
+
+/** What the 3D view for photos shows, and where the API has it */
+export type PhotoSource = { type: 'model' | 'map'; url: string };

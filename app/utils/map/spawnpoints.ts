@@ -1,0 +1,83 @@
+import { Group, InstancedMesh, Mesh, type Vector3 } from 'three';
+import { getVehicleName, gtasaVehicles } from '../game/vehicles';
+import { buildModel, disposeModel, getMaterials } from '../model/build';
+import { parseModelFile } from '../model/parser';
+import type { MapLamps } from './lamps';
+import { toMatrix } from './places';
+import type { LoadFile, PickedObject, SceneSpawn } from './types';
+import { applyVehicleLight } from './vehicle-light';
+
+type Options = { loadFile: LoadFile; origin: Vector3; lamps: MapLamps; isWanted: () => boolean; onLoad: () => void };
+
+/** Shows the vehicle of every spawnpoint */
+export function createSpawnpoints(spawns: SceneSpawn[]) {
+  const group = new Group();
+  const models: Group[] = [];
+
+  const add = (model: Group, places: SceneSpawn[], { origin, lamps }: Options) => {
+    const matrices = places.map(({ position, rotation }) => toMatrix([...position, ...rotation, 1, 1], 0, origin));
+    models.push(model);
+    // The places already turn it to the axes of the browser
+    model.rotation.x = 0;
+    model.updateMatrixWorld(true);
+
+    model.traverse((part) => {
+      if (!(part instanceof Mesh) || !part.visible) return;
+
+      getMaterials(part).forEach((material) => applyVehicleLight(material, lamps));
+      const mesh = new InstancedMesh(part.geometry, part.material, places.length);
+      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix.clone().multiply(part.matrixWorld)));
+      mesh.userData.spawns = places;
+      group.add(mesh);
+    });
+  };
+
+  return {
+    group,
+
+    async load(options: Options) {
+      const vehicles = [...new Set(spawns.map(({ vehicle }) => vehicle))];
+
+      await Promise.all(
+        vehicles.map(async (vehicle) => {
+          const places = spawns.filter((spawn) => spawn.vehicle === vehicle);
+
+          try {
+            const model = await loadVehicle(places[0]!, options.loadFile);
+            if (!options.isWanted()) return disposeModel(model);
+
+            add(model, places, options);
+            options.onLoad();
+          } catch (err) {
+            // The map is still worth looking at without it
+            console.warn(`Could not show the vehicle ${vehicle}`, err);
+          }
+        }),
+      );
+    },
+
+    dispose() {
+      for (const mesh of group.children) (mesh as InstancedMesh).dispose();
+      models.forEach(disposeModel);
+    },
+  };
+}
+
+export const describeSpawn = ({ vehicle, count }: SceneSpawn): PickedObject => ({
+  name: count > 1 ? `${count} spawnpoints` : 'Spawnpoint',
+  detail: getVehicleName(vehicle) ?? `id ${vehicle}`,
+});
+
+async function loadVehicle({ vehicle, dff, txd }: SceneSpawn, loadFile: LoadFile) {
+  // One vehicle has two models, like "bloodra / bloodrb"
+  const [name] = gtasaVehicles[vehicle as keyof typeof gtasaVehicles]?.model.toLowerCase().split(' / ') ?? [];
+  if (!name) throw new Error('This vehicle does not exist');
+
+  const [model, images, customImages] = await Promise.all([
+    loadFile(dff ?? { path: `${name}.dff` }).then((file) => parseModelFile('dff', file)),
+    loadFile({ path: `${name}.txd` }).then((file) => parseModelFile('txd', file)),
+    txd && loadFile(txd).then((file) => parseModelFile('txd', file)),
+  ]);
+
+  return buildModel(model, new Map([...images, ...(customImages ?? [])]), true);
+}

@@ -17,7 +17,7 @@ import {
 } from 'three';
 import type { DffLight } from './dff';
 
-type Light = { position: Vector3; color: Color; size: number; range: number };
+export type Light = { position: Vector3; color: Color; size: number; range: number };
 
 const FLOOR_PIXELS = 128;
 const FLOOR_BRIGHTNESS = 0.35;
@@ -77,8 +77,8 @@ function findLights(model: Object3D): Light[] {
   }));
 }
 
-/** All of them at once, some models have more than a hundred */
-function createGlows(lights: Light[]) {
+/** All of them at once, some models have more than a hundred. They fade out until `maxDistance`. */
+export function createGlows(lights: Light[], maxDistance = 100_000) {
   const plane = new PlaneGeometry(2, 2);
   const geometry = new InstancedBufferGeometry();
   geometry.setIndex(plane.index);
@@ -88,7 +88,7 @@ function createGlows(lights: Light[]) {
   geometry.setAttribute('glowSize', new InstancedBufferAttribute(new Float32Array(lights.map(({ size }) => size)), 1));
   geometry.instanceCount = lights.length;
 
-  const material = new ShaderMaterial({ ...GLOW_SHADER, blending: AdditiveBlending, transparent: true, depthWrite: false });
+  const material = new ShaderMaterial({ ...GLOW_SHADER, uniforms: { maxDistance: { value: maxDistance } }, blending: AdditiveBlending, transparent: true, depthWrite: false });
   const glows = new Mesh(geometry, material);
   // Its size is only known to the shader
   glows.frustumCulled = false;
@@ -112,14 +112,15 @@ const GLOW_SHADER = {
     attribute vec3 glowPosition;
     attribute vec3 glowColor;
     attribute float glowSize;
+    uniform float maxDistance;
     varying vec2 vPlace;
     varying vec3 vColor;
 
     void main() {
       vPlace = position.xy;
-      vColor = glowColor;
 
       vec4 center = viewMatrix * vec4(glowPosition, 1.0);
+      vColor = glowColor * (1.0 - smoothstep(0.4, 1.0, length(center.xyz) / maxDistance));
       // In front of its own lamp, but still behind everything else
       center.xyz *= max(1.0 - glowSize / length(center.xyz), 0.1);
       center.xy += position.xy * glowSize;

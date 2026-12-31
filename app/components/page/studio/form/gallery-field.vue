@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { createImageBody } from '~/utils/image-upload';
-import { MAX_GALLERY_IMAGES } from '~/utils/resource-form';
+import { MAX_GALLERY_IMAGES, type PhotoSource } from '~/utils/resource-form';
 
 // Animations are not kept, so GIFs are not offered here
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -9,8 +9,8 @@ const props = defineProps<{
   resourceId: string;
   /** Where the images are sent to */
   uploadUrl: string;
-  /** Models can add images of their 3D view */
-  modelFilesUrl?: string;
+  /** Models and maps can add images of their 3D view */
+  photoSource?: PhotoSource;
 }>();
 
 /** File names in the order they are shown */
@@ -25,7 +25,7 @@ const toast = useToast();
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const dropZone = useTemplateRef<HTMLElement>('dropZone');
 
-const isModelOpen = ref(false);
+const isViewOpen = ref(false);
 const isFull = computed(() => images.value.length >= MAX_GALLERY_IMAGES);
 
 const addClass =
@@ -128,8 +128,8 @@ const { isOverDropZone } = useDropZone(dropZone, { multiple: true, onDrop: (file
           Upload
         </button>
       </li>
-      <li v-if="modelFilesUrl && !isFull">
-        <button type="button" :class="addClass" aria-label="Take images from the 3D view" :disabled="isUploading" @click="isModelOpen = true">
+      <li v-if="photoSource && !isFull">
+        <button type="button" :class="addClass" aria-label="Take images from the 3D view" :disabled="isUploading" @click="isViewOpen = true">
           <UIcon name="fas:camera" class="size-5" />
           3D view
         </button>
@@ -139,12 +139,11 @@ const { isOverDropZone } = useDropZone(dropZone, { multiple: true, onDrop: (file
     <input ref="fileInput" type="file" :accept="TYPES.join()" multiple hidden @change="onFilesPicked" />
 
     <!-- Stays open, so several photos can be taken in a row -->
-    <PageStudioFormModelPhoto
-      v-if="modelFilesUrl"
-      v-model:open="isModelOpen"
-      :files-url="modelFilesUrl"
-      title="Take from 3D view"
-      description="Rotate the model to the desired position and add a photo. You can add several photos in a row."
+    <PageStudioFormViewPhoto
+      v-if="photoSource"
+      v-model:open="isViewOpen"
+      :source="photoSource"
+      description="You can add several photos in a row."
       take-label="Add photo"
       close-label="Done"
       :note="`${images.length} / ${MAX_GALLERY_IMAGES} images`"

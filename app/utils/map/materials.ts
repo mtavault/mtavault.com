@@ -1,0 +1,34 @@
+import { AdditiveBlending, DoubleSide, FrontSide, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace, type Material } from 'three';
+import type { createTextureLoader } from '../model/build';
+import type { DffGeometry, DffMaterial } from '../model/dff';
+import type { SceneModel } from './types';
+
+/** Some trees are exported with slightly less than 255, which nobody can see */
+const SOLID_ALPHA = 240;
+
+type MaterialOptions = { model: SceneModel; geometry: DffGeometry; isBaked: boolean; opacity: number; getTexture: ReturnType<typeof createTextureLoader> };
+
+/** The baked light of a model already contains the sun, everything else needs real light */
+export function createMapMaterial({ color, texture }: DffMaterial, { model, geometry, isBaked, opacity, getTexture }: MaterialOptions): Material {
+  const loaded = texture && getTexture(texture);
+  const [red, green, blue, alpha] = color;
+  const material = isBaked ? new MeshBasicMaterial({ vertexColors: true }) : new MeshLambertMaterial();
+  material.side = model.isDoubleSided ? DoubleSide : FrontSide;
+
+  if (geometry.usesMaterialColor) material.color.setRGB(red / 255, green / 255, blue / 255, SRGBColorSpace);
+  if (loaded) material.map = loaded.map;
+  if (loaded?.transparency === 'cutout') material.alphaTest = 0.5;
+
+  const isSeeThrough = alpha < SOLID_ALPHA || opacity < 1;
+
+  if (loaded?.transparency === 'soft' || isSeeThrough || model.isAdditive) {
+    material.transparent = true;
+    material.opacity = (alpha / 255) * opacity;
+    material.depthWrite = false;
+  }
+
+  if (model.isAdditive) material.blending = AdditiveBlending;
+  if (model.hasNoDepth) material.depthWrite = false;
+
+  return material;
+}

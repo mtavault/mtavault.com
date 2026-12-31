@@ -28,7 +28,7 @@ if (error.value || data.value?.type !== type) {
 const isSceneEmpty = ref(false);
 // Whoever sees it in 3D also has the files, so it needs the same permissions as the download
 const canSeeFiles = computed(() => data.value.isDownloadable || data.value.canEdit);
-const hasScene = computed(() => type === 'model' && !isSceneEmpty.value && canSeeFiles.value);
+const hasScene = computed(() => type !== 'resource' && !isSceneEmpty.value && canSeeFiles.value);
 const canBrowse = computed(() => canSeeFiles.value && data.value.versions?.length);
 
 /** The media already shows how it looks */

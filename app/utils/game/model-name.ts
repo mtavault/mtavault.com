@@ -1,8 +1,8 @@
 import { objectNames } from './object-names';
-import { gtasaVehicles } from './vehicles';
+import { getVehicleName, gtasaVehicles } from './vehicles';
 
 /** Name of a vehicle or an object. Loads the names of all objects, use `useModelNames` if the ids are known before. */
-export const getModelName = (id: number): string | undefined => gtasaVehicles[id as keyof typeof gtasaVehicles]?.name ?? objectNames[id];
+export const getModelName = (id: number): string | undefined => getVehicleName(id) ?? objectNames[id];
 
 /** Without the folder and the extension, like `findModelIds` needs it */
 const getFileName = (path: string) =>
