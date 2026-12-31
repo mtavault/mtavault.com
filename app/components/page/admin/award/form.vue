@@ -7,6 +7,7 @@ const ANY_MAP = 'any';
 
 const MAX_VOTING_DAYS = 14;
 const DEFAULT_VOTING_DAYS = 7;
+const DEFAULT_VOTING_START = '01-15';
 
 const props = defineProps<{
   /** Missing for a new one */
@@ -42,6 +43,8 @@ const getState = (award?: AdminAward) => ({
   target: award?.target ?? ('map' as AwardTarget),
   hasVoting: !!award?.votingDays,
   votingDays: award?.votingDays ?? DEFAULT_VOTING_DAYS,
+  hasVotingStart: !!award?.votingStart,
+  votingStart: award?.votingStart ?? DEFAULT_VOTING_START,
   discordChannelId: award?.discordChannelId ?? null,
 });
 
@@ -94,10 +97,11 @@ const canVote = computed(() => !isAutomatic.value && (state.value.interval === '
 
 const save = async () => {
   const { award } = props;
-  const { kind, stat, goals: _goals, interval, sourceId, target, hasVoting, votingDays, discordChannelId, ...look } = state.value;
+  const { kind, stat, goals: _goals, interval, sourceId, target, hasVoting, votingDays, hasVotingStart, votingStart, discordChannelId, ...look } = state.value;
   const source = interval === 'year' && sourceId !== ANY_MAP ? sourceId : null;
 
-  const voting = canVote.value && hasVoting ? { votingDays, discordChannelId } : { votingDays: null, discordChannelId: null };
+  const start = interval === 'year' && hasVotingStart ? votingStart : null;
+  const voting = canVote.value && hasVoting ? { votingDays, votingStart: start, discordChannelId } : { votingDays: null, votingStart: null, discordChannelId: null };
   // Only maps can win a month or year
   const manualRules = { interval, sourceId: source, target: interval === 'once' ? target : 'map', ...voting };
   const rules = kind === 'automatic' ? { rule: { stat, goals: goals.value } } : manualRules;
@@ -169,6 +173,14 @@ const save = async () => {
           <UFormField v-if="state.hasVoting" label="Days to vote" :hint="`Up to ${MAX_VOTING_DAYS}`" help="Changes take effect from the next vote.">
             <UInputNumber v-model="state.votingDays" :min="1" :max="MAX_VOTING_DAYS" size="lg" class="w-36" />
           </UFormField>
+
+          <template v-if="state.hasVoting && state.interval === 'year'">
+            <USwitch v-model="state.hasVotingStart" label="Open the vote on a specific day" description="Otherwise, it opens as soon as the vote on December has ended." />
+
+            <UFormField v-if="state.hasVotingStart" label="Opening day" help="In the following year. If the vote on December is still running on this day, the vote opens after it has ended.">
+              <PageAdminAwardDaySelect v-model="state.votingStart" />
+            </UFormField>
+          </template>
 
           <PageAdminChannelSelect
             v-if="state.hasVoting"

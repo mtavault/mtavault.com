@@ -29,7 +29,7 @@ export type VotingResult = {
 };
 
 /** `obstacle` is the reason why the next vote can't start */
-export type VotingStatus = { votingDays: number | null; next: { period: string; obstacle: string | null }; latest: VotingResult | null };
+export type VotingStatus = { votingDays: number | null; votingStart: string | null; next: { period: string; obstacle: string | null }; latest: VotingResult | null };
 
 /** `group` is the category it's in */
 export type DiscordChannel = { id: string; name: string; group: string | null };

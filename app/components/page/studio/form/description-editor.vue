@@ -22,16 +22,58 @@ const editorRef = useTemplateRef<any>('editorRef');
 const editor = computed(() => editorRef.value?.editor);
 const isReady = ref(false);
 
+/** What the editor shows, which can be written in another way than the saved text */
+const text = ref(content.value);
+
+/**
+ * The editor writes Markdown in its own way, like "-" instead of "*" for lists, and does that without any input.
+ * `written` is how it writes `original`, so only a real change counts as one. Missing while a text is loaded.
+ */
+let original = content.value;
+let written: string | undefined;
+let current = content.value;
+
+const finishLoading = () => {
+  written = editor.value.getMarkdown().trim();
+};
+
+const update = (value: string) => {
+  text.value = value;
+  if (written === undefined) return;
+
+  current = value.trim() === written ? original : value;
+  content.value = current;
+};
+
+// Someone else has changed it, for example by discarding the changes
+watch(content, async (value) => {
+  if (value === current) return;
+
+  original = value;
+  current = value;
+  written = undefined;
+  text.value = value;
+
+  // The editor has the new text by then
+  await nextTick();
+  if (isReady.value) finishLoading();
+});
+
+const start = () => {
+  finishLoading();
+  isReady.value = true;
+};
+
 watch(editor, (value) => {
-  if (!value || value.isInitialized) {
-    isReady.value = Boolean(value);
+  if (!value) {
+    isReady.value = false;
     return;
   }
 
-  // It changes its height once more while it is created
-  value.on('create', () => {
-    isReady.value = true;
-  });
+  if (value.isInitialized) return start();
+
+  // It changes its height and the text once more while it is created
+  value.on('create', start);
 });
 
 /** The editor only exists in the browser. Until then the same text takes its space, so nothing moves. */
@@ -155,7 +197,7 @@ const shouldShowImageToolbar = ({ editor: current, view, element }: any) => curr
     <UEditor
       v-show="isReady"
       ref="editorRef"
-      v-model="content"
+      :model-value="text"
       content-type="markdown"
       :placeholder="PLACEHOLDER"
       aria-label="Description"
@@ -165,6 +207,7 @@ const shouldShowImageToolbar = ({ editor: current, view, element }: any) => curr
       :mention="false"
       :starter-kit="{ paragraph: false, heading: false }"
       :ui="{ base: TEXT_CLASS }"
+      @update:model-value="update"
     />
 
     <UEditorToolbar v-if="editor" :editor="editor" :items="imageToolbar" layout="bubble" :should-show="shouldShowImageToolbar" />

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatPeriod } from '~/utils/award';
+import { formatDay, formatPeriod } from '~/utils/award';
 import { formatTimeLeft, formatVoteCount, formatVoterCount, type VotingStatus } from '~/utils/voting';
 
 const props = defineProps<{ awardId: string }>();
@@ -53,7 +53,10 @@ const postWinners = async () => {
 
     <div v-else-if="status" class="flex flex-col gap-4">
       <p v-if="!status.votingDays" class="text-sm text-muted">Disabled. Edit the award to let the community select the winners.</p>
-      <p v-else class="text-sm text-muted">Opens automatically for {{ status.votingDays }} {{ status.votingDays === 1 ? 'day' : 'days' }}. The top three places are added to the winners afterwards.</p>
+      <p v-else class="text-sm text-muted">
+        Opens automatically{{ status.votingStart ? ` on ${formatDay(status.votingStart)}` : '' }} for {{ status.votingDays }} {{ status.votingDays === 1 ? 'day' : 'days' }}. The top three places are
+        added to the winners afterwards.
+      </p>
 
       <div v-if="status.votingDays && !latest?.isOpen && next" class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <UButton v-if="!next.obstacle" :label="`Start vote for ${formatPeriod(next.period)}`" icon="fas:play" variant="solid" :loading="isSaving" @click="start" />

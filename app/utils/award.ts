@@ -55,6 +55,8 @@ export type AdminAward = AwardLook & {
   rule: AwardRule | null;
   /** How long the community votes on the winners, null if the team picks them */
   votingDays: number | null;
+  /** Day of the next year on which the vote on a year opens, like "01-15" */
+  votingStart: string | null;
   /** Where the votes are posted, null if they are only on the website */
   discordChannelId: string | null;
   winCount: number;
@@ -109,6 +111,13 @@ export const getCurrentPeriod = (interval: 'month' | 'year') => new Date().toISO
 export const getPeriodYear = (period: string | null) => period?.slice(0, 4) ?? '';
 
 export const getMonthName = (month: number) => new Date(Date.UTC(2000, month - 1)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
+
+/** "01-15" becomes "January 15" */
+export const formatDay = (day: string) => {
+  const [month, date] = day.split('-').map(Number) as [number, number];
+
+  return `${getMonthName(month)} ${date}`;
+};
 
 const isYear = (period: string | null) => period?.length === 4;
 
