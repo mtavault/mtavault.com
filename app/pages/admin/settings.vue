@@ -4,6 +4,7 @@ type Settings = {
   requestChannelId: string | null;
   releaseChannelId: string | null;
   reportChannelId: string | null;
+  changeChannelId: string | null;
   isUploadPaused: boolean;
   uploadPauseMessage: string | null;
   isAutoPublished: boolean;
@@ -30,6 +31,7 @@ const getForm = () => ({
   requestChannelId: settings.value?.requestChannelId ?? null,
   releaseChannelId: settings.value?.releaseChannelId ?? null,
   reportChannelId: settings.value?.reportChannelId ?? null,
+  changeChannelId: settings.value?.changeChannelId ?? null,
   isUploadPaused: settings.value?.isUploadPaused ?? false,
   uploadPauseMessage: settings.value?.uploadPauseMessage ?? '',
   isAutoPublished: settings.value?.isAutoPublished ?? false,
@@ -93,6 +95,12 @@ const save = async () => {
             label="Reports"
             :none-label="NONE"
             hint="Receives reports about uploads. Messages include the name of the reporting user, so access to this channel should be restricted."
+          />
+          <PageAdminChannelSelect
+            v-model="form.changeChannelId"
+            label="Changes"
+            :none-label="NONE"
+            hint="Receives every change to an upload, as listed under Changes in the studio. Messages include user names and private uploads, so access to this channel should be restricted."
           />
           <PageAdminChannelSelect v-model="form.releaseChannelId" label="New releases" :none-label="NONE" hint="Receives newly published uploads. Private uploads are excluded." />
         </div>

@@ -2,6 +2,7 @@
 import { MAX_AUTO_LOAD_SIZE, MODEL_THUMBNAIL, useModelFiles, type ModelEntry } from '~/composables/useModelFiles';
 import { formatFileSize } from '~/utils/format';
 import type { DffModel } from '~/utils/model/dff';
+import { DEFAULT_SCENERY, SCENERIES, type SceneryName } from '~/utils/model/scenery';
 import { areVariants } from '~/utils/model/skins';
 import type { TextureImage } from '~/utils/model/txd';
 import type { ModelViewer } from '~/utils/model/viewer';
@@ -14,7 +15,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ empty: [] }>();
 
-const { getModels, loadModel, loadTextures } = useModelFiles(() => props.filesUrl);
+const { getModels, loadModel, loadTextures, gameFilesUrl } = useModelFiles(() => props.filesUrl);
 
 const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -37,12 +38,17 @@ const isWireframe = ref(false);
 const hasLamps = ref(false);
 const isLit = ref(false);
 const hasWheels = ref(false);
-/** Vehicles start on a street, everything else is always in a plain room */
-const isStreet = ref(false);
+/** Only for vehicles, everything else is always in the plain room */
+const scene = ref<SceneryName | 'room'>('room');
+const hasScenes = ref(false);
+const isLoadingScene = ref(false);
 const isVehicle = ref(false);
 const isAnimated = computed(() => reducedMotion.value !== 'reduce');
 const canSpin = computed(() => !props.still && isAnimated.value);
 const isDriving = ref(canSpin.value);
+/** Solid in every state, the normal colors would let the scene shine through */
+const SELECT_CLASS =
+  'max-w-full bg-(--surface-solid) hover:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] focus:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] disabled:bg-(--surface-solid) disabled:opacity-100';
 /** The wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
 let isUnmounted = false;
@@ -62,6 +68,8 @@ const modelItems = computed(() => [{ type: 'label' as const, label: modelLabel.v
 const skins = computed(() => shown.value?.skins ?? []);
 const skinItems = computed(() => [{ type: 'label' as const, label: 'Skin' }, ...skins.value.map(({ name }, index) => ({ value: index, label: name }))]);
 
+const sceneItems = [{ type: 'label' as const, label: 'Scene' }, ...SCENERIES.map(({ name, label }) => ({ value: name, label })), { value: 'room' as const, label: 'Studio' }];
+
 const createViewer = async () => {
   const { createModelViewer } = await import('~/utils/model/viewer');
   if (isUnmounted || viewer.value || !canvas.value || status.value === 'empty') return;
@@ -80,6 +88,26 @@ const clearScene = () => {
   shownPath.value = undefined;
 };
 
+const showScene = async (name: SceneryName | 'room') => {
+  if (!viewer.value || isLoadingScene.value) return;
+
+  const previous = scene.value;
+  scene.value = name;
+  isLoadingScene.value = true;
+
+  try {
+    await viewer.value.setScenery(name === 'room' ? undefined : name, gameFilesUrl, isAnimated.value);
+    hasScenes.value = true;
+  } catch (err) {
+    console.warn('Could not show the scene', err);
+    scene.value = previous;
+    // The vehicle is worth looking at without the first one too
+    if (hasScenes.value) toast.add({ title: 'Could not load the scene', description: 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
+  } finally {
+    isLoadingScene.value = false;
+  }
+};
+
 /** Returns false if something else was selected in the meantime */
 const draw = async (dff: DffModel, images: Map<string, TextureImage>, isWanted: () => boolean, isSameModel = false) => {
   if (!viewer.value || !isWanted()) return false;
@@ -96,10 +124,10 @@ const draw = async (dff: DffModel, images: Map<string, TextureImage>, isWanted: 
   const features = viewer.value.show(prepared, { isSameModel, isAnimated: isAnimated.value });
   hasWheels.value = features.hasWheels;
   hasLamps.value = features.hasLamps;
-  isStreet.value = features.isStreet;
   isVehicle.value = features.isVehicle;
   viewer.value.setWireframe(isWireframe.value);
   viewer.value.setLamps(isLit.value);
+  if (features.isVehicle && !hasScenes.value) showScene(DEFAULT_SCENERY);
 
   return true;
 };
@@ -210,7 +238,6 @@ onClickOutside(container, () => {
 watchEffect(() => viewer.value?.setLoading(status.value === 'loading' && isAnimated.value));
 watch([viewer, isVisible], () => viewer.value?.setRunning(isVisible.value));
 watch(isWireframe, (value) => viewer.value?.setWireframe(value));
-watch(isStreet, (value) => viewer.value?.setStreet(value, isAnimated.value));
 watch(isLit, (value) => viewer.value?.setLamps(value));
 watch([viewer, isDriving], () => viewer.value?.setDriving(isDriving.value));
 watchEffect(() => {
@@ -226,7 +253,10 @@ onBeforeUnmount(() => {
   viewer.value?.dispose();
 });
 
-defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !isLoadingSkin.value), capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height) });
+defineExpose({
+  isReady: computed(() => isReady.value && !isSwitching.value && !isLoadingSkin.value && !isLoadingScene.value),
+  capture: () => viewer.value!.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height),
+});
 </script>
 <template>
   <div v-if="status !== 'empty'" ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true">
@@ -245,16 +275,7 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
     </div>
 
     <div class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2">
-      <USelect
-        v-if="models.length > 1"
-        v-model="selectedPath"
-        :items="modelItems"
-        :portal="portal"
-        :loading="isSwitching"
-        icon="fas:cube"
-        :aria-label="modelLabel"
-        class="max-w-full bg-(--surface-solid)"
-      />
+      <USelect v-if="models.length > 1" v-model="selectedPath" :items="modelItems" :portal="portal" :loading="isSwitching" icon="fas:cube" :aria-label="modelLabel" :class="SELECT_CLASS" />
       <USelect
         v-if="isReady && skins.length > 1"
         :model-value="skinIndex"
@@ -264,8 +285,20 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
         :disabled="isLoadingSkin || isSwitching"
         icon="fas:palette"
         aria-label="Skin"
-        class="max-w-full bg-(--surface-solid)"
+        :class="SELECT_CLASS"
         @update:model-value="showSkin"
+      />
+      <USelect
+        v-if="isReady && isVehicle && hasScenes"
+        :model-value="scene"
+        :items="sceneItems"
+        :portal="portal"
+        :loading="isLoadingScene"
+        :disabled="isLoadingScene"
+        icon="fas:road"
+        aria-label="Scene"
+        :class="SELECT_CLASS"
+        @update:model-value="showScene"
       />
     </div>
 
@@ -274,7 +307,6 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
-        <ModelViewerButton v-if="isVehicle" icon="fas:road" label="Street" :portal="portal" :is-pressed="isStreet" @click="isStreet = !isStreet" />
         <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
         <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Drive" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />

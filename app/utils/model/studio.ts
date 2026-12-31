@@ -22,17 +22,20 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { createSky } from './sky';
-import { createStreet, createStreetUniforms, ROAD_FRAGMENT, STREET_FRAGMENT, STREET_RADIUS, STREET_VERTEX, SUN_DIRECTION, type StreetUniforms } from './street';
+import type { SceneryName } from './scenery';
+import { SUN_DIRECTION } from './scenery/shaders';
+import { createStage } from './scenery/stage';
+import type { VehicleLight } from './scenery/types';
+import type { SceneryUniforms } from './scenery/uniforms';
 
-/** At day, the sun above the street is warmer than the lamps in the room */
-const SUN_COLOR = { street: new Color('#ffe6c0'), room: new Color('#ffffff') };
+const LAMP_COLOR = new Color('#ffffff');
 const SHADOW_MAP_SIZE = 2048;
 const DARK_BRIGHTNESS = 0.35;
-/** What shines on a vehicle. The lights of it would hardly be visible at day. */
-const VEHICLE_LIGHT = {
-  room: { sky: 0.4, sun: 1.6, fill: 0.5, reflections: 0.5 },
-  day: { sky: 1.1, sun: 3, fill: 0.5, reflections: 0.6 },
+/** Reflections of the day right before the ones of the night */
+const DUSK_BRIGHTNESS = 0.12;
+/** What shines on a vehicle in the room. The lights of it would hardly be visible at day. */
+const ROOM_LIGHT = {
+  day: { sky: 0.4, sun: 1.6, fill: 0.5, reflections: 0.5 },
   night: { sky: 0.14, sun: 0.56, fill: 0.175, reflections: 0.175 },
 };
 const OBJECT_LIGHT = { sky: 1.4, sun: 1.7, fill: 0.8, reflections: 0.5 };
@@ -44,39 +47,60 @@ const TILE_SIZE = 0.5;
 const REFLECTION_WIDTH = 1024;
 const REFLECTION_HEIGHT = 576;
 
-/** The room around the model: background, floor, lights and what shiny surfaces reflect. It can be replaced by a street. */
+/** The room around the model: background, floor, lights and what shiny surfaces reflect. It can be replaced by a scenery. */
 export function createStudio(renderer: WebGLRenderer, scene: Scene) {
   const background = createBackground();
   const reflections = createReflections(renderer);
   const lights = createLights();
-  const streetUniforms = createStreetUniforms();
-  const street = createStreet(streetUniforms);
-  const sky = createSky(streetUniforms);
-  street.group.add(sky);
-  const floor = createFloor(streetUniforms, street.group);
+  const stage = createStage(renderer);
+  const floor = createFloor(stage.uniforms, stage.group);
 
   scene.background = background;
   scene.environment = reflections.texture;
-  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group, street.group, street.lights);
+  scene.add(lights.ambient, lights.sky, lights.sun, lights.sun.target, lights.fill, floor.group, stage.group, ...stage.lights);
 
   let isVehicle = true;
   let darkness = 0;
-  let streetAmount = 0;
+  let sceneryAmount = 0;
+
+  let shadowOpacity = SHADOW_OPACITY;
+  let shadowStrength = 1;
+  const room = { texture: reflections.texture, brightness: 1 };
+
+  /** The bright day gets as dark as the night before it is replaced, so nothing jumps */
+  const getSurroundings = () => {
+    const surroundings = stage.getSurroundings();
+    if (!surroundings) return room;
+    if (darkness > 0.5) return { texture: surroundings.night, brightness: 1 };
+
+    return { texture: surroundings.day, brightness: MathUtils.lerp(1, DUSK_BRIGHTNESS, darkness * 2) };
+  };
+
+  const updateShadow = () => {
+    floor.shadow.material.opacity = shadowOpacity * shadowStrength;
+    floor.contact.material.opacity = shadowStrength;
+  };
 
   /** Vehicles are also lit by what they reflect. Everything else has no reflections and needs more light from all sides. */
   const updateLight = () => {
     const brightness = MathUtils.lerp(1, DARK_BRIGHTNESS, darkness);
-    const vehicleLight = mixLight(mixLight(VEHICLE_LIGHT.room, VEHICLE_LIGHT.day, streetAmount), VEHICLE_LIGHT.night, darkness);
+    const look = stage.getLook();
+    const roomLight = mixLight(ROOM_LIGHT.day, ROOM_LIGHT.night, darkness);
+    const vehicleLight = mixLight(roomLight, mixLight(look.dayLight, look.nightLight, darkness), sceneryAmount);
     const { sky, sun, fill, reflections } = isVehicle ? vehicleLight : OBJECT_LIGHT;
 
     lights.ambient.intensity = isVehicle ? 0 : 1.3;
     lights.sky.intensity = sky;
     lights.sun.intensity = sun;
-    lights.sun.color.lerpColors(SUN_COLOR.room, SUN_COLOR.street, streetAmount * (1 - darkness));
+    lights.sun.color.lerpColors(look.sunlight, look.moonlight, darkness).lerp(LAMP_COLOR, 1 - sceneryAmount);
     lights.fill.intensity = fill;
     floor.contact.visible = isVehicle;
 
-    scene.environmentIntensity = reflections;
+    const environment = isVehicle && sceneryAmount > 0.5 ? getSurroundings() : room;
+    scene.environment = environment.texture;
+    scene.environmentIntensity = reflections * environment.brightness;
+    shadowOpacity = MathUtils.lerp(SHADOW_OPACITY, look.shadow, sceneryAmount);
+    updateShadow();
     scene.backgroundIntensity = brightness;
     (floor.surface.material as ShaderMaterial).uniforms.brightness!.value = brightness;
   };
@@ -89,25 +113,29 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     setLight(newIsVehicle: boolean, newDarkness = 0) {
       isVehicle = newIsVehicle;
       darkness = newDarkness;
-      street.setDarkness(darkness);
+      stage.setDarkness(darkness);
       updateLight();
     },
 
     /** Everything on the floor is placed around this */
     floor: floor.group,
-    street: street.group,
 
-    /** From 0 to 1, the street replaces the floor of the room */
-    setStreet(amount: number) {
-      streetAmount = amount;
-      street.setAmount(amount);
+    loadScenery: (name: SceneryName, filesUrl: string, isWanted: () => boolean) => stage.load(name, filesUrl, isWanted),
+
+    /** Has to be loaded first */
+    useScenery: stage.use,
+
+    /** From 0 to 1, the scenery replaces the floor of the room */
+    setSceneryAmount(amount: number) {
+      sceneryAmount = amount;
+      stage.setAmount(amount);
       updateLight();
     },
 
     /** From 0 to 1, there is nothing that could throw a shadow without a model */
     setShadow(strength: number) {
-      floor.shadow.material.opacity = SHADOW_OPACITY * strength;
-      floor.contact.material.opacity = strength;
+      shadowStrength = strength;
+      updateShadow();
     },
 
     /** The light on the floor, compared to its normal brightness */
@@ -122,11 +150,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
       const length = size.length();
 
       placeFloor(floor, box, size);
-      street.place(floor.group.position, size.x);
-      // Large enough for both the room and the street
-      const radius = Math.max(FLOOR_SIZE, (STREET_RADIUS * streetUniforms.streetScale.value) / floor.group.scale.x);
-      floor.surface.scale.setScalar(radius);
-      (floor.surface.material as ShaderMaterial).uniforms.radius!.value = radius;
+      stage.place(floor.group.position, size.x);
       placeSun(lights.sun, center, length);
     },
 
@@ -134,7 +158,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     drive(distance: number) {
       const { uniforms } = floor.surface.material as ShaderMaterial;
       uniforms.offset!.value = (distance / floor.group.scale.y) % TILE_SIZE;
-      street.drive(distance);
+      stage.drive(distance);
     },
 
     dispose() {
@@ -142,17 +166,13 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
       reflections.dispose();
       lights.sun.dispose();
       disposeFloor(floor);
-      street.dispose();
-      sky.geometry.dispose();
-      sky.material.dispose();
+      stage.dispose();
     },
   };
 }
 
-type Light = typeof OBJECT_LIGHT;
-
 /** From the first (0) to the second (1) */
-function mixLight(first: Light, second: Light, amount: number): Light {
+function mixLight(first: VehicleLight, second: VehicleLight, amount: number): VehicleLight {
   return {
     sky: MathUtils.lerp(first.sky, second.sky, amount),
     sun: MathUtils.lerp(first.sun, second.sun, amount),
@@ -220,8 +240,8 @@ function createReflections(renderer: WebGLRenderer) {
 
 type Floor = ReturnType<typeof createFloor>;
 
-function createFloor(uniforms: StreetUniforms, street: Group) {
-  const surface = createSurface(uniforms, street);
+function createFloor(uniforms: SceneryUniforms, scenery: Group) {
+  const surface = createSurface(uniforms, scenery);
   const shadow = new Mesh(new CircleGeometry(FLOOR_SIZE, 64), new ShadowMaterial({ opacity: SHADOW_OPACITY, depthWrite: false }));
   shadow.receiveShadow = true;
   const contact = createContactShadow();
@@ -259,8 +279,8 @@ function disposeFloor({ surface, shadow, contact }: Floor) {
 }
 
 /** Polished floor */
-function createSurface(uniforms: StreetUniforms, street: Group) {
-  const surface = new Reflector(new CircleGeometry(1, 64), {
+function createSurface(uniforms: SceneryUniforms, scenery: Group) {
+  const surface = new Reflector(new CircleGeometry(FLOOR_SIZE, 64), {
     textureWidth: REFLECTION_WIDTH,
     textureHeight: REFLECTION_HEIGHT,
     shader: FLOOR_SHADER,
@@ -268,23 +288,23 @@ function createSurface(uniforms: StreetUniforms, street: Group) {
   const material = surface.material as ShaderMaterial;
   material.transparent = true;
   material.depthWrite = false;
-  // Shared with the rest of the street, the reflector only takes copies
-  Object.assign(material.uniforms, uniforms);
+  // Shared with the scenery, the reflector only takes copies
+  material.uniforms.sceneryAmount = uniforms.sceneryAmount;
 
   const renderReflection = surface.onBeforeRender;
   surface.onBeforeRender = function (renderer, scene, ...rest) {
-    // The road reflects nothing
-    if (uniforms.streetAmount.value === 1) return;
+    // Nothing is left of the floor
+    if (uniforms.sceneryAmount.value === 1) return;
 
     const { background } = scene as Scene;
-    const { visible } = street;
+    const { visible } = scenery;
 
     // Only the model should be reflected, the background would light up the whole floor
     (scene as Scene).background = null;
-    street.visible = false;
+    scenery.visible = false;
     renderReflection.call(this, renderer, scene, ...rest);
     (scene as Scene).background = background;
-    street.visible = visible;
+    scenery.visible = visible;
   };
 
   return surface;
@@ -297,20 +317,17 @@ const FLOOR_SHADER = {
     tDiffuse: { value: null },
     textureMatrix: { value: null },
     offset: { value: 0 },
-    radius: { value: 1 },
+    sceneryAmount: { value: 0 },
     brightness: { value: 1 },
     lightBrightness: { value: 1 },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
-    uniform float radius;
     varying vec4 vReflection;
     varying vec2 vPosition;
-    ${STREET_VERTEX}
 
     void main() {
-      setStreetPosition();
-      vPosition = position.xy * radius;
+      vPosition = position.xy;
       vReflection = textureMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
@@ -320,10 +337,9 @@ const FLOOR_SHADER = {
     uniform float offset;
     uniform float brightness;
     uniform float lightBrightness;
+    uniform float sceneryAmount;
     varying vec4 vReflection;
     varying vec2 vPosition;
-    ${STREET_FRAGMENT}
-    ${ROAD_FRAGMENT}
 
     const vec3 FLOOR = vec3(0.012, 0.014, 0.024);
     const vec3 LIGHT = vec3(0.05, 0.057, 0.088);
@@ -355,10 +371,9 @@ const FLOOR_SHADER = {
       vec3 color = FLOOR + LIGHT * lightBrightness * exp(-radius * radius * 0.55);
       color *= (1.0 - seam * 0.4) * brightness;
       color += getReflection() * 0.22;
-      color = mix(color, getRoad(), streetAmount);
 
       float roomFade = 1.0 - smoothstep(1.2, ${FLOOR_SIZE.toFixed(1)}, radius);
-      gl_FragColor = vec4(color, max(roomFade * (1.0 - streetAmount), getStreetFade()));
+      gl_FragColor = vec4(color, roomFade * (1.0 - sceneryAmount));
 
       #include <colorspace_fragment>
     }

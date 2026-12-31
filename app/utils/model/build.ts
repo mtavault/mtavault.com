@@ -340,7 +340,7 @@ function createVehicleMaterial(isPaint: boolean, isGlass: boolean) {
 }
 
 /** The same image can be used by many materials */
-function createTextureLoader(images: Textures) {
+export function createTextureLoader(images: Textures) {
   const loaded = new Map<string, LoadedTexture>();
 
   return ({ name, wrapU, wrapV }: DffTexture) => {
@@ -368,7 +368,7 @@ function createTextureLoader(images: Textures) {
   };
 }
 
-type Transparency = 'none' | 'cutout' | 'soft';
+export type Transparency = 'none' | 'cutout' | 'soft';
 
 /** Leaves and fences only have hard edges. They are drawn differently, as they would cover each other in the wrong order. */
 function getTransparency({ pixels }: TextureImage): Transparency {

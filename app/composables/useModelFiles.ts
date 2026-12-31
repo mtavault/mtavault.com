@@ -1,3 +1,4 @@
+import { DEFAULT_SCENERY } from '~/utils/model/scenery';
 import { areSkins, findSkins, getFileName, getModelLabels, sortModels, toSkins, type ModelFile, type ModelSkin } from '~/utils/model/skins';
 
 /** The size is the one of the model with its first skin */
@@ -13,6 +14,8 @@ const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWi
 /** Reads the 3D files of an uploaded model, the API takes them out of the zip */
 export const useModelFiles = (filesUrl: () => string) => {
   const { $api } = useNuxtApp();
+  /** Models and textures of the game */
+  const gameFilesUrl = `${useRuntimeConfig().public.cdn}/.sa-models`;
   /** Browsers keep the files for a day, a new version of a file needs another address */
   const checksums = new Map<string, number | undefined>();
 
@@ -88,7 +91,9 @@ export const useModelFiles = (filesUrl: () => string) => {
 
     try {
       viewer.resize(MODEL_THUMBNAIL.width / 4, MODEL_THUMBNAIL.height / 4);
-      viewer.show(await viewer.prepare(dff, images));
+      const { isVehicle } = viewer.show(await viewer.prepare(dff, images));
+      // The plain room is good enough if the scenery is not available
+      if (isVehicle) await viewer.setScenery(DEFAULT_SCENERY, gameFilesUrl).catch(() => {});
 
       return await viewer.capture(MODEL_THUMBNAIL.width, MODEL_THUMBNAIL.height);
     } finally {
@@ -96,5 +101,5 @@ export const useModelFiles = (filesUrl: () => string) => {
     }
   };
 
-  return { getModels, loadModel, loadTextures, captureModel };
+  return { getModels, loadModel, loadTextures, captureModel, gameFilesUrl };
 };

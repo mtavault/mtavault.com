@@ -3,7 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
-import { STREET_RADIUS } from './street';
+import type { SceneryName } from './scenery';
+import type { LoadedScenery } from './scenery/meshes';
+import { SCENERY_RADIUS } from './scenery/shaders';
 import { createStudio } from './studio';
 import { createCut, createSweep, ease, SWEEP_DURATION } from './sweep';
 import type { TextureImage } from './txd';
@@ -34,7 +36,7 @@ const PULSE_BRIGHTNESS = 0.8;
 
 /** Seconds until it is dark after the lights of a vehicle were turned on */
 const NIGHTFALL = 0.7;
-/** Seconds until the street has replaced the room, as long as a model needs to appear */
+/** Seconds until a scenery has replaced the room, as long as a model needs to appear */
 const SCENE_CHANGE = SWEEP_DURATION;
 
 type PreparedModel = { object: Object3D; isVehicle: boolean; cut: ReturnType<typeof createCut> };
@@ -68,8 +70,13 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let isLoading = false;
   let isLit = false;
   let darkness = 0;
-  let isStreet = false;
-  let streetAmount = 0;
+  /** Only vehicles are shown in a scenery */
+  let isOutside = true;
+  let sceneryName: SceneryName | undefined;
+  /** Waits until the previous scenery is gone */
+  let nextScenery: LoadedScenery | undefined;
+  let sceneryAmount = 0;
+  let sceneryRequest = 0;
   let pulseTime = 0;
   let hasChanged = true;
   let rollWheels: ReturnType<typeof createWheelRoller>;
@@ -97,8 +104,8 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     const size = Math.max(box.getSize(new Vector3()).length(), 0.01);
 
     camera.near = size / 100;
-    // The street has the same size for small models
-    camera.far = Math.max(size * 50, STREET_RADIUS * 1.5);
+    // The scenery has the same size for small models
+    camera.far = Math.max(size * 50, SCENERY_RADIUS * 1.5);
     camera.updateProjectionMatrix();
 
     controls.minDistance = size / 10;
@@ -106,7 +113,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     ground = box.min.y + size * GROUND_DISTANCE;
   };
 
-  /** The camera would get below the street otherwise. Everything else can be seen from all sides. */
+  /** The camera would get below the ground otherwise. Everything else can be seen from all sides. */
   const updateControls = () => {
     if (model && !model.isVehicle) {
       controls.maxPolarAngle = Math.PI;
@@ -178,12 +185,24 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   };
 
   const changeScene = (seconds: number) => {
-    const target = isStreet ? 1 : 0;
-    if (streetAmount === target) return;
+    if (nextScenery && !sceneryAmount) {
+      studio.useScenery(nextScenery);
+      sceneryName = nextScenery.name;
+      nextScenery = undefined;
+    }
 
-    streetAmount = approach(streetAmount, target, seconds / SCENE_CHANGE);
-    studio.setStreet(ease(streetAmount));
+    const target = model?.isVehicle && isOutside && sceneryName && !nextScenery ? 1 : 0;
+    if (sceneryAmount === target) return;
+
+    sceneryAmount = approach(sceneryAmount, target, seconds / SCENE_CHANGE);
+    studio.setSceneryAmount(ease(sceneryAmount));
     requestRender();
+  };
+
+  const finishScene = () => {
+    // The previous scenery has to disappear before the next one is shown
+    if (nextScenery) changeScene(SCENE_CHANGE);
+    changeScene(SCENE_CHANGE);
   };
 
   const animate = (seconds: number) => {
@@ -257,8 +276,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     darkness = 0;
     studio.setLight(true);
     studio.setShadow(0);
-    isStreet = false;
-    changeScene(SCENE_CHANGE);
+    finishScene();
     studio.place(EMPTY_BOX);
     renderer.toneMapping = getToneMapping(true);
     renderer.shadowMap.needsUpdate = true;
@@ -267,15 +285,14 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   empty();
 
   /** The graphics card creates its programs in the background, for the view and for the reflection */
-  const compile = async ({ object, isVehicle }: PreparedModel) => {
+  const compile = async (object: Object3D, isVehicle: boolean) => {
     const { toneMapping } = renderer;
     renderer.toneMapping = getToneMapping(isVehicle);
 
-    const objects = isVehicle ? [object, studio.street] : [object];
-    const compiled = [null, studio.reflection].flatMap((target) => {
+    const compiled = [null, studio.reflection].map((target) => {
       renderer.setRenderTarget(target);
 
-      return objects.map((item) => renderer.compileAsync(item, camera, scene));
+      return renderer.compileAsync(object, camera, scene);
     });
 
     renderer.setRenderTarget(null);
@@ -305,7 +322,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       }
 
       await pause();
-      await compile(prepared);
+      await compile(prepared.object, prepared.isVehicle);
 
       return prepared;
     },
@@ -324,9 +341,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       if (!isVehicle) darkness = 0;
       studio.setLight(isVehicle, ease(darkness));
       studio.setShadow(isFirst && isAnimated ? 0 : 1);
-      // Another variant stays where the model was
-      if (!isSameModel || isFirst) isStreet = isVehicle;
-      if (!isAnimated) changeScene(SCENE_CHANGE);
+      if (!isAnimated) finishScene();
       if (isFirst && isAnimated) glideTo(box);
       else studio.place(box);
 
@@ -345,7 +360,31 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       if (lamps) scene.add(lamps.group);
       isLit = false;
 
-      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isStreet, isVehicle };
+      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isVehicle };
+    },
+
+    /** Vehicles stay where they are until the files are loaded. Without a name, they are in the plain room. */
+    async setScenery(name: SceneryName | undefined, filesUrl: string, isAnimated = false) {
+      const request = ++sceneryRequest;
+      nextScenery?.dispose();
+      nextScenery = undefined;
+
+      if (name && name !== sceneryName) {
+        const isWanted = () => request === sceneryRequest;
+        const loaded = await studio.loadScenery(name, filesUrl, isWanted);
+        if (!loaded) return;
+
+        await compile(loaded.group, true);
+        if (!isWanted()) {
+          loaded.dispose();
+          return;
+        }
+
+        nextScenery = loaded;
+      }
+
+      isOutside = !!name;
+      if (!isAnimated) finishScene();
     },
 
     /** For a prepared model that is not needed anymore */
@@ -355,14 +394,6 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
     setDriving(value: boolean) {
       isDriving = value;
-    },
-
-    /** The street or the plain room, only for vehicles */
-    setStreet(value: boolean, isAnimated = false) {
-      if (value === isStreet) return;
-
-      isStreet = value;
-      if (!isAnimated) changeScene(SCENE_CHANGE);
     },
 
     setLamps(isOn: boolean) {
@@ -425,7 +456,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     async capture(width: number, height: number): Promise<File> {
       finishSweep();
       dim(NIGHTFALL);
-      changeScene(SCENE_CHANGE);
+      finishScene();
       glide?.advance(SWEEP_DURATION);
       stopGlide();
 
@@ -451,6 +482,9 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
     dispose() {
       renderer.setAnimationLoop(null);
+      // Stops loading
+      sceneryRequest++;
+      nextScenery?.dispose();
       clear();
       controls.dispose();
       studio.dispose();
