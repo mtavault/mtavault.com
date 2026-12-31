@@ -4,6 +4,9 @@ import { areSkins, findSkins, getFileName, getModelLabels, sortModels, toSkins, 
 /** The size is the one of the model with its first skin */
 export type ModelEntry = { path: string; name: string; label: string; size: number; skins: ModelSkin[] };
 
+/** One model out of a list of files that is already loaded */
+export type ModelSource = { files: ModelFile[]; path: string; getUrl: (path: string) => string };
+
 /** Also sharp on screens with a high resolution */
 export const MODEL_THUMBNAIL = { width: 2560, height: 1440 };
 
@@ -12,8 +15,8 @@ export const MAX_AUTO_LOAD_SIZE = 25 * 1024 * 1024;
 
 const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWith(`.${type}`);
 
-/** Reads the 3D files of an uploaded model, the API takes them out of the zip */
-export const useModelFiles = (filesUrl: () => string) => {
+/** Reads the 3D files of an upload, the API takes them out of the zip. The source is an address that lists the files of a model, or a single one. */
+export const useModelFiles = (getSource: () => string | ModelSource) => {
   const { $api } = useNuxtApp();
   /** Models and textures of the game. The address can end with a slash. */
   const gameFilesUrl = `${useRuntimeConfig().public.cdn.replace(/\/$/, '')}/.sa-models`;
@@ -21,7 +24,8 @@ export const useModelFiles = (filesUrl: () => string) => {
   const checksums = new Map<string, number | undefined>();
 
   const getModels = async (): Promise<ModelEntry[]> => {
-    const files = await $api<ModelFile[]>(filesUrl());
+    const source = getSource();
+    const files = typeof source === 'string' ? await $api<ModelFile[]>(source) : source.files;
     for (const { path, checksum } of files) checksums.set(path, checksum);
 
     const models = sortModels(files.filter((file) => isType(file, 'dff')));
@@ -29,16 +33,23 @@ export const useModelFiles = (filesUrl: () => string) => {
 
     const labels = getModelLabels(models);
 
-    return models.map((file, index) => {
+    const entries = models.map((file, index) => {
       const skins = findSkins(file, models, textures);
       const usedTextures = textures.filter((texture) => skins[0]!.textures.includes(texture.path));
       const size = usedTextures.reduce((sum, texture) => sum + texture.size, file.size);
 
       return { path: file.path, name: getFileName(file.path), label: labels[index]!, size, skins };
     });
+
+    return typeof source === 'string' ? entries : entries.filter(({ path }) => path === source.path);
   };
 
-  const readFile = (path: string) => $api<ArrayBuffer>(`${filesUrl()}/content`, { query: { path, checksum: checksums.get(path) }, responseType: 'arrayBuffer' });
+  const readFile = (path: string) => {
+    const source = getSource();
+    if (typeof source !== 'string') return $api<ArrayBuffer>(source.getUrl(path), { responseType: 'arrayBuffer' });
+
+    return $api<ArrayBuffer>(`${source}/content`, { query: { path, checksum: checksums.get(path) }, responseType: 'arrayBuffer' });
+  };
 
   const readTextures = async (path: string) => {
     const [{ parseModelFile }, txd] = await Promise.all([import('~/utils/model/parser'), readFile(path)]);

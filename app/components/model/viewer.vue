@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MAX_AUTO_LOAD_SIZE, MODEL_THUMBNAIL, useModelFiles, type ModelEntry } from '~/composables/useModelFiles';
+import { MAX_AUTO_LOAD_SIZE, MODEL_THUMBNAIL, useModelFiles, type ModelEntry, type ModelSource } from '~/composables/useModelFiles';
 import { formatFileSize } from '~/utils/format';
 import type { DffModel } from '~/utils/model/dff';
 import { DEFAULT_SCENERY, SCENERIES, type SceneryName } from '~/utils/model/scenery';
@@ -8,14 +8,14 @@ import type { TextureImage } from '~/utils/model/txd';
 import type { ModelViewer } from '~/utils/model/viewer';
 
 const props = defineProps<{
-  /** Where the files of the model are listed */
-  filesUrl: string;
+  /** An address that lists the files of a model, or a single model */
+  source: string | ModelSource;
   /** Doesn't turn the model on its own */
   still?: boolean;
 }>();
 const emit = defineEmits<{ empty: [] }>();
 
-const { getModels, loadModel, loadTextures, gameFilesUrl } = useModelFiles(() => props.filesUrl);
+const { getModels, loadModel, loadTextures, gameFilesUrl } = useModelFiles(() => props.source);
 
 const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');

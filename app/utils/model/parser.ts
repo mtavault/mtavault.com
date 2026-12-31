@@ -1,7 +1,7 @@
 import type { DffModel } from './dff';
 import type { TextureImage } from './txd';
 
-type Results = { dff: DffModel; txd: Map<string, TextureImage> };
+type Results = { dff: DffModel; txd: Map<string, TextureImage>; dds: TextureImage };
 
 export type ParserRequest = { type: keyof Results; buffer: ArrayBuffer; port: MessagePort };
 

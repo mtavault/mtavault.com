@@ -151,7 +151,7 @@ function readShort(value: number, format: number): number[] {
 }
 
 /** DXT stores blocks of 4x4 pixels. Decoded here, as many phones can't read it. */
-function decodeBlocks(header: Header, content: Uint8Array) {
+export function decodeBlocks(header: Pick<Header, 'width' | 'height' | 'compression'>, content: Uint8Array) {
   const { width, height, compression } = header;
   const blockSize = compression === 1 ? 8 : 16;
   const columns = Math.ceil(width / 4);

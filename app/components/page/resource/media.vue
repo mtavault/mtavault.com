@@ -49,7 +49,7 @@ const canDrag = (_: unknown, event: MouseEvent | TouchEvent) => hasMultiple.valu
     >
       <!-- The model stays loaded, so it keeps its position. The video is removed, it would keep playing otherwise. -->
       <div class="aspect-video w-full" :inert="index !== current">
-        <LazyModelViewer v-if="item.type === 'scene'" :key="latestVersion" :files-url="`/resource/${resource.id}/files`" @empty="emit('empty')" />
+        <LazyModelViewer v-if="item.type === 'scene'" :key="latestVersion" :source="`/resource/${resource.id}/files`" @empty="emit('empty')" />
         <template v-else-if="item.type === 'video'">
           <PageResourceVideo v-if="index === current" :resource-id="resource.id" :video-id="resource.videoID" />
           <PageResourceMediaVideoImage v-else :resource-id="resource.id" :width="1280" />

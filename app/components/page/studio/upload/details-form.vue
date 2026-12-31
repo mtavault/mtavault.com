@@ -34,7 +34,7 @@ const form = ref<ResourceForm>({
   createdAt: today,
   description: suggestion.description ?? '',
   content: suggestion.content ?? '',
-  video: '',
+  video: suggestion.videoID ? `https://youtu.be/${suggestion.videoID}` : '',
   thumbnail: null,
   gallery: [],
   gamemode: suggestion.gamemode,
@@ -158,6 +158,15 @@ const submit = async () => {
       icon="fas:scale-balanced"
       title="This repository has no license"
       description="Without a license, others are generally not permitted to modify or share your files. You can add one on GitHub."
+    />
+
+    <UAlert
+      v-if="type === 'resource'"
+      color="neutral"
+      variant="soft"
+      icon="fas:key"
+      title="Check your files for passwords"
+      description="Everyone who can download your resource can read its files, and their contents are also shown on the website. Please remove passwords, webhook addresses and API keys before you publish it."
     />
 
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->

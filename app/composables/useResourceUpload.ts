@@ -17,7 +17,7 @@ export type ResourceUpload = {
   /** The ones that replace a model of the game */
   modelPaths?: string[];
   /** The texts are only there after an import */
-  suggestion: { name: string; authors: UploadAuthor[]; gamemode?: string; resourceType?: string; description?: string; content?: string };
+  suggestion: { name: string; authors: UploadAuthor[]; gamemode?: string; resourceType?: string; description?: string; content?: string; videoID?: string };
   /** Only after an import from GitHub */
   source?: { repository: string; version: string | null; url: string; license: string | null };
 };

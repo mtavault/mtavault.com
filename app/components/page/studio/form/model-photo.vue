@@ -30,7 +30,7 @@ const take = async () => {
 <template>
   <UModal v-model:open="isOpen" :title="title" :description="description" :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }">
     <template #body>
-      <ModelViewer ref="viewer" :files-url="filesUrl" still />
+      <ModelViewer ref="viewer" :source="filesUrl" still />
     </template>
     <template #footer>
       <p v-if="note" class="mr-auto text-sm text-muted tabular-nums" aria-live="polite">{{ note }}</p>

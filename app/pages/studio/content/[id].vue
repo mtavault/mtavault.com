@@ -31,7 +31,8 @@ const tabs: NavigationMenuItem[] = [
   { label: 'Details', to: `/studio/content/${route.params.id}`, icon: 'fas:pen', exact: true },
   { label: 'Versions', to: `/studio/content/${route.params.id}/versions`, icon: 'fas:clock-rotate-left' },
   { label: 'Statistics', to: `/studio/content/${route.params.id}/statistics`, icon: 'fas:chart-column' },
-  // Only for the team
+  { label: 'Files', to: `/studio/content/${route.params.id}/files`, icon: 'fas:folder-open' },
+  // Only for administrators
   ...(ability.can('manage', data.value.type) ? [{ label: 'Changes', to: `/studio/content/${route.params.id}/changes`, icon: 'fas:list-check' }] : []),
 ];
 </script>

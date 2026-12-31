@@ -24,6 +24,7 @@ const {
 const isLoading = computed(() => !error.value && status.value !== 'success');
 
 const getLocation = ({ path, line }: Place) => (line ? `${path}:${line}` : path);
+const getLink = ({ path, line }: Place) => ({ path: `/studio/content/${props.resourceId}/files`, query: { version: check.value?.version, file: path, line } });
 </script>
 <template>
   <div class="flex flex-col gap-3 text-sm" aria-live="polite">
@@ -63,7 +64,7 @@ const getLocation = ({ path, line }: Place) => (line ? `${path}:${line}` : path)
 
             <ul class="flex flex-col gap-2 px-3 pt-1 pb-3">
               <li v-for="(place, index) in finding.places" :key="index" class="min-w-0">
-                <p class="text-xs wrap-anywhere text-muted">{{ getLocation(place) }}</p>
+                <NuxtLink :to="getLink(place)" class="text-xs wrap-anywhere text-muted hover:text-highlighted hover:underline">{{ getLocation(place) }}</NuxtLink>
                 <code v-if="place.code" class="mt-1 block rounded-md bg-black/40 px-2 py-1 font-mono text-xs wrap-anywhere whitespace-pre-wrap">{{ place.code }}</code>
               </li>
               <li v-if="finding.total > finding.places.length" class="text-xs text-muted">and {{ (finding.total - finding.places.length).toLocaleString('en-US') }} more</li>
