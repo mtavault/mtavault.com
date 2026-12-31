@@ -1,4 +1,5 @@
-import { AdditiveBlending, CustomBlending, DoubleSide, Float32BufferAttribute, Group, InstancedBufferGeometry, Mesh, OneFactor, ShaderMaterial, Vector3, ZeroFactor, type WebGLRenderer } from 'three';
+import { AdditiveBlending, CustomBlending, DoubleSide, Float32BufferAttribute, Group, InstancedBufferGeometry, Mesh, OneFactor, ShaderMaterial, ZeroFactor, type WebGLRenderer } from 'three';
+import type { TakeBreak } from './breaks';
 import { createScenery, type SceneryName } from './index';
 import { loadParts, type SceneryPart } from './parts';
 import { createFragmentShader, createGlowFragmentShader, createGlowVertexShader, createVertexShader, SUN_DIRECTION } from './shaders';
@@ -8,12 +9,19 @@ import type { SceneryUniforms } from './uniforms';
 /** Always covers the whole visible area in both directions */
 const COPIES = 3;
 
-export type LoadedScenery = { name: SceneryName; scenery: Scenery; group: Group; dispose: () => void };
+export type LoadedScenery = { name: SceneryName; scenery: Scenery; group: Group; meshes: Mesh[]; dispose: () => void };
 
 /** Loads all files and prepares them for the graphics card. Returns nothing if it is not wanted anymore. */
-export async function loadScenery(name: SceneryName, filesUrl: string, uniforms: SceneryUniforms, renderer: WebGLRenderer, isWanted: () => boolean): Promise<LoadedScenery | undefined> {
-  const scenery = await createScenery(name);
-  const parts = await loadParts(scenery, filesUrl);
+export async function loadScenery(
+  name: SceneryName,
+  filesUrl: string,
+  uniforms: SceneryUniforms,
+  renderer: WebGLRenderer,
+  takeBreak: TakeBreak,
+  isWanted: () => boolean,
+): Promise<LoadedScenery | undefined> {
+  const scenery = await createScenery(name, takeBreak);
+  const parts = await loadParts(scenery, filesUrl, takeBreak);
   const meshes: SceneryMesh[] = [];
 
   const dispose = () => {
@@ -25,7 +33,7 @@ export async function loadScenery(name: SceneryName, filesUrl: string, uniforms:
   };
 
   for (const [index, part] of parts.entries()) {
-    await pause();
+    await takeBreak();
     if (!isWanted()) {
       dispose();
       return;
@@ -37,13 +45,10 @@ export async function loadScenery(name: SceneryName, filesUrl: string, uniforms:
 
   if (scenery.glows.length) meshes.push(createGlows(scenery, uniforms));
 
-  return { name, scenery, group: new Group().add(...meshes), dispose };
+  return { name, scenery, group: new Group().add(...meshes), meshes, dispose };
 }
 
 type SceneryMesh = Mesh<InstancedBufferGeometry, ShaderMaterial>;
-
-/** Lets the browser draw and react in between */
-const pause = () => new Promise((resolve) => setTimeout(resolve));
 
 function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, uniforms: SceneryUniforms): SceneryMesh {
   const { positions, uvs, dayLight, nightLight, strength, period, map, transparency, isGround, isWater } = part;
@@ -61,8 +66,9 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
       ...uniforms,
       map: { value: map },
       sunDirection: { value: SUN_DIRECTION },
-      lamps: { value: lamps.map(({ position: { x, y, z } }) => new Vector3(x - lane, y, z)) },
-      lampColors: { value: lamps.map(({ color }) => color) },
+      // Plain numbers, vectors would be converted again for every object and frame
+      lamps: { value: new Float32Array(lamps.flatMap(({ position: { x, y, z } }) => [x - lane, y, z])) },
+      lampColors: { value: new Float32Array(lamps.flatMap(({ color }) => color.toArray())) },
     },
     vertexShader: createVertexShader(scenery),
     fragmentShader: createFragmentShader(scenery),

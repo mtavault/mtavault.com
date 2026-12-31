@@ -1,10 +1,11 @@
-import { Group, PointLight, Vector3, type WebGLRenderer } from 'three';
+import { Group, PointLight, Vector3, type PMREMGenerator, type WebGLRenderer } from 'three';
+import { createBreaks } from './breaks';
 import type { SceneryName } from './index';
 import { createLook } from './looks';
 import { loadScenery, type LoadedScenery } from './meshes';
 import { createSky } from './sky';
 import type { Look, Scenery } from './types';
-import { captureSurroundings, type Surroundings } from './surroundings';
+import { createSurroundingsCamera, type Surroundings } from './surroundings';
 import { applyLook, createSceneryUniforms } from './uniforms';
 
 /** Slightly below the vehicle, its shadow would flicker otherwise */
@@ -17,8 +18,10 @@ const LAMP_INTENSITY = 55;
 /** The closest ones, all others are too far away */
 const LAMPS_ON_VEHICLE = 2;
 
+export type ReadyScenery = LoadedScenery & { surroundings: Surroundings };
+
 /** Shows one scenery at a time around a vehicle and moves it */
-export function createStage(renderer: WebGLRenderer) {
+export function createStage(renderer: WebGLRenderer, generator: PMREMGenerator) {
   const uniforms = createSceneryUniforms();
   const sky = createSky(uniforms);
   const group = new Group().add(sky);
@@ -26,15 +29,14 @@ export function createStage(renderer: WebGLRenderer) {
   // Not part of the group. Hiding a light changes all materials, which takes a while.
   const lights = Array.from({ length: LAMPS_ON_VEHICLE }, () => new PointLight('#ffffff', 0));
 
-  let current: LoadedScenery | undefined;
-  let surroundings: Surroundings | undefined;
+  let current: ReadyScenery | undefined;
   let look = createLook();
   let distance = 0;
 
-  const updateTravel = () => {
-    if (!current) return;
+  const updateTravel = (loaded: LoadedScenery | undefined = current) => {
+    if (!loaded) return;
 
-    const { start, length } = current.scenery;
+    const { start, length } = loaded.scenery;
     uniforms.sceneryTravel.value = (start + distance / uniforms.sceneryScale.value) % length;
   };
 
@@ -59,7 +61,24 @@ export function createStage(renderer: WebGLRenderer) {
     });
   };
 
+  const camera = createSurroundingsCamera({
+    renderer,
+    generator,
+    uniforms,
+    sky,
+    stage: group,
+    apply(loaded) {
+      applyLook(uniforms, loaded.scenery.look);
+      updateTravel(loaded);
+    },
+    restore() {
+      applyLook(uniforms, look);
+      updateTravel();
+    },
+  });
+
   return {
+    sky,
     group,
     lights,
     uniforms,
@@ -68,12 +87,32 @@ export function createStage(renderer: WebGLRenderer) {
     getLook: (): Look => look,
 
     /** What the vehicle reflects, nothing before the first scenery */
-    getSurroundings: () => surroundings,
+    getSurroundings: () => current?.surroundings,
 
-    load: (name: SceneryName, filesUrl: string, isWanted: () => boolean) => loadScenery(name, filesUrl, uniforms, renderer, isWanted),
+    /** Does everything that takes long in small steps, so using it doesn't stop the picture. Returns nothing if it is not wanted anymore. */
+    async load(name: SceneryName, filesUrl: string, isWanted: () => boolean, isBusy: () => boolean): Promise<ReadyScenery | undefined> {
+      const takeBreak = createBreaks(isBusy);
+      const loaded = await loadScenery(name, filesUrl, uniforms, renderer, takeBreak, isWanted);
+      if (!loaded) return;
+
+      const surroundings = await camera.take(loaded, takeBreak, isWanted);
+      if (!surroundings) {
+        loaded.dispose();
+        return;
+      }
+
+      return {
+        ...loaded,
+        surroundings,
+        dispose() {
+          loaded.dispose();
+          surroundings.dispose();
+        },
+      };
+    },
 
     /** Replaces the scenery, the previous one can't be used anymore */
-    use(next: LoadedScenery) {
+    use(next: ReadyScenery) {
       if (current) group.remove(current.group);
       current?.dispose();
 
@@ -83,9 +122,6 @@ export function createStage(renderer: WebGLRenderer) {
       applyLook(uniforms, look);
       updateTravel();
       updateLamps();
-
-      surroundings?.dispose();
-      surroundings = captureSurroundings(renderer, group, uniforms);
     },
 
     place(center: Vector3, width: number) {
@@ -120,7 +156,7 @@ export function createStage(renderer: WebGLRenderer) {
 
     dispose() {
       current?.dispose();
-      surroundings?.dispose();
+      camera.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
     },

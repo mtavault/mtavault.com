@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import type { TakeBreak } from './breaks';
 import { createLandscape } from './landscape';
 import { createLook, MOONLIGHT } from './looks';
 import { createNoise, fade } from './random';
@@ -14,7 +15,7 @@ const SEA_LEVEL = -2.6;
 const SHORE = 31;
 
 /** A road next to the beach, hills on the other side */
-export function createScenery(): Scenery {
+export async function createScenery(takeBreak: TakeBreak): Promise<Scenery> {
   const noise = createNoise(SEED, LENGTH);
   const getShore = (along: number) => SHORE + (noise(0, along, 60) - 0.5) * 12;
   const getHeight = (x: number, along: number) => {
@@ -74,7 +75,7 @@ export function createScenery(): Scenery {
     start: 100,
     lane: 2.8,
     maxSide: 170,
-    ...land.finish(),
+    ...(await land.finish(takeBreak)),
     lamps: [],
     glows: [],
     look: createLook({

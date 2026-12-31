@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import type { TakeBreak } from './breaks';
 import { createLandscape } from './landscape';
 import { createLook, MOONLIGHT } from './looks';
 import { createNoise, fade } from './random';
@@ -9,7 +10,7 @@ const SEED = 7;
 const LANE_WIDTH = 7;
 
 /** A highway between red rocks, like in Bone County */
-export function createScenery(): Scenery {
+export async function createScenery(takeBreak: TakeBreak): Promise<Scenery> {
   const noise = createNoise(SEED, LENGTH);
   /** Flat next to the road, dunes behind it */
   const getHeight = (x: number, along: number) => {
@@ -58,7 +59,7 @@ export function createScenery(): Scenery {
     start: 135,
     lane: 2.7,
     maxSide: 170,
-    ...land.finish(),
+    ...(await land.finish(takeBreak)),
     lamps: [],
     glows: [],
     look: createLook({

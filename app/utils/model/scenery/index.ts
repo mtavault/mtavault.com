@@ -1,3 +1,4 @@
+import type { TakeBreak } from './breaks';
 import type { Scenery } from './types';
 
 /** Real places and landscapes made of the objects of the game, the first one is shown at first */
@@ -7,14 +8,14 @@ export const SCENERIES = [
   { name: 'desert', label: 'Desert', load: () => import('./desert') },
   { name: 'forest', label: 'Forest', load: () => import('./forest') },
   { name: 'coast', label: 'Coast', load: () => import('./coast') },
-] as const satisfies { name: string; label: string; load: () => Promise<{ createScenery: () => Scenery }> }[];
+] as const satisfies { name: string; label: string; load: () => Promise<{ createScenery: (takeBreak: TakeBreak) => Scenery | Promise<Scenery> }> }[];
 
 export type SceneryName = (typeof SCENERIES)[number]['name'];
 
 export const DEFAULT_SCENERY: SceneryName = 'los-santos';
 
-export async function createScenery(name: SceneryName): Promise<Scenery> {
+export async function createScenery(name: SceneryName, takeBreak: TakeBreak): Promise<Scenery> {
   const module = await SCENERIES.find((scenery) => scenery.name === name)!.load();
 
-  return module.createScenery();
+  return module.createScenery(takeBreak);
 }

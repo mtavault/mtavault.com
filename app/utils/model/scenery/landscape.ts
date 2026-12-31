@@ -1,4 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import type { TakeBreak } from './breaks';
 import { createRandom, mix } from './random';
 import { SUN_DIRECTION } from './shaders';
 import type { GroundLayer, SceneryObject } from './types';
@@ -121,7 +122,7 @@ export function createLandscape({ length, seed, getHeight, getLight }: { length:
       layers.push(options);
     },
 
-    finish(): { objects: SceneryObject[]; ground: GroundLayer[] } {
+    async finish(takeBreak: TakeBreak): Promise<{ objects: SceneryObject[]; ground: GroundLayer[] }> {
       const shades = blobs.filter(({ shade }) => shade > 0);
 
       /** Darker below trees and rocks */
@@ -136,7 +137,20 @@ export function createLandscape({ length, seed, getHeight, getLight }: { length:
         return getLight(x, along) * getSlopeLight(getHeight, x, along, length) * (1 - 0.55 * Math.min(shade, 1));
       };
 
-      return { objects, ground: layers.map((options) => createLayer(options, length, getHeight, getShadedLight)) };
+      // Most points are part of several layers
+      const lights = new Map<string, number>();
+      const getSharedLight: GroundValue = (x, along) => {
+        const key = `${x}/${along}`;
+        const light = lights.get(key) ?? getShadedLight(x, along);
+        lights.set(key, light);
+
+        return light;
+      };
+
+      const ground: GroundLayer[] = [];
+      for (const options of layers) ground.push(await createLayer(options, length, getHeight, getSharedLight, takeBreak));
+
+      return { objects, ground };
     },
   };
 }
@@ -158,7 +172,7 @@ function createPlace(x: number, y: number, along: number, rotation: number, scal
   return new Matrix4().compose(new Vector3(x, y, -along), turn.multiply(upright), new Vector3(scale, scale, scale));
 }
 
-function createLayer(options: LayerOptions, length: number, getHeight: GroundValue, getLight: GroundValue): GroundLayer {
+async function createLayer(options: LayerOptions, length: number, getHeight: GroundValue, getLight: GroundValue, takeBreak: TakeBreak): Promise<GroundLayer> {
   const { textures, texture, tile, from = -170, to = 170, strength, isWater, height, laneWidth, isAlong } = options;
   const columns = [...new Set([...COLUMNS.flatMap((x) => [-x, x]), from, to])].filter((x) => x >= from && x <= to).sort((a, b) => a - b);
   const rows = Math.round(length / ROW_SIZE);
@@ -173,7 +187,7 @@ function createLayer(options: LayerOptions, length: number, getHeight: GroundVal
     return [along, laneWidth ? Math.abs(x) / laneWidth : x / tile];
   };
 
-  const points = Array.from({ length: rows + 1 }, (_, row) =>
+  const createRow = (row: number) =>
     columns.map((x) => {
       const along = (row / rows) * length;
 
@@ -183,13 +197,17 @@ function createLayer(options: LayerOptions, length: number, getHeight: GroundVal
         light: getLight(x, along % length),
         strength: strength?.(x, along % length) ?? 1,
       };
-    }),
-  );
+    });
+  let next = createRow(0);
 
   for (let row = 0; row < rows; row++) {
+    await takeBreak();
+    const current = next;
+    next = createRow(row + 1);
+
     for (let column = 0; column < columns.length - 1; column++) {
-      const [a, b] = [points[row]![column]!, points[row]![column + 1]!];
-      const [c, d] = [points[row + 1]![column]!, points[row + 1]![column + 1]!];
+      const [a, b] = [current[column]!, current[column + 1]!];
+      const [c, d] = [next[column]!, next[column + 1]!];
       const corners = [a, b, d, a, d, c];
       // Nothing to see in most parts of some layers
       if (!isWater && corners.every((corner) => corner.strength <= 0)) continue;

@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import type { TakeBreak } from './breaks';
 import { createLandscape } from './landscape';
 import { createLook, MOONLIGHT } from './looks';
 import { createNoise, fade } from './random';
@@ -10,7 +11,7 @@ const SEED = 21;
 const TRACK_WIDTH = 4.4;
 
 /** A dirt track below old firs, like in the Back o Beyond */
-export function createScenery(): Scenery {
+export async function createScenery(takeBreak: TakeBreak): Promise<Scenery> {
   const noise = createNoise(SEED, LENGTH);
   /** The track is in a small valley */
   const getHeight = (x: number, along: number) => {
@@ -60,7 +61,7 @@ export function createScenery(): Scenery {
     start: 128,
     lane: 0,
     maxSide: 110,
-    ...land.finish(),
+    ...(await land.finish(takeBreak)),
     lamps: [],
     glows: [],
     look: createLook({

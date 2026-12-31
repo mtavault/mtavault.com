@@ -50,9 +50,10 @@ const REFLECTION_HEIGHT = 576;
 /** The room around the model: background, floor, lights and what shiny surfaces reflect. It can be replaced by a scenery. */
 export function createStudio(renderer: WebGLRenderer, scene: Scene) {
   const background = createBackground();
-  const reflections = createReflections(renderer);
+  const generator = new PMREMGenerator(renderer);
+  const reflections = createReflections(generator);
   const lights = createLights();
-  const stage = createStage(renderer);
+  const stage = createStage(renderer, generator);
   const floor = createFloor(stage.uniforms, stage.group);
 
   scene.background = background;
@@ -120,7 +121,10 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     /** Everything on the floor is placed around this */
     floor: floor.group,
 
-    loadScenery: (name: SceneryName, filesUrl: string, isWanted: () => boolean) => stage.load(name, filesUrl, isWanted),
+    /** Behind every scenery */
+    sky: stage.sky,
+
+    loadScenery: stage.load,
 
     /** Has to be loaded first */
     useScenery: stage.use,
@@ -164,6 +168,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     dispose() {
       background.dispose();
       reflections.dispose();
+      generator.dispose();
       lights.sun.dispose();
       disposeFloor(floor);
       stage.dispose();
@@ -208,7 +213,7 @@ function placeSun(sun: DirectionalLight, center: Vector3, length: number) {
 }
 
 /** A dark room with long lamps, only visible in the reflections */
-function createReflections(renderer: WebGLRenderer) {
+function createReflections(generator: PMREMGenerator) {
   const room = new Scene();
   const box = new BoxGeometry();
   const addBox = (color: string, brightness: number, size: [number, number, number], position: [number, number, number]) => {
@@ -226,14 +231,12 @@ function createReflections(renderer: WebGLRenderer) {
   addBox('#dfe6ff', 7, [0.1, 1.6, 12], [9, 3, 0]);
   addBox('#ffffff', 5, [9, 1.4, 0.1], [0, 3, -9]);
 
-  const generator = new PMREMGenerator(renderer);
   const target = generator.fromScene(room, 0.01);
 
   room.traverse((object) => {
     if (object instanceof Mesh) (object.material as MeshBasicMaterial).dispose();
   });
   box.dispose();
-  generator.dispose();
 
   return target;
 }

@@ -3,9 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
+import { pause } from './scenery/breaks';
+import { compilePrograms } from './scenery/programs';
 import type { SceneryName } from './scenery';
-import type { LoadedScenery } from './scenery/meshes';
+import type { ReadyScenery } from './scenery/stage';
 import { SCENERY_RADIUS } from './scenery/shaders';
+import { getSteeringWheel } from './steering-wheel';
 import { createStudio } from './studio';
 import { createCut, createSweep, ease, SWEEP_DURATION } from './sweep';
 import type { TextureImage } from './txd';
@@ -79,7 +82,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let isOutside = true;
   let sceneryName: SceneryName | undefined;
   /** Waits until the previous scenery is gone */
-  let nextScenery: LoadedScenery | undefined;
+  let nextScenery: ReadyScenery | undefined;
   let sceneryAmount = 0;
   let sceneryRequest = 0;
   let pulseTime = 0;
@@ -168,6 +171,9 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     scene.remove(object);
     disposeModel(object);
   };
+
+  /** Nothing else should slow this down */
+  const isAppearing = () => !!sweep || !!glide;
 
   const finishSweep = () => {
     if (!sweep) return;
@@ -290,19 +296,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   empty();
 
   /** The graphics card creates its programs in the background, for the view and for the reflection */
-  const compile = async (object: Object3D, isVehicle: boolean) => {
-    const { toneMapping } = renderer;
-    renderer.toneMapping = getToneMapping(isVehicle);
-
-    const compiled = [null, studio.reflection].map((target) => {
-      renderer.setRenderTarget(target);
-
-      return renderer.compileAsync(object, camera, scene);
-    });
-
-    renderer.setRenderTarget(null);
-    renderer.toneMapping = toneMapping;
-    await Promise.all(compiled);
+  const compile = async (object: Object3D, isVehicle: boolean, targets = [null, studio.reflection]) => {
+    // One after another, only the last program of a material is waited for
+    for (const target of targets) {
+      await compilePrograms(renderer, object, { camera, scene, target, toneMapping: getToneMapping(isVehicle) });
+    }
   };
 
   return {
@@ -316,6 +314,12 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
     /** Does the slow part of showing a model in small steps, so the current one keeps moving */
     async prepare(dff: DffModel, images: Map<string, TextureImage>): Promise<PreparedModel> {
+      if (isVehicleModel(dff)) {
+        // Drawn once for all vehicles
+        getSteeringWheel();
+        await pause();
+      }
+
       const object = buildModel(dff, images);
       if (new Box3().setFromObject(object).isEmpty()) throw new Error('There is nothing to see in this model');
 
@@ -376,10 +380,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
       if (name && name !== sceneryName) {
         const isWanted = () => request === sceneryRequest;
-        const loaded = await studio.loadScenery(name, filesUrl, isWanted);
+        const loaded = await studio.loadScenery(name, filesUrl, isWanted, isAppearing);
         if (!loaded) return;
 
-        await compile(loaded.group, true);
+        // The floor doesn't reflect them
+        for (const object of [studio.sky, loaded.group]) await compile(object, true, [null]);
         if (!isWanted()) {
           loaded.dispose();
           return;
@@ -484,6 +489,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       // Stops loading
       sceneryRequest++;
       nextScenery?.dispose();
+      stopGlide();
       clear();
       controls.dispose();
       studio.dispose();
@@ -521,9 +527,6 @@ function drawPhoto(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCam
 
   return photo;
 }
-
-/** Lets the browser draw and react in between */
-const pause = () => new Promise((resolve) => setTimeout(resolve));
 
 /** Moves a value to its target, but not further than one step */
 const approach = (value: number, target: number, step: number) => (value < target ? Math.min(value + step, target) : Math.max(value - step, target));
