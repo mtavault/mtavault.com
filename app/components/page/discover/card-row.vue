@@ -28,6 +28,17 @@ const updateArrows = () => {
   canScrollPrev.value = api?.canScrollPrev() ?? false;
   canScrollNext.value = api?.canScrollNext() ?? false;
 };
+
+/** Dragging moves by single cards, the arrows by as many as fit into the row */
+const scrollPage = (direction: 1 | -1) => {
+  const api = carousel.value?.emblaApi;
+  const card = api?.slideNodes()[0];
+  if (!api || !card) return;
+
+  const visibleCards = Math.max(Math.floor(api.containerNode().offsetWidth / card.offsetWidth), 1);
+
+  api.scrollTo(api.selectedScrollSnap() + direction * visibleCards);
+};
 </script>
 <template>
   <section class="flex flex-col gap-4" :aria-label="title">
@@ -38,8 +49,8 @@ const updateArrows = () => {
         <slot name="actions" />
 
         <div v-if="canScrollPrev || canScrollNext" class="flex gap-1.5 max-sm:hidden">
-          <UButton icon="fas:chevron-left" color="neutral" size="sm" class="rounded-full" aria-label="Previous" :disabled="!canScrollPrev" @click="carousel?.emblaApi?.scrollPrev()" />
-          <UButton icon="fas:chevron-right" color="neutral" size="sm" class="rounded-full" aria-label="Next" :disabled="!canScrollNext" @click="carousel?.emblaApi?.scrollNext()" />
+          <UButton icon="fas:chevron-left" color="neutral" size="sm" class="rounded-full" aria-label="Previous" :disabled="!canScrollPrev" @click="scrollPage(-1)" />
+          <UButton icon="fas:chevron-right" color="neutral" size="sm" class="rounded-full" aria-label="Next" :disabled="!canScrollNext" @click="scrollPage(1)" />
         </div>
       </div>
     </PageDiscoverSectionHeader>
@@ -52,7 +63,7 @@ const updateArrows = () => {
       :items="items"
       :aria-label="title"
       align="start"
-      slides-to-scroll="auto"
+      skip-snaps
       class="transition-opacity"
       :class="{ 'opacity-50': loading, 'shelf-fade': canScrollNext }"
       :ui="{ viewport: '-mx-4 -my-1 px-4 py-1', container: 'items-stretch', item: 'basis-4/5 sm:basis-[45%] md:basis-[31%] lg:basis-[23.5%]' }"
