@@ -31,7 +31,7 @@ watch(isOpen, () => {
 const hasFullAccess = computed(() => state.value.permissions.includes(FULL_ACCESS));
 const preview = computed(() => ({ ...state.value, name: state.value.name.trim() || 'New role' }));
 
-const permissions = computed(() => [{ value: FULL_ACCESS, label: 'Full access', hint: 'Everything below and whatever is added later' }, ...rolePermissions]);
+const permissions = computed(() => [{ value: FULL_ACCESS, label: 'Full access', hint: 'All permissions below, including any added in the future' }, ...rolePermissions]);
 
 const isOn = (permission: string) => hasFullAccess.value || state.value.permissions.includes(permission);
 
@@ -86,7 +86,7 @@ const save = async () => {
         <div class="flex flex-col gap-3" role="group" aria-labelledby="role-permissions-label">
           <div>
             <span id="role-permissions-label" class="text-sm font-medium">Permissions</span>
-            <p v-if="role?.isOwn" class="text-sm text-muted">This is your own role, so its permissions can't be changed by you.</p>
+            <p v-if="role?.isOwn" class="text-sm text-muted">You cannot change the permissions of your own role.</p>
           </div>
           <USwitch
             v-for="{ value, label, hint } in permissions"

@@ -64,7 +64,7 @@ const change = async (savedId: string, request: () => Promise<unknown>, success:
 
 /** Like "Overture is 2nd in Map of the Month March 2026" */
 const getAddedText = (upload: UploadSummary) => {
-  if (!period.value) return `${upload.name} got ${name}`;
+  if (!period.value) return `${upload.name} received ${name}`;
 
   const rank = place.value === 1 ? '' : `${placeLabels[place.value]} in `;
 
@@ -79,7 +79,8 @@ const add = (upload: UploadSummary) =>
     `Could not add ${upload.name}`,
   );
 
-const addUser = (user: AwardedUser) => change(user.userId, () => $api(`/award/${id}/win`, { method: 'POST', body: { userId: user.userId } }), `${user.name} got ${name}`, `Could not add ${user.name}`);
+const addUser = (user: AwardedUser) =>
+  change(user.userId, () => $api(`/award/${id}/win`, { method: 'POST', body: { userId: user.userId } }), `${user.name} received ${name}`, `Could not add ${user.name}`);
 
 const remove = (winId: string, winner: string) => change(winId, () => $api(`/award/${id}/win/${winId}`, { method: 'DELETE' }), `${winner} was removed`, `Could not remove ${winner}`);
 </script>
@@ -93,7 +94,7 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
 
     <UPageCard icon="fas:plus" title="Add a Winner" :ui="{ container: 'min-w-0' }">
       <div class="flex flex-col gap-4">
-        <p class="text-sm text-muted">Changes are online right away.<template v-if="interval !== 'once'"> In a tie, give several maps the same place.</template></p>
+        <p class="text-sm text-muted">Changes are published immediately.<template v-if="interval !== 'once'"> In the event of a tie, assign the same place to several maps.</template></p>
 
         <div v-if="interval !== 'once'" class="flex flex-wrap gap-2">
           <PageAdminAwardPeriodSelect v-model="period" :interval="interval" />
@@ -132,7 +133,7 @@ const remove = (winId: string, winner: string) => change(winId, () => $api(`/awa
     <PageAdminAwardVoting v-if="interval !== 'once'" :award-id="id" @ended="refresh()" />
 
     <UPageCard icon="fas:trophy" title="Winners" :ui="{ container: 'min-w-0' }">
-      <p v-if="!hasWinners" class="text-sm text-muted">Nobody has won yet.</p>
+      <p v-if="!hasWinners" class="text-sm text-muted">There are no winners yet.</p>
 
       <ul v-else-if="target === 'user'" class="flex flex-col divide-y divide-default">
         <li v-for="user in award?.users" :key="user.winId" class="py-2">

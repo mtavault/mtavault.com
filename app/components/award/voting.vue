@@ -35,7 +35,7 @@ const text = computed(() => {
 
   const place = props.voting.isOnDiscord ? ', here or on our Discord server' : '';
 
-  return `Pick up to ${props.voting.maxVotes} of the ${maps}. You can change your votes until the end${place}.`;
+  return `Select up to ${props.voting.maxVotes} of the ${maps}. You can change your votes until the end${place}.`;
 });
 
 const isPicked = (id: string) => picks.value.includes(id);

@@ -56,7 +56,7 @@ const remove = async () => {
     <UPageCard v-else icon="fas:user-shield" title="All Roles">
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="text-sm text-muted">A role is shown on the profile and decides what someone can do here.</p>
+          <p class="text-sm text-muted">A role is shown on the profile and determines the permissions of a user.</p>
           <UButton label="New role" icon="fas:plus" variant="solid" @click="openForm()" />
         </div>
 
@@ -94,7 +94,7 @@ const remove = async () => {
           <strong>{{ getUsers(selected) }}</strong> will no longer have the role <strong>{{ selected.name }}</strong> and its permissions. This action cannot be undone.
         </template>
         <template v-else>
-          Nobody has the role <strong>{{ selected.name }}</strong>.
+          No user has the role <strong>{{ selected.name }}</strong>. This action cannot be undone.
         </template>
       </p>
     </AppConfirmModal>

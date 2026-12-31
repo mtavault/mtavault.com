@@ -117,7 +117,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
 
             <USwitch v-model="form.hasCommentsEnabled" label="Allow comments" />
 
-            <USwitch v-model="form.isPrivate" label="Private" description="The resource stays accessible for authors and admins." />
+            <USwitch v-model="form.isPrivate" label="Private" description="The resource remains accessible to its authors and administrators." />
           </div>
         </UPageCard>
 

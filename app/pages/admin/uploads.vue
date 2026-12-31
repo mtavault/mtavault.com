@@ -35,7 +35,7 @@ const getStatuses = (options: any) => {
       </template>
 
       <template #empty>
-        <UEmpty icon="fas:check" title="All done" description="There is nothing waiting for approval." />
+        <UEmpty icon="fas:check" title="No uploads to review" description="New uploads that require approval will appear here." />
       </template>
 
       <template #default="{ res }">

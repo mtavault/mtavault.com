@@ -37,7 +37,7 @@ const change = async (version: ResourceVersion, title: string, options: { method
   }
 };
 
-const makeLatest = (version: ResourceVersion) => change(version, `Version ${version.number} is the latest one now`, { method: 'PATCH', body: { isLatest: true } });
+const makeLatest = (version: ResourceVersion) => change(version, `Version ${version.number} is now the latest version`, { method: 'PATCH', body: { isLatest: true } });
 
 /** The API reads the file of the latest version again, even if it already was the latest one */
 const rescan = (version: ResourceVersion) => change(version, 'The file was scanned again', { method: 'PATCH', body: { isLatest: true } });

@@ -4,16 +4,16 @@ const props = defineProps<{ baseUrl: string; fileUrl: string }>();
 const { copy, copied } = useClipboard({ legacy: true });
 
 const notes = [
-  { icon: 'fas:unlock', title: 'No key needed', text: 'The API is free and you don’t need an account. It only returns public uploads.' },
+  { icon: 'fas:unlock', title: 'No API key required', text: 'The API is free of charge and does not require an account. It only returns public uploads.' },
   {
     icon: 'fas:gauge',
     title: '300 requests per minute',
-    text: 'That’s the limit per IP address. If you go over it, you’ll get a `429`, and the `Retry-After` header tells you how many seconds to wait. Caching responses helps.',
+    text: 'This limit applies per IP address. If it is exceeded, the API responds with `429`, and the `Retry-After` header specifies how many seconds to wait. We recommend caching responses.',
   },
-  { icon: 'fas:server', title: 'Server-side only', text: 'Send requests from your MTA server, bot or backend. Browsers block them on other websites.' },
-  { icon: 'fas:link', title: 'Id or name, both work', text: 'You can look up an upload by its id or its `sfu`, the short name you see in its URL.' },
-  { icon: 'fas:list', title: 'Watch out for lists in Lua', text: 'Some responses are a plain list, and `fromJSON` returns each entry separately. Wrap it like `{ fromJSON(body) }` to get a table.' },
-  { icon: 'fas:shuffle', title: 'Undocumented fields', text: 'You may see fields that aren’t listed here. Better not rely on them, they can change at any time.' },
+  { icon: 'fas:server', title: 'Server-side only', text: 'Send requests from your MTA server, bot or backend. Browsers block requests from other websites.' },
+  { icon: 'fas:link', title: 'Id or name', text: 'An upload can be requested by its id or its `sfu`, the short name shown in its URL.' },
+  { icon: 'fas:list', title: 'Lists in Lua', text: 'Some responses are a plain list, and `fromJSON` returns each entry separately. Wrap it like `{ fromJSON(body) }` to get a table.' },
+  { icon: 'fas:shuffle', title: 'Undocumented fields', text: 'Responses may contain fields that are not listed here. Do not rely on them, as they can change at any time.' },
 ];
 
 const quickStart = `fetchRemote("${props.baseUrl}/resource?type=map&limit=5", {}, function(body, info)
@@ -33,7 +33,7 @@ end)`;
           For developers
         </div>
         <h1 class="text-3xl! font-bold text-highlighted sm:text-4xl!">mtavault API</h1>
-        <p class="max-w-xl text-lg text-toned">Use thousands of maps, models and resources in your own MTA server, bot or tool. All you need is a few lines of code.</p>
+        <p class="max-w-xl text-lg text-toned">Integrate thousands of maps, models and resources into your own MTA server, bot or tool with a few lines of code.</p>
 
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex min-w-0 items-center gap-2 rounded-lg border border-default bg-elevated py-1 pr-1 pl-3">
@@ -61,8 +61,8 @@ end)`;
       </div>
     </header>
 
-    <section id="good-to-know" class="flex scroll-mt-32 flex-col gap-5 lg:scroll-mt-24" aria-label="Good to know">
-      <PageDiscoverSectionHeader icon="fas:lightbulb" title="Good to know" />
+    <section id="good-to-know" class="flex scroll-mt-32 flex-col gap-5 lg:scroll-mt-24" aria-label="Usage notes">
+      <PageDiscoverSectionHeader icon="fas:lightbulb" title="Usage notes" />
       <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <li v-for="{ icon, title, text } in notes" :key="title" class="flex flex-col gap-1.5 rounded-lg border border-default bg-elevated p-4">
           <h3 class="flex items-center gap-2 text-base! font-semibold text-highlighted">

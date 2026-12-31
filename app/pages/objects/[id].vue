@@ -109,7 +109,7 @@ useSeoMeta({
 
         <template #default="{ item }"><ResourceCardVertical :res="item" /></template>
       </PageDiscoverCardRow>
-      <UEmpty v-else :icon="typeIcons.map" title="No maps yet" description="No map on mtavault uses this object. Yours could be the first." />
+      <UEmpty v-else :icon="typeIcons.map" title="No maps yet" description="No map on mtavault uses this object yet." />
 
       <section v-if="pairs.length" class="flex flex-col gap-4" aria-label="Often Used Together">
         <PageDiscoverSectionHeader icon="fas:cubes" title="Often Used Together" />

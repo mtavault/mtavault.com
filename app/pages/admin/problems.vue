@@ -44,7 +44,7 @@ const goToPage = (number: number) => {
     <AppSwitch :model-value="problem" :items="filters" label="Problem" />
 
     <AppLoadError v-if="error" title="Could not load the uploads" @retry="refresh()" />
-    <UEmpty v-else-if="!affected?.total" icon="fas:check" title="All good" description="No published upload has this problem." />
+    <UEmpty v-else-if="!affected?.total" icon="fas:check" title="No problems found" description="No published upload has this problem." />
 
     <div v-else ref="results" class="flex scroll-mt-40 flex-col gap-6">
       <UPageCard :icon="contentProblems[problem].icon" :title="contentProblems[problem].label">

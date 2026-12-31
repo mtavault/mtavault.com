@@ -68,7 +68,8 @@ const unlink = async () => {
 
     <AppConfirmModal v-model:open="isConfirmOpen" title="Undo this link?" confirm-label="Undo link" :loading="isSaving" @confirm="unlink">
       <p v-if="selected" class="text-sm text-toned">
-        Everything by <strong>{{ selected.name }}</strong> disappears from the profile of <strong>{{ userName(selected) }}</strong>. The uploads stay online, and the name can be requested again.
+        Everything by <strong>{{ selected.name }}</strong> will be removed from the profile of <strong>{{ userName(selected) }}</strong>. The uploads remain online, and the name can be requested
+        again.
       </p>
     </AppConfirmModal>
   </UPageCard>

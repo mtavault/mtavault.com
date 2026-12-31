@@ -82,7 +82,7 @@ const remove = async () => {
   <AppDashboardPanel title="Tags">
     <div class="flex flex-col gap-1 text-sm text-muted">
       <p><strong class="font-semibold text-toned">Theme</strong> tags describe what a map looks like. The 8 with the most maps are shown on the Discover page.</p>
-      <p><strong class="font-semibold text-toned">Special</strong> tags are highlighted and can only be added to uploads by the team.</p>
+      <p><strong class="font-semibold text-toned">Special</strong> tags are highlighted and can only be added to uploads by administrators.</p>
     </div>
 
     <AppLoadError v-if="error" title="Could not load the tags" @retry="refresh()" />
@@ -129,10 +129,10 @@ const remove = async () => {
     <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this tag?" confirm-label="Delete tag" :loading="isDeleting" @confirm="remove">
       <p v-if="selected" class="text-sm text-toned">
         <template v-if="selected.count">
-          <strong>{{ selected.id }}</strong> is removed from <strong>{{ getUploads(selected) }}</strong>. The uploads stay online. This action cannot be undone.
+          <strong>{{ selected.id }}</strong> will be removed from <strong>{{ getUploads(selected) }}</strong>. The uploads remain online. This action cannot be undone.
         </template>
         <template v-else>
-          <strong>{{ selected.id }}</strong> is not used by any upload.
+          <strong>{{ selected.id }}</strong> is not used by any upload. This action cannot be undone.
         </template>
       </p>
     </AppConfirmModal>

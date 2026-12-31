@@ -19,7 +19,7 @@ watch(isOpen, () => {
 const save = () => {
   const href = parseLink(address.value);
   if (!href) {
-    error.value = 'Enter a valid link, like mtavault.com';
+    error.value = 'Enter a valid link, such as mtavault.com';
     return;
   }
 

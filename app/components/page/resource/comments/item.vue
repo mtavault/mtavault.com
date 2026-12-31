@@ -24,7 +24,7 @@ const profile = computed(() => (comment.value.user ? { name: 'users-username', p
 const hasLogin = (action: string) => {
   if (loggedIn.value) return true;
 
-  toast.add({ id: 'comment-login', title: `Log in to ${action}`, description: 'You can log in with Discord at the top of the page.', icon: 'fas:comment', color: 'neutral' });
+  toast.add({ id: 'comment-login', title: `Log in to ${action}`, description: 'You can log in with Discord at the top of the page.', icon: 'fas:comment' });
   return false;
 };
 

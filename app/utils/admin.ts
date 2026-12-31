@@ -20,7 +20,7 @@ export const contentProblems = {
   description: { label: 'No description', icon: 'fas:align-left', hint: 'Models and resources without a summary and a description.' },
   authors: { label: 'No author', icon: 'fas:user-slash', hint: 'Not listed on any profile.' },
   tags: { label: 'No tags', icon: 'fas:tags', hint: 'Not found by any tag filter.' },
-  file: { label: 'File missing', icon: 'fas:file-circle-xmark', hint: 'The zip of the newest version is not on the server, so it can not be downloaded.' },
+  file: { label: 'File missing', icon: 'fas:file-circle-xmark', hint: 'The zip of the newest version is not on the server, so it cannot be downloaded.' },
   scan: { label: 'Not scanned', icon: 'fas:magnifying-glass', hint: 'Maps and models that are missing in Custom Models and Used in Maps.' },
 };
 

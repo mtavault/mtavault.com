@@ -30,7 +30,7 @@ const entries = computed(() => (changes.value?.data ?? []).map((change) => ({ ..
 <template>
   <AppLoadError v-if="error" title="Could not load the changes" @retry="refresh()" />
 
-  <UEmpty v-else-if="!entries.length" icon="fas:list-check" title="No changes yet" description="Everything that is changed from now on shows up here." />
+  <UEmpty v-else-if="!entries.length" icon="fas:list-check" title="No changes yet" description="Future changes to this upload will appear here." />
 
   <div v-else-if="changes" class="flex flex-col gap-6">
     <UPageCard>

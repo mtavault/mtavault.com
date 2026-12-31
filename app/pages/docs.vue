@@ -15,7 +15,7 @@ const nav = computed<DocsNavGroup[]>(() => [
     label: 'Get started',
     items: [
       { id: 'introduction', label: 'Introduction' },
-      { id: 'good-to-know', label: 'Good to know' },
+      { id: 'good-to-know', label: 'Usage notes' },
       { id: 'images', label: 'Images' },
     ],
   },
@@ -52,7 +52,7 @@ const tryEndpoint = (endpoint: ApiEndpoint) => {
   isTryOpen.value = true;
 };
 
-const description = 'Use mtavault’s maps, models and resources in your own MTA server, bot or tool. It’s free, needs no API key, and comes with ready-to-use Lua examples.';
+const description = 'Use mtavault’s maps, models and resources in your own MTA server, bot or tool. It is free of charge, does not require an API key and includes Lua examples.';
 
 useSeoMeta({ title: 'API', ogTitle: 'mtavault API', description, ogDescription: description });
 </script>
@@ -73,7 +73,7 @@ useSeoMeta({ title: 'API', ogTitle: 'mtavault API', description, ogDescription: 
 
         <PageDocsIntro :base-url="baseUrl" :file-url="`${config.public.api}/openapi.json`" />
 
-        <AppLoadError v-if="error || !document" title="Couldn’t load the endpoints" @retry="refresh()" />
+        <AppLoadError v-if="error || !document" title="Could not load the endpoints" @retry="refresh()" />
         <template v-else>
           <section v-for="group in groups" :key="group.name" class="pt-6" :aria-label="group.name">
             <PageDiscoverSectionHeader :icon="group.icon" :title="group.name" />

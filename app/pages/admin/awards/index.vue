@@ -28,8 +28,13 @@ const getInfo = ({ interval, target, rule, winCount }: AdminAward) => {
 const getName = (award: AdminAward) => removeGoal(award.name);
 
 const groups = computed(() => [
-  { title: 'Manual', icon: 'fas:trophy', text: 'You or the community pick the winners, who get a badge on their page or profile.', awards: awards.value?.filter((award) => !award.rule) ?? [] },
-  { title: 'Automatic', icon: 'fas:bolt', text: 'Maps and users get these by themselves as soon as they reach a goal.', awards: awards.value?.filter((award) => award.rule) ?? [] },
+  {
+    title: 'Manual',
+    icon: 'fas:trophy',
+    text: 'Winners are selected by administrators or the community and receive a badge on their page or profile.',
+    awards: awards.value?.filter((award) => !award.rule) ?? [],
+  },
+  { title: 'Automatic', icon: 'fas:bolt', text: 'Maps and users receive these automatically upon reaching a goal.', awards: awards.value?.filter((award) => award.rule) ?? [] },
 ]);
 
 const openForm = (award?: AdminAward) => {
@@ -73,7 +78,7 @@ const remove = async () => {
       <UPageCard v-for="group in groups" :key="group.title" :icon="group.icon" :title="group.title" :ui="{ container: 'min-w-0' }">
         <div class="flex flex-col gap-3">
           <p class="text-sm text-muted">{{ group.text }}</p>
-          <p v-if="!group.awards.length" class="text-sm text-muted">There are none yet.</p>
+          <p v-if="!group.awards.length" class="text-sm text-muted">There are no awards yet.</p>
 
           <ul v-else class="flex flex-col divide-y divide-default">
             <li v-for="award in group.awards" :key="award.id" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3 text-sm">
@@ -101,7 +106,7 @@ const remove = async () => {
 
     <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this award?" confirm-label="Delete award" :loading="isDeleting" @confirm="remove">
       <p v-if="selected" class="text-sm text-toned">
-        <strong>{{ getName(selected) }}</strong> is deleted, and everyone who has it loses it. Maps stay online. This action cannot be undone.
+        <strong>{{ getName(selected) }}</strong> will be deleted and removed from everyone who has received it. Maps remain online. This action cannot be undone.
       </p>
     </AppConfirmModal>
   </AppDashboardPanel>

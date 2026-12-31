@@ -100,11 +100,11 @@ const revoke = async () => {
 
   try {
     await $api(`/award/${awardId}/grant/${id}`, { method: 'DELETE' });
-    toast.add({ title: `${title} was taken away`, icon: 'fas:check', color: 'success' });
+    toast.add({ title: `${title} was revoked`, icon: 'fas:check', color: 'success' });
     isConfirmOpen.value = false;
     emit('changed');
   } catch (err: any) {
-    toast.add({ title: 'Could not take away the award', description: err?.data?.message ?? 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
+    toast.add({ title: 'Could not revoke the award', description: err?.data?.message ?? 'Please try again.', icon: 'fas:triangle-exclamation', color: 'error' });
   } finally {
     isSaving.value = false;
   }
@@ -149,8 +149,8 @@ const revoke = async () => {
                     color="error"
                     variant="ghost"
                     size="xs"
-                    title="Take away"
-                    :aria-label="`Take away from ${resource.name}`"
+                    title="Revoke"
+                    :aria-label="`Revoke from ${resource.name}`"
                     @click="confirm(entry, resource.id, resource.name)"
                   />
                 </li>
@@ -165,7 +165,7 @@ const revoke = async () => {
 
               <UButton
                 v-if="canManage && entry.automaticId && !entry.maps.length"
-                label="Take away"
+                label="Revoke"
                 icon="fas:ban"
                 color="error"
                 size="xs"
@@ -178,9 +178,9 @@ const revoke = async () => {
       </li>
     </ul>
 
-    <AppConfirmModal v-model:open="isConfirmOpen" :title="`Take away ${selected?.title}?`" confirm-label="Take away" :loading="isSaving" @confirm="revoke">
+    <AppConfirmModal v-model:open="isConfirmOpen" :title="`Revoke ${selected?.title}?`" confirm-label="Revoke" :loading="isSaving" @confirm="revoke">
       <p class="text-sm text-toned">
-        <strong>{{ selected?.name }}</strong> loses this award and can't get it for the same goal again. Higher goals can still be reached. This action cannot be undone.
+        <strong>{{ selected?.name }}</strong> will lose this award and cannot receive it for the same goal again. Higher goals can still be reached. This action cannot be undone.
       </p>
     </AppConfirmModal>
   </div>

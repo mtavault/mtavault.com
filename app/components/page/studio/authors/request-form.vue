@@ -42,7 +42,7 @@ const send = async () => {
 
   try {
     await $api('/author-claim', { method: 'POST', body: { authorId: author.id, message: message.value } });
-    toast.add({ title: 'Request sent', description: `An admin will check that ${author.name} is you.`, icon: 'fas:check', color: 'success' });
+    toast.add({ title: 'Request sent', description: `An administrator will verify that ${author.name} belongs to you.`, icon: 'fas:check', color: 'success' });
 
     search.value = '';
     message.value = '';
@@ -88,8 +88,8 @@ const send = async () => {
           v-model="message"
           :rows="3"
           :maxlength="500"
-          placeholder="How can we tell it is you? For example your YouTube channel or old forum name (optional)"
-          aria-label="Note for the admins"
+          placeholder="How can your identity be verified? For example, with your YouTube channel or former forum name (optional)"
+          aria-label="Note for the administrators"
         />
         <UButton type="submit" variant="solid" size="lg" icon="fas:paper-plane" :label="`Request ${selected.name}`" :loading="isSending" block />
       </template>

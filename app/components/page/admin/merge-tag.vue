@@ -58,7 +58,8 @@ const merge = async () => {
         </UFormField>
 
         <p class="text-sm text-toned">
-          Everything tagged <strong>{{ tag.id }}</strong> gets <strong>{{ target ?? 'the other tag' }}</strong> instead, and <strong>{{ tag.id }}</strong> is deleted. This action cannot be undone.
+          All uploads tagged <strong>{{ tag.id }}</strong> will be tagged <strong>{{ target ?? 'the other tag' }}</strong> instead, and <strong>{{ tag.id }}</strong> will be deleted. This action
+          cannot be undone.
         </p>
       </div>
     </template>

@@ -30,7 +30,7 @@ const structure = [
 
     <template #content>
       <div class="flex flex-col gap-4 px-4 pt-2 pb-4 text-sm">
-        <p>Models can have several variants, and each variant can have it's own textures.</p>
+        <p>Models can have several variants, and each variant can have its own textures.</p>
 
         <ul class="flex flex-col gap-2 rounded-md bg-default p-4 font-mono" aria-label="Example of the folders in your .zip">
           <li v-for="({ name, icon, depth }, index) in structure" :key="index" class="flex items-center gap-2 wrap-anywhere" :style="{ paddingInlineStart: `${depth * 1.5}rem` }">

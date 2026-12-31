@@ -24,10 +24,10 @@ const review = async (request: AuthorRequest, status: 'approved' | 'rejected') =
 </script>
 <template>
   <div class="flex flex-col gap-6">
-    <p class="text-sm text-muted">Approving a request puts everything by that author on the profile of the user.</p>
+    <p class="text-sm text-muted">Approving a request adds all uploads by this author to the profile of the user.</p>
 
     <AppLoadError v-if="error" title="Could not load requests" @retry="refresh()" />
-    <UEmpty v-else-if="!requests?.length" icon="fas:check" title="All done" description="There are no open requests." />
+    <UEmpty v-else-if="!requests?.length" icon="fas:check" title="No open requests" description="New requests will appear here." />
 
     <ul v-else class="flex flex-col gap-4">
       <li v-for="request in requests" :key="request.id">

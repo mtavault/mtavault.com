@@ -29,10 +29,10 @@ const close = async ({ resource, reports }: ReportedUpload, status: 'resolved' |
 </script>
 <template>
   <AppDashboardPanel title="Reports">
-    <p class="text-sm text-muted">Edit an upload to hide or delete it, then mark its reports as resolved. Dismiss them if nothing is wrong.</p>
+    <p class="text-sm text-muted">Edit an upload to hide or delete it, then mark its reports as resolved. Dismiss them if there is no violation.</p>
 
     <AppLoadError v-if="error" title="Could not load the reports" @retry="refresh()" />
-    <UEmpty v-else-if="!uploads?.length" icon="fas:check" title="All done" description="There are no open reports." />
+    <UEmpty v-else-if="!uploads?.length" icon="fas:check" title="No open reports" description="New reports will appear here." />
 
     <ul v-else class="flex flex-col gap-4">
       <li v-for="upload in uploads" :key="upload.resource.id">

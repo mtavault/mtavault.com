@@ -15,7 +15,7 @@ type Settings = {
 const MAX_MESSAGE_LENGTH = 200;
 const MAX_ANNOUNCEMENT_LENGTH = 150;
 
-const NONE = "Don't post them";
+const NONE = 'Do not send notifications';
 
 definePageMeta({ layout: 'admin', middleware: 'admin' });
 useSeoMeta({ title: 'Settings', robots: 'noindex' });
@@ -65,14 +65,19 @@ const save = async () => {
     <form v-else class="flex flex-col items-start gap-6" @submit.prevent="save">
       <UPageCard icon="fas:bullhorn" title="Announcement" class="w-full">
         <div class="flex max-w-xl flex-col gap-6">
-          <USwitch v-model="form.isAnnounced" label="Show an announcement" description="Everyone sees it at the top of the website, except in the studio and the admin area." />
+          <USwitch v-model="form.isAnnounced" label="Display an announcement" description="Shown to all visitors at the top of the website, except in the studio and the admin panel." />
 
           <template v-if="form.isAnnounced">
-            <UFormField label="Text" required :hint="`${form.announcement.length} / ${MAX_ANNOUNCEMENT_LENGTH}`" help="Whoever closes it sees it again once you change the text or the link.">
+            <UFormField
+              label="Text"
+              required
+              :hint="`${form.announcement.length} / ${MAX_ANNOUNCEMENT_LENGTH}`"
+              help="Visitors who have dismissed the announcement will see it again if the text or the link is changed."
+            >
               <UInput v-model="form.announcement" :maxlength="MAX_ANNOUNCEMENT_LENGTH" required placeholder="Vote for the Map of the Month until Sunday!" size="lg" class="w-full" />
             </UFormField>
 
-            <UFormField label="Link" hint="Optional" help="A page like /awards/map-of-the-month, or an address that starts with https://">
+            <UFormField label="Link" hint="Optional" help="A page on this website, such as /awards/map-of-the-month, or a full address starting with https://">
               <UInput v-model="form.announcementUrl" :maxlength="300" placeholder="/awards/map-of-the-month" size="lg" class="w-full" />
             </UFormField>
           </template>
@@ -81,20 +86,15 @@ const save = async () => {
 
       <UPageCard icon="fab:discord" title="Discord" class="w-full">
         <div class="flex max-w-xl flex-col gap-6">
-          <PageAdminChannelSelect
-            v-model="form.uploadChannelId"
-            label="Waiting uploads"
-            :none-label="NONE"
-            hint="The bot posts every upload here that waits for approval or went online without one."
-          />
-          <PageAdminChannelSelect v-model="form.requestChannelId" label="Author requests" :none-label="NONE" hint="The bot posts every request for an author name here." />
+          <PageAdminChannelSelect v-model="form.uploadChannelId" label="Uploads" :none-label="NONE" hint="Receives uploads that require approval or were published without a review." />
+          <PageAdminChannelSelect v-model="form.requestChannelId" label="Author requests" :none-label="NONE" hint="Receives new requests for an author name." />
           <PageAdminChannelSelect
             v-model="form.reportChannelId"
             label="Reports"
             :none-label="NONE"
-            hint="The bot posts every report about an upload here. It names who sent it, so only the team should see this channel."
+            hint="Receives reports about uploads. Messages include the name of the reporting user, so access to this channel should be restricted."
           />
-          <PageAdminChannelSelect v-model="form.releaseChannelId" label="New releases" :none-label="NONE" hint="The bot posts every upload here once it is published, except private ones." />
+          <PageAdminChannelSelect v-model="form.releaseChannelId" label="New releases" :none-label="NONE" hint="Receives newly published uploads. Private uploads are excluded." />
         </div>
       </UPageCard>
 
@@ -102,14 +102,14 @@ const save = async () => {
         <div class="flex max-w-xl flex-col gap-6">
           <USwitch
             v-model="form.isAutoPublished"
-            label="Publish safe uploads right away"
-            description="For users who already uploaded something that got published. Being listed as an author does not count. Their files still wait for a review if the check finds something, or after 10 uploads in a day."
+            label="Publish safe uploads without review"
+            description="Applies to users who have previously submitted an upload that was published. Being listed as an author is not sufficient. A review is still required if the file check reports an issue, or after 10 uploads in one day."
           />
 
-          <USwitch v-model="form.isUploadPaused" label="Pause uploads" description="Only the team can upload and add new versions until you turn this off." />
+          <USwitch v-model="form.isUploadPaused" label="Pause uploads" description="While enabled, only administrators can submit uploads and new versions." />
 
-          <UFormField v-if="form.isUploadPaused" label="Message" :hint="`${form.uploadPauseMessage.length} / ${MAX_MESSAGE_LENGTH}`" help="Tell everyone why, and when they can upload again.">
-            <UInput v-model="form.uploadPauseMessage" :maxlength="MAX_MESSAGE_LENGTH" placeholder="Uploads are paused right now. Please try again later." size="lg" class="w-full" />
+          <UFormField v-if="form.isUploadPaused" label="Message" :hint="`${form.uploadPauseMessage.length} / ${MAX_MESSAGE_LENGTH}`" help="State the reason and when uploads are expected to resume.">
+            <UInput v-model="form.uploadPauseMessage" :maxlength="MAX_MESSAGE_LENGTH" placeholder="Uploads are currently paused. Please try again later." size="lg" class="w-full" />
           </UFormField>
         </div>
       </UPageCard>

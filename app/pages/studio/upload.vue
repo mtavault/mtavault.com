@@ -21,7 +21,7 @@ const type = ref<VariantType>('map');
 const upload = ref<ResourceUpload>();
 const isReviewed = computed(() => !ability.can('manage', type.value));
 
-const getWaitingText = () => (isReviewed.value ? 'It goes public once our team has approved it.' : 'You can approve it on the Uploads page of the admin area.');
+const getWaitingText = () => (isReviewed.value ? 'It will be published once it has been approved.' : 'You can approve it on the Uploads page of the admin panel.');
 
 const onCreated = async (slug: string, isPublished: boolean) => {
   upload.value = undefined;
@@ -74,7 +74,7 @@ useEventListener('beforeunload', (event) => {
     />
     <UEmpty v-else-if="pause.message && !isTeam" icon="fas:circle-pause" title="Uploads are paused" :description="pause.message" />
     <template v-else>
-      <UAlert v-if="pause.message" color="warning" variant="soft" icon="fas:circle-pause" title="Uploads are paused" description="Only the team can upload at the moment." />
+      <UAlert v-if="pause.message" color="warning" variant="soft" icon="fas:circle-pause" title="Uploads are paused" description="Only administrators can currently submit uploads." />
       <PageStudioUploadFilePicker v-model:type="type" @uploaded="upload = $event" />
     </template>
 

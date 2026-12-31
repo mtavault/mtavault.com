@@ -29,7 +29,7 @@ const set = (value: boolean) => {
 const toggle = async () => {
   if (!loggedIn.value) {
     refusal.value++;
-    toast.add({ id: 'like-login', title: 'Log in to like this', description: 'You can log in with Discord at the top of the page.', icon: 'fas:heart', color: 'neutral' });
+    toast.add({ id: 'like-login', title: 'Log in to like this', description: 'You can log in with Discord at the top of the page.', icon: 'fas:heart' });
     return;
   }
 
@@ -52,10 +52,11 @@ const toggle = async () => {
 };
 </script>
 <template>
+  <!-- Without a like it has the colors and corners of a normal neutral button -->
   <button
     type="button"
-    class="group inline-flex w-fit items-center gap-3 rounded-lg px-5 py-2.5 ring ring-inset transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 active:scale-95"
-    :class="liked ? 'bg-rose-500/20 ring-rose-400/40 hover:bg-rose-500/30' : 'bg-elevated ring-transparent hover:bg-accented hover:ring-rose-400/30'"
+    class="group inline-flex w-fit items-center gap-3 rounded-md px-5 py-2.5 ring ring-inset transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-400 active:scale-95"
+    :class="liked ? 'bg-rose-500/20 ring-rose-400/40 hover:bg-rose-500/30' : 'bg-elevated text-default ring-transparent hover:bg-accented/75 hover:ring-rose-400/30'"
     :aria-pressed="liked"
     :aria-label="`Like, ${label} so far`"
     @click="toggle"
@@ -63,18 +64,23 @@ const toggle = async () => {
     <span :key="`refusal-${refusal}`" class="relative grid size-5 place-items-center" :class="{ shake: refusal }">
       <span v-if="burst && liked" :key="burst" class="pointer-events-none absolute inset-0" aria-hidden="true">
         <span class="ring-burst" />
-        <span v-for="i in SPARKS" :key="i" class="spark" :style="{ '--angle': `${(360 / SPARKS) * i}deg`, '--distance': i % 2 ? '1.9rem' : '1.35rem', '--color': i % 2 ? 'var(--color-rose-400)' : 'var(--color-brand-400)' }" />
+        <span
+          v-for="i in SPARKS"
+          :key="i"
+          class="spark"
+          :style="{ '--angle': `${(360 / SPARKS) * i}deg`, '--distance': i % 2 ? '1.9rem' : '1.35rem', '--color': i % 2 ? 'var(--color-rose-400)' : 'var(--color-brand-400)' }"
+        />
       </span>
       <span :key="`heart-${burst}`" class="grid" :class="{ pop: burst && liked }">
         <UIcon
           name="fas:heart"
           class="size-5 transition duration-300"
-          :class="liked ? 'text-rose-400 drop-shadow-[0_0_8px_var(--color-rose-500)]' : 'text-muted group-hover:scale-115 group-hover:text-rose-300'"
+          :class="liked ? 'text-rose-400 drop-shadow-[0_0_8px_var(--color-rose-500)]' : 'group-hover:scale-115 group-hover:text-rose-300'"
         />
       </span>
     </span>
 
-    <span class="text-sm font-semibold text-highlighted">{{ liked ? 'Liked' : 'Like' }}</span>
+    <span class="text-sm font-semibold" :class="{ 'text-highlighted': liked }">{{ liked ? 'Liked' : 'Like' }}</span>
 
     <span class="h-4 w-px bg-white/15" />
 

@@ -51,7 +51,7 @@ async function readFileNames(file: File) {
 
 /** Finds the usual mistakes before a large file is uploaded. The API still checks everything. */
 export async function checkUploadFile(file: File, type: VariantType) {
-  if (!/\.zip$/i.test(file.name)) throw new Error(`Your ${type} has to be a .zip file.`);
+  if (!/\.zip$/i.test(file.name)) throw new Error(`Your ${type} must be a .zip file.`);
 
   if (file.size > MAX_FILE_SIZE) throw new Error(`Your ${type} can be up to 100 MB.`);
 
@@ -66,7 +66,7 @@ export async function checkUploadFile(file: File, type: VariantType) {
 
   if (!names.includes('meta.xml')) {
     const isNested = names.some((name) => name.endsWith('/meta.xml'));
-    throw new Error(isNested ? 'The meta.xml is inside a folder. Zip the files themselves, without the folder around them.' : 'There is no meta.xml in this zip');
+    throw new Error(isNested ? 'The meta.xml is inside a folder. Please zip the files themselves, without the surrounding folder.' : 'There is no meta.xml in this zip');
   }
 
   if (type === 'map' && !names.some((name) => name.endsWith('.map'))) throw new Error('There is no .map file in this zip');

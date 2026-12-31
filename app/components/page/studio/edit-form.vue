@@ -59,7 +59,7 @@ const validate = () => {
   // Addresses from the old site can look different, they only have to be valid once they are changed
   if (form.value.sfu !== saved.value.sfu && !isValidUrlName(form.value.sfu)) errors.push({ name: 'sfu', message: 'Use lowercase letters, numbers and single dashes between them' });
   // Some old uploads have a broken date, which must not block other changes. A half typed date is empty.
-  if (form.value.createdAt !== saved.value.createdAt && !isValidReleaseDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick today or an earlier day' });
+  if (form.value.createdAt !== saved.value.createdAt && !isValidReleaseDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Select today or an earlier date' });
   if (hasNewAuthors.value && !authors.value.length) errors.push({ name: 'authors', message: 'Add at least one author' });
 
   return errors;

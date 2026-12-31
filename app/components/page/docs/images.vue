@@ -7,23 +7,23 @@ const objectExample = 3458;
 const notes = [
   {
     icon: 'fas:expand',
-    title: 'Pick a size',
-    text: 'Add `?width=450`, `?height=200` or both to the URL. If it already has a `?`, use `&width=450`. With both, the image is cropped to fit. It never gets larger than the original.',
+    title: 'Select a size',
+    text: 'Add `?width=450`, `?height=200` or both to the URL. If it already has a `?`, use `&width=450`. With both, the image is cropped to fit. Images are never enlarged beyond their original size.',
   },
-  { icon: 'fas:file-image', title: 'Always WebP', text: '`dxCreateTexture` can’t load WebP. In MTA, show the images in a browser element instead.' },
-  { icon: 'fas:image-slash', title: 'Have a fallback', text: 'Not everything has a picture. The field is `null` then, which is `nil` in Lua.' },
+  { icon: 'fas:file-image', title: 'Always WebP', text: '`dxCreateTexture` cannot load WebP. In MTA, show the images in a browser element instead.' },
+  { icon: 'fas:image-slash', title: 'Provide a fallback', text: 'Not every entry has a picture. In that case, the field is `null`, which is `nil` in Lua.' },
 ];
 </script>
 <template>
   <section id="images" class="flex scroll-mt-32 flex-col gap-5 lg:scroll-mt-24" aria-label="Images">
     <PageDiscoverSectionHeader icon="fas:image" title="Images" />
-    <p class="max-w-3xl text-toned">Responses come with ready-to-use image URLs. Look for these fields:</p>
+    <p class="max-w-3xl text-toned">Responses contain complete image URLs in the following fields:</p>
 
     <ul class="grid gap-3 md:grid-cols-3">
       <PageDocsImageCard
         title="Uploads"
         field="thumbnailUrl"
-        text="The custom thumbnail, or the one from YouTube. If there’s a video, you also get a short clip of it: `previewUrl` as MP4 and `previewUrlAlt` as animated WebP. A single upload also has its gallery in `galleryUrls`."
+        text="The custom thumbnail, or the one from YouTube. If there is a video, a short clip is included: `previewUrl` as MP4 and `previewUrlAlt` as animated WebP. For a single upload, the gallery is available in `galleryUrls`."
       >
         <ResourceThumbnail :resource="uploadExample" width="600" alt="" class="size-full object-cover" />
       </PageDocsImageCard>

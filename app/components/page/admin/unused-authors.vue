@@ -41,7 +41,7 @@ const remove = async () => {
 };
 </script>
 <template>
-  <UPageCard icon="fas:user-slash" title="Unused Authors" description="Not on any upload, without an account and without an open request.">
+  <UPageCard icon="fas:user-slash" title="Unused Authors" description="Not listed on any upload, not linked to an account and without an open request.">
     <AppLoadError v-if="error" title="Could not load the unused authors" @retry="refresh()" />
     <p v-else-if="!authors?.length" class="text-sm text-muted">Every author is in use.</p>
 
@@ -60,7 +60,7 @@ const remove = async () => {
 
     <AppConfirmModal v-model:open="isConfirmOpen" title="Delete this author?" confirm-label="Delete author" :loading="isDeleting" @confirm="remove">
       <p v-if="selected" class="text-sm text-toned">
-        <strong>{{ selected.name }}</strong> is not used by any upload. The name can be added again later.
+        <strong>{{ selected.name }}</strong> is not used by any upload. This action cannot be undone.
       </p>
     </AppConfirmModal>
   </UPageCard>

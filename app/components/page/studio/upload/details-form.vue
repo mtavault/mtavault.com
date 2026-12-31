@@ -71,29 +71,29 @@ const getAuthorError = () => {
 
   if (!hasAuthorName && !hasOwnName) return { name: 'ownName', message: 'Your author name is required' };
 
-  if (hasAuthorName && !authors.value.some(isOwn)) return { name: 'authors', message: `One of the authors has to be you: ${props.ownAuthors.map((author) => author.name).join(' or ')}` };
+  if (hasAuthorName && !authors.value.some(isOwn)) return { name: 'authors', message: `One of the authors must be you: ${props.ownAuthors.map((author) => author.name).join(' or ')}` };
 };
 
 const validate = () => {
   const errors = validateResourceForm(form.value, type);
 
-  if (!isValidReleaseDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Pick today or an earlier day' });
+  if (!isValidReleaseDate(form.value.createdAt)) errors.push({ name: 'createdAt', message: 'Select today or an earlier date' });
 
   const authorError = getAuthorError();
   if (authorError) errors.push(authorError);
 
-  if (!hasRights.value) errors.push({ name: 'hasRights', message: 'Please confirm that you can share it' });
+  if (!hasRights.value) errors.push({ name: 'hasRights', message: 'Please confirm that you have permission to share this upload' });
 
   return errors;
 };
 
 const submitLabel = computed(() => (isPublishedNow.value ? 'Publish' : 'Submit'));
 const statusText = computed(() => {
-  if (props.upload.isTrusted) return 'Online right away if our file check finds nothing';
+  if (props.upload.isTrusted) return 'Published immediately if the file check reports no issues';
 
-  if (props.isReviewed) return 'Our team checks it first';
+  if (props.isReviewed) return 'A review is required before publication';
 
-  return isPublishedNow.value ? 'Online right away, no review' : 'Hidden until it is approved';
+  return isPublishedNow.value ? 'Published immediately without a review' : 'Hidden until it is approved';
 });
 
 const getReleaseBody = () => {
@@ -151,23 +151,23 @@ const submit = async () => {
       <PageStudioFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
         <template #authors>
           <div v-if="!hasAuthorName" class="flex flex-col gap-2">
-            <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name you release your work under. It will be linked to your account.">
+            <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name under which you release your work. It will be linked to your account.">
               <UInput v-model="ownName" :maxlength="50" size="lg" class="w-full" />
             </UFormField>
             <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
-              Already have uploads on this site?
+              Do you already have uploads on mtavault?
               <!-- In a new tab, leaving the page would discard the upload -->
               <UButton to="/studio/authors" target="_blank" icon="fas:user-pen" label="Request author name" color="neutral" size="xs" class="rounded-full px-2.5" />
             </p>
           </div>
 
-          <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="Everyone who worked on it.">
+          <UFormField :label="hasAuthorName ? 'Authors' : 'Other authors'" name="authors" :required="hasAuthorName" description="All contributors to this upload.">
             <PageStudioFormAuthorSelect v-model="authors" />
           </UFormField>
         </template>
 
         <template v-if="!isReviewed" #admin>
-          <USwitch v-model="isPublishedNow" label="Publish right away" description="Without this, it stays hidden until it is approved on the Uploads page of the admin area." />
+          <USwitch v-model="isPublishedNow" label="Publish immediately" description="If disabled, the upload remains hidden until it is approved on the Uploads page of the admin panel." />
 
           <PageStudioFormReleaseDateField v-model="form.createdAt" />
         </template>
@@ -177,7 +177,7 @@ const submit = async () => {
         <UFormField name="hasRights">
           <UCheckbox v-model="hasRights" size="lg">
             <template #label>
-              I made this or have permission to share it, and it follows the
+              I confirm that I created this upload or have permission to share it, and that it complies with the
               <!-- In a new tab, leaving the page would discard the upload -->
               <ULink raw :to="rulesLink.to" target="_blank" class="text-primary underline underline-offset-4">upload rules</ULink>.
             </template>

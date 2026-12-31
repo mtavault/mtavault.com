@@ -40,7 +40,7 @@ const selected = computed({
 const help = computed(() => {
   if (error.value) return 'The channels could not be loaded from Discord. Please try again later.';
 
-  if (channels.value && !channels.value.length) return 'No channels found. The bot has to be set up and on your Discord server.';
+  if (channels.value && !channels.value.length) return 'No channels found. Please ensure that the bot is configured and has been added to the Discord server.';
 
   return props.hint;
 });

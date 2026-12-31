@@ -241,7 +241,7 @@ defineExpose({ isReady: computed(() => isReady.value && !isSwitching.value && !i
     <div v-if="!isReady" class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted" role="status">
       <span v-if="status === 'loading'" class="sr-only">Loading the 3D view</span>
       <UButton v-else-if="status === 'large' && selected" :label="`Load the 3D view (${formatFileSize(selected.size)})`" icon="fas:cube" color="neutral" @click="show(selected)" />
-      <p v-else>This model can't be shown in 3D.</p>
+      <p v-else>This model cannot be displayed in 3D.</p>
     </div>
 
     <div class="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2">

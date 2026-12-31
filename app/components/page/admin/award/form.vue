@@ -20,13 +20,13 @@ const { $api } = useNuxtApp();
 const toast = useToast();
 
 const kinds = [
-  { value: 'manual', label: 'Manual', description: 'You or the community pick the winners' },
-  { value: 'automatic', label: 'Automatic', description: 'For reaching a goal, like 100 downloads' },
+  { value: 'manual', label: 'Manual', description: 'Winners are selected by administrators or the community' },
+  { value: 'automatic', label: 'Automatic', description: 'For reaching a goal, such as 100 downloads' },
 ];
 
 const targets: { value: AwardTarget; label: string; description: string }[] = [
   { value: 'map', label: 'Maps', description: 'Also shown on the profiles of their authors' },
-  { value: 'user', label: 'Users', description: 'Shown on their profile, like Community Helper' },
+  { value: 'user', label: 'Users', description: 'Shown on their profile, such as Community Helper' },
 ];
 
 const getState = (award?: AdminAward) => ({
@@ -164,9 +164,9 @@ const save = async () => {
         </UFormField>
 
         <template v-if="canVote">
-          <USwitch v-model="state.hasVoting" label="Let the community vote" :description="`Opens by itself after every ${state.interval}. The three best places win.`" />
+          <USwitch v-model="state.hasVoting" label="Let the community vote" :description="`Opens automatically after every ${state.interval}. The top three places win.`" />
 
-          <UFormField v-if="state.hasVoting" label="Days to vote" :hint="`Up to ${MAX_VOTING_DAYS}`" help="A change counts from the next vote on.">
+          <UFormField v-if="state.hasVoting" label="Days to vote" :hint="`Up to ${MAX_VOTING_DAYS}`" help="Changes take effect from the next vote.">
             <UInputNumber v-model="state.votingDays" :min="1" :max="MAX_VOTING_DAYS" size="lg" class="w-36" />
           </UFormField>
 
@@ -174,7 +174,7 @@ const save = async () => {
             v-if="state.hasVoting"
             v-model="state.discordChannelId"
             none-label="Only on the website"
-            hint="The bot tags everyone here when a vote opens and when you post the winners."
+            hint="The bot mentions everyone in this channel when a vote opens and when the winners are posted."
           />
         </template>
 

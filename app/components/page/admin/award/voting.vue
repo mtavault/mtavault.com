@@ -52,8 +52,8 @@ const postWinners = async () => {
     <AppLoadError v-if="error" title="Could not load the vote" @retry="refresh()" />
 
     <div v-else-if="status" class="flex flex-col gap-4">
-      <p v-if="!status.votingDays" class="text-sm text-muted">Turned off. Edit the award to let the community pick the winners.</p>
-      <p v-else class="text-sm text-muted">Opens by itself for {{ status.votingDays }} {{ status.votingDays === 1 ? 'day' : 'days' }}. The three best places are added to the winners afterwards.</p>
+      <p v-if="!status.votingDays" class="text-sm text-muted">Disabled. Edit the award to let the community select the winners.</p>
+      <p v-else class="text-sm text-muted">Opens automatically for {{ status.votingDays }} {{ status.votingDays === 1 ? 'day' : 'days' }}. The top three places are added to the winners afterwards.</p>
 
       <div v-if="status.votingDays && !latest?.isOpen && next" class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <UButton v-if="!next.obstacle" :label="`Start vote for ${formatPeriod(next.period)}`" icon="fas:play" variant="solid" :loading="isSaving" @click="start" />
@@ -71,7 +71,7 @@ const postWinners = async () => {
           <UButton v-if="latest.isOpen" label="End now" icon="fas:stop" color="error" size="sm" :disabled="isSaving" @click="isConfirmOpen = true" />
         </div>
 
-        <p v-if="latest.isOpen" class="text-xs text-muted">Only the team sees these numbers until the vote has ended.</p>
+        <p v-if="latest.isOpen" class="text-xs text-muted">These numbers are not public until the vote has ended.</p>
 
         <ul class="flex max-h-96 flex-col divide-y divide-default overflow-y-auto">
           <li v-for="{ resource, votes } in latest.standings" :key="resource.id" class="py-2 pr-2">
@@ -84,11 +84,11 @@ const postWinners = async () => {
     </div>
 
     <AppConfirmModal v-model:open="isConfirmOpen" title="End this vote now?" confirm-label="End vote" :loading="isSaving" @confirm="end">
-      <p class="text-sm text-toned">The votes are counted right away and the winners go online. This action cannot be undone.</p>
+      <p class="text-sm text-toned">The votes will be counted immediately and the winners will be published. This action cannot be undone.</p>
     </AppConfirmModal>
 
     <AppConfirmModal v-model:open="isPostConfirmOpen" title="Post the winners on Discord?" confirm-label="Post winners" confirm-color="primary" :loading="isSaving" @confirm="postWinners">
-      <p class="text-sm text-toned">This tags everyone in the channel. Check the winners below first, later changes don't update the post.</p>
+      <p class="text-sm text-toned">This mentions everyone in the channel. Please verify the winners below first, as later changes do not update the post.</p>
     </AppConfirmModal>
   </UPageCard>
 </template>

@@ -58,7 +58,7 @@ const review = async (status: 'approved' | 'rejected') => {
     <AppConfirmModal
       v-model:open="isRejectOpen"
       :title="`Reject ${resource.name}?`"
-      description="This deletes the upload and its files. The author is not notified."
+      description="This deletes the upload and its files. The author is not notified. This action cannot be undone."
       confirm-label="Reject and delete"
       :loading="!!savingStatus"
       @confirm="review('rejected')"

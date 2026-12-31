@@ -133,7 +133,7 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
       v-if="modelFilesUrl"
       v-model:open="isModelOpen"
       title="Take from 3D view"
-      description="Turn the model until you like it. The thumbnail will look exactly like this."
+      description="Rotate the model to the desired position. The thumbnail will match this view exactly."
       :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }"
     >
       <template #body>

@@ -20,7 +20,7 @@ const message = ref('');
 
 const open = () => {
   if (!loggedIn.value) {
-    toast.add({ id: 'report-login', title: 'Log in to report this', description: 'You can log in with Discord at the top of the page.', icon: 'fas:flag', color: 'neutral' });
+    toast.add({ id: 'report-login', title: 'Log in to report this', description: 'You can log in with Discord at the top of the page.', icon: 'fas:flag' });
     return;
   }
 
@@ -34,7 +34,7 @@ const send = async () => {
 
   try {
     await $api('/report', { method: 'POST', body: { resourceId: props.resource.id, reason: reason.value, message: message.value } });
-    toast.add({ title: 'Report sent', description: 'Thank you! The team will take a look.', icon: 'fas:check', color: 'success' });
+    toast.add({ title: 'Report sent', description: 'Thank you. Your report will be reviewed.', icon: 'fas:check', color: 'success' });
     isOpen.value = false;
     reason.value = undefined;
     message.value = '';
@@ -46,18 +46,18 @@ const send = async () => {
 };
 </script>
 <template>
-  <UButton icon="fas:flag" color="neutral" variant="ghost" class="px-3 py-3 text-muted" :title="`Report this ${resource.type}`" :aria-label="`Report this ${resource.type}`" @click="open" />
+  <UButton icon="fas:flag" color="neutral" variant="ghost" class="p-3" :title="`Report this ${resource.type}`" :aria-label="`Report this ${resource.type}`" @click="open" />
 
   <UModal
     v-model:open="isOpen"
     :title="`Report ${resource.name}`"
-    description="Only the team sees your report and who sent it."
+    description="Your report and your name are only visible to administrators."
     :dismissible="!isSending"
     :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
   >
     <template #body>
       <form id="report-form" class="flex flex-col gap-6" @submit.prevent="send">
-        <URadioGroup v-model="reason" :items="reasons" legend="What is wrong with it?" size="lg" />
+        <URadioGroup v-model="reason" :items="reasons" legend="Reason for the report" size="lg" />
 
         <UFormField v-if="reason" :label="reportReasons[reason].question" :hint="`${message.length} / ${MAX_REPORT_LENGTH}`" help="Optional">
           <UTextarea v-model="message" :maxlength="MAX_REPORT_LENGTH" :rows="3" autoresize size="lg" class="w-full" />

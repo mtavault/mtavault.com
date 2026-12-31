@@ -13,7 +13,7 @@ const getName = (user: CommentUser | null) => user?.displayName || user?.usernam
 <template>
   <UPageCard icon="fas:comments" title="Newest Comments">
     <AppLoadError v-if="error" title="Could not load the comments" @retry="refresh()" />
-    <p v-else-if="!data?.length" class="text-sm text-muted">Nobody has commented on your uploads yet.</p>
+    <p v-else-if="!data?.length" class="text-sm text-muted">There are no comments on your uploads yet.</p>
 
     <ul v-else class="flex flex-col gap-5">
       <li v-for="comment in data" :key="comment.id" class="flex gap-3">

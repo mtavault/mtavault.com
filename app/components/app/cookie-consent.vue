@@ -24,8 +24,8 @@ function savePreferences() {
     >
       <template #description>
         <p class="text-sm text-muted">
-          We use essential cookies to keep mtavault running. If you agree, we also use analytics cookies to make it better and load videos from YouTube, which shares data with Google. You can change
-          your choice at any time under "Manage cookies" at the bottom of the page.
+          We use essential cookies to operate mtavault. With your consent, we also use analytics cookies to improve the website and load videos from YouTube, which shares data with Google. You can
+          change your choice at any time under "Manage cookies" at the bottom of the page.
         </p>
       </template>
       <template #footer>

@@ -69,9 +69,9 @@ export type AdminUserWin = AwardedUser & { winId: string };
 export type EditableAward = AwardLook & { id: string; slug: string; interval: AwardInterval; target: AwardTarget; wins: AdminAwardWin[]; users: AdminUserWin[]; candidates: AdminAwardWin[] | null };
 
 export const awardIntervals: { value: AwardInterval; label: string; description: string }[] = [
-  { value: 'month', label: 'Every month', description: 'Like Map of the Month' },
-  { value: 'year', label: 'Every year', description: 'Like Map of the Year' },
-  { value: 'once', label: 'Anytime', description: 'Without a date, like Staff Pick' },
+  { value: 'month', label: 'Every month', description: 'Such as Map of the Month' },
+  { value: 'year', label: 'Every year', description: 'Such as Map of the Year' },
+  { value: 'once', label: 'Anytime', description: 'Without a date, such as Staff Pick' },
 ];
 
 export const awardIcons = [

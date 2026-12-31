@@ -73,7 +73,7 @@ const onDeleted = (comment: Comment) => {
         <PageResourceCommentsItem :model-value="comment" :resource-id="resourceId" @update:model-value="update" @count="changeTotal" @deleted="onDeleted(comment)" />
       </li>
     </ul>
-    <p v-else-if="total === 0 && !isLoading && !hasFailed" class="py-4 text-center text-sm text-muted">No comments yet. Be the first to write one!</p>
+    <p v-else-if="total === 0 && !isLoading && !hasFailed" class="py-4 text-center text-sm text-muted">There are no comments yet. Be the first to comment.</p>
 
     <div v-if="isLoading || hasFailed || hasMore" class="flex justify-center">
       <PageResourceCommentsMore :has-more="hasMore" :is-loading="isLoading" :has-failed="hasFailed" label="Show more comments" @load="comments.length ? loadMore() : reset()" />

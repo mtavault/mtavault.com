@@ -81,7 +81,7 @@ const send = async () => {
 };
 </script>
 <template>
-  <USlideover v-model:open="isOpen" :title="endpoint.summary" description="Send a real request and see what you get back." :ui="{ content: 'sm:max-w-2xl', footer: 'flex-col items-stretch gap-3' }">
+  <USlideover v-model:open="isOpen" :title="endpoint.summary" description="Send a request to the API and view the response." :ui="{ content: 'sm:max-w-2xl', footer: 'flex-col items-stretch gap-3' }">
     <template #body>
       <form id="docs-try" class="flex flex-col gap-6" @submit.prevent="send">
         <div v-if="endpoint.parameters.length" class="grid gap-4 sm:grid-cols-2">
@@ -102,11 +102,11 @@ const send = async () => {
             <UInput v-else v-model="values[name] as string" :inputmode="schema.type === 'number' ? 'numeric' : undefined" class="w-full" />
           </UFormField>
         </div>
-        <p v-else class="text-sm text-toned">No parameters needed, just hit send.</p>
+        <p v-else class="text-sm text-toned">This request does not require any parameters.</p>
       </form>
 
       <div ref="result" class="scroll-mt-4 pt-6" role="status">
-        <UAlert v-if="hasFailed" icon="fas:triangle-exclamation" color="error" variant="soft" title="Couldn’t reach the API" description="Please check your connection and try again." />
+        <UAlert v-if="hasFailed" icon="fas:triangle-exclamation" color="error" variant="soft" title="Could not reach the API" description="Please check your connection and try again." />
         <div v-else-if="result" class="flex flex-col gap-3">
           <p class="flex flex-wrap items-center gap-2 text-sm text-muted tabular-nums">
             <UBadge :label="String(result.status)" :color="result.status < 400 ? 'success' : 'error'" variant="soft" />
@@ -114,7 +114,7 @@ const send = async () => {
             <span aria-hidden="true">•</span>
             <span>{{ formatFileSize(result.size) }}</span>
           </p>
-          <p v-if="result.text === undefined" class="text-sm text-toned">It worked. The response is the file itself, so there’s nothing to show here.</p>
+          <p v-if="result.text === undefined" class="text-sm text-toned">The request was successful. The response is the file itself and cannot be displayed here.</p>
           <p v-else-if="!result.text" class="text-sm text-toned">The response is empty.</p>
           <PageDocsCode v-else title="Response" :code="result.text" />
         </div>

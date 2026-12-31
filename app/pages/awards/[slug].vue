@@ -137,7 +137,7 @@ useSeoMeta({
         <li v-for="user in users" :key="user.userId" class="flex min-w-0"><ResourceAuthor :author="user" large /></li>
       </ul>
 
-      <UEmpty v-if="!winners.length && !users.length && !voting" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first one is still to be crowned." />
+      <UEmpty v-if="!winners.length && !users.length && !voting" :icon="icon ?? 'fas:award'" title="No winners yet" description="The first winner has yet to be determined." />
     </div>
   </UContainer>
 </template>

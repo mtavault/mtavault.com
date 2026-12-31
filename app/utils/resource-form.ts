@@ -80,8 +80,8 @@ export function validateResourceForm(form: ResourceForm, type: VariantType) {
 
   if (!form.name.trim()) errors.push({ name: 'name', message: `Your ${type} needs a name` });
   if (form.video.trim() && !getYoutubeId(form.video)) errors.push({ name: 'video', message: 'This is not a YouTube link' });
-  if (form.content.length > MAX_CONTENT_LENGTH) errors.push({ name: 'content', message: `The description can't be longer than ${MAX_CONTENT_LENGTH} characters` });
-  if (form.tags.length > MAX_TAGS) errors.push({ name: 'tags', message: `You can only pick ${MAX_TAGS} tags` });
+  if (form.content.length > MAX_CONTENT_LENGTH) errors.push({ name: 'content', message: `The description must not exceed ${MAX_CONTENT_LENGTH} characters` });
+  if (form.tags.length > MAX_TAGS) errors.push({ name: 'tags', message: `You can select up to ${MAX_TAGS} tags` });
 
   return errors;
 }

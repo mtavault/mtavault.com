@@ -46,7 +46,7 @@ const getLocation = ({ path, line }: Place) => (line ? `${path}:${line}` : path)
     </p>
 
     <template v-else>
-      <p class="font-semibold text-highlighted">Look at this in version {{ check.version }}</p>
+      <p class="font-semibold text-highlighted">Please review the following in version {{ check.version }}</p>
 
       <ul class="flex flex-col gap-2">
         <li v-for="finding in check.findings" :key="finding.rule">
@@ -73,6 +73,6 @@ const getLocation = ({ path, line }: Place) => (line ? `${path}:${line}` : path)
       </ul>
     </template>
 
-    <p v-if="check && !error" class="text-xs text-muted">The check only knows typical signs. It can miss something, and many findings are harmless.</p>
+    <p v-if="check && !error" class="text-xs text-muted">The check only detects typical signs. It may miss issues, and many findings are harmless.</p>
   </div>
 </template>
