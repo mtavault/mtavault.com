@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import { typePlurals, type VariantType } from '~/utils/resource';
-
 const props = defineProps<{ resource: any }>();
 
 const { $api } = useNuxtApp();

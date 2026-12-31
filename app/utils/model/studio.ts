@@ -22,7 +22,6 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import type { SceneryName } from './scenery';
 import { SUN_DIRECTION } from './scenery/shaders';
 import { createStage } from './scenery/stage';
 import type { VehicleLight } from './scenery/types';

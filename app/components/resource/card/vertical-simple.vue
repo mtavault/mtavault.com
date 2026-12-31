@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-const props = defineProps<{
+defineProps<{
   res: any;
   /** Visible right away, so its picture is loaded first */
   isFirst?: boolean;

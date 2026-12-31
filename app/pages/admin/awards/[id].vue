@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatPeriod, getPeriodYear, isWinner, placeLabels, type AwardedUser, type EditableAward } from '~/utils/award';
+import { formatPeriod, getPeriodYear, placeLabels, type AwardedUser, type EditableAward } from '~/utils/award';
 import type { UploadSummary } from '~/utils/resource';
 
 definePageMeta({ layout: 'admin', middleware: 'admin', key: (route) => route.path });

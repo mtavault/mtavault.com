@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { typePaths, type VariantType } from '~/utils/resource';
 
-const props = defineProps<{
+defineProps<{
   id: any;
   type: VariantType;
 }>();
