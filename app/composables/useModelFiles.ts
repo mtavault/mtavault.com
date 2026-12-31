@@ -4,7 +4,8 @@ import { areSkins, findSkins, getFileName, getModelLabels, sortModels, toSkins, 
 /** The size is the one of the model with its first skin */
 export type ModelEntry = { path: string; name: string; label: string; size: number; skins: ModelSkin[] };
 
-export const MODEL_THUMBNAIL = { width: 1600, height: 900 };
+/** Also sharp on screens with a high resolution */
+export const MODEL_THUMBNAIL = { width: 2560, height: 1440 };
 
 /** Larger models are only loaded when someone asks for it */
 export const MAX_AUTO_LOAD_SIZE = 25 * 1024 * 1024;

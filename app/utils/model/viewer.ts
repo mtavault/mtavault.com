@@ -46,6 +46,11 @@ type ShowOptions = {
   isAnimated?: boolean;
 };
 
+/** Parts per side of a photo, each one is drawn in the size of the whole photo */
+const PHOTO_PARTS = 2;
+/** The API compresses it again */
+const PHOTO_QUALITY = 0.98;
+
 export type ModelViewer = ReturnType<typeof createModelViewer>;
 
 /** Everything that needs three.js, only load it in the browser and when it is needed */
@@ -460,21 +465,15 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       glide?.advance(SWEEP_DURATION);
       stopGlide();
 
-      const shot = camera.clone();
-      shot.aspect = width / height;
-      shot.updateProjectionMatrix();
-
       const previous = { width: canvas.width, height: canvas.height };
       renderer.setDrawingBufferSize(width, height, 1);
-      renderer.render(scene, shot);
-      // Has to start before the canvas is drawn again, it would be empty otherwise
-      const image = new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.95));
+      const photo = drawPhoto(renderer, scene, camera, width, height);
 
       const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
       renderer.setDrawingBufferSize(previous.width / pixelRatio, previous.height / pixelRatio, pixelRatio);
       renderer.render(scene, camera);
 
-      const blob = await image;
+      const blob = await new Promise<Blob | null>((resolve) => photo.toBlob(resolve, 'image/webp', PHOTO_QUALITY));
       if (!blob) throw new Error('The image could not be created');
 
       return new File([blob], 'model', { type: blob.type });
@@ -493,6 +492,34 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       renderer.forceContextLoss();
     },
   };
+}
+
+/**
+ * Draws more pixels than the photo has and scales them down, the edges of leaves and fences are jagged otherwise.
+ * One part after another, a single large picture needs too much memory on phones.
+ */
+function drawPhoto(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, width: number, height: number) {
+  const photo = document.createElement('canvas');
+  photo.width = width;
+  photo.height = height;
+
+  const context = photo.getContext('2d');
+  if (!context) throw new Error('The image could not be created');
+
+  const shot = camera.clone();
+  const partWidth = width / PHOTO_PARTS;
+  const partHeight = height / PHOTO_PARTS;
+
+  for (let row = 0; row < PHOTO_PARTS; row++) {
+    for (let column = 0; column < PHOTO_PARTS; column++) {
+      shot.setViewOffset(width * PHOTO_PARTS, height * PHOTO_PARTS, column * width, row * height, width, height);
+      renderer.render(scene, shot);
+      // Has to happen before the next part is drawn, the canvas would be empty otherwise
+      context.drawImage(renderer.domElement, column * partWidth, row * partHeight, partWidth, partHeight);
+    }
+  }
+
+  return photo;
 }
 
 /** Lets the browser draw and react in between */

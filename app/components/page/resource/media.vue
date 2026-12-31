@@ -59,6 +59,7 @@ const canDrag = (_: unknown, event: MouseEvent | TouchEvent) => hasMultiple.valu
           :src="item.url"
           provider="cdn"
           width="1280"
+          quality="90"
           :loading="index === 0 ? 'eager' : 'lazy'"
           :alt="`${item.label} of ${resource.name}`"
           class="size-full rounded-lg bg-black/60 object-contain"
