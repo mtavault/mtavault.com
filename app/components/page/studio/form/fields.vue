@@ -4,7 +4,7 @@ import { MAX_GALLERY_IMAGES, MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type
 import { getYoutubeId } from '~/utils/youtube';
 
 defineSlots<{ authors?: () => any; admin?: () => any }>();
-defineProps<{
+const props = defineProps<{
   type: VariantType;
   tags: string[];
   resourceId: string;
@@ -30,6 +30,8 @@ const difficulties = toOptions(difficultyLabels);
 const scriptTypeItems = toOptions(scriptTypeLabels);
 
 const videoID = computed(() => getYoutubeId(form.value.video));
+/** Only models have a 3D view */
+const modelFilesUrl = computed(() => (props.type === 'model' ? `${props.uploadUrl}/files` : undefined));
 </script>
 <template>
   <!-- The sidebar of the studio takes space as well, so the width of the page doesn't tell if two columns fit -->
@@ -89,16 +91,12 @@ const videoID = computed(() => getYoutubeId(form.value.video));
                 :resource-id="resourceId"
                 :upload-url="`${uploadUrl}/thumbnail`"
                 :video-id="videoID"
-                :model-files-url="type === 'model' ? `${uploadUrl}/files` : undefined"
+                :model-files-url="modelFilesUrl"
                 :capture-model="isNew"
               />
             </UFormField>
 
-            <UFormField label="YouTube video" name="video">
-              <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
-            </UFormField>
-
-            <UFormField label="Gallery" name="gallery" :hint="`${form.gallery.length} / ${MAX_GALLERY_IMAGES}`">
+            <UFormField label="Gallery" name="gallery" help="JPG, PNG or WebP, up to 10 MB each. 16:9 fits best." :hint="`${form.gallery.length} / ${MAX_GALLERY_IMAGES}`">
               <!-- Its images are stored in the same way as the thumbnail -->
               <PageStudioFormGalleryField
                 v-model="form.gallery"
@@ -106,7 +104,12 @@ const videoID = computed(() => getYoutubeId(form.value.video));
                 v-model:uploading="isGalleryUploading"
                 :resource-id="resourceId"
                 :upload-url="`${uploadUrl}/thumbnail`"
+                :model-files-url="modelFilesUrl"
               />
+            </UFormField>
+
+            <UFormField label="YouTube video" name="video">
+              <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
             </UFormField>
           </div>
         </UPageCard>

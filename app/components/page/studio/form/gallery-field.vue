@@ -9,6 +9,8 @@ const props = defineProps<{
   resourceId: string;
   /** Where the images are sent to */
   uploadUrl: string;
+  /** Models can add images of their 3D view */
+  modelFilesUrl?: string;
 }>();
 
 /** File names in the order they are shown */
@@ -23,7 +25,11 @@ const toast = useToast();
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const dropZone = useTemplateRef<HTMLElement>('dropZone');
 
+const isModelOpen = ref(false);
 const isFull = computed(() => images.value.length >= MAX_GALLERY_IMAGES);
+
+const addClass =
+  'flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-accented bg-elevated text-xs font-medium text-muted outline-primary transition-colors hover:bg-accented hover:text-default focus-visible:outline-2 disabled:opacity-60';
 
 const showError = (title: string, description?: string) => toast.add({ title, description, icon: 'fas:triangle-exclamation', color: 'error' });
 
@@ -75,7 +81,7 @@ const move = (index: number, offset: number) => {
 const { isOverDropZone } = useDropZone(dropZone, { multiple: true, onDrop: (files) => upload(files ?? []) });
 </script>
 <template>
-  <div ref="dropZone" class="@container mt-2 flex flex-col gap-2">
+  <div ref="dropZone" class="@container mt-2">
     <ul class="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:grid-cols-4">
       <li v-for="(image, index) in images" :key="image" class="relative aspect-video overflow-hidden rounded-lg bg-elevated ring ring-default">
         <NuxtImg :src="`/${resourceId}/content/${image}`" provider="cdn" width="400" :alt="`Image ${index + 1}`" class="size-full object-cover" />
@@ -117,21 +123,34 @@ const { isOverDropZone } = useDropZone(dropZone, { multiple: true, onDrop: (file
       </li>
 
       <li v-if="!isFull">
-        <button
-          type="button"
-          class="grid aspect-video w-full place-items-center rounded-lg border border-dashed border-accented bg-elevated text-muted outline-primary transition-colors hover:bg-accented focus-visible:outline-2"
-          :class="{ 'ring-2 ring-primary': isOverDropZone }"
-          aria-label="Add images"
-          :disabled="isUploading"
-          @click="fileInput?.click()"
-        >
-          <UIcon :name="isUploading ? 'fas:spinner-third' : 'fas:plus'" class="size-6" :class="{ 'animate-spin': isUploading }" />
+        <button type="button" :class="[addClass, { 'ring-2 ring-primary': isOverDropZone }]" aria-label="Add images" :disabled="isUploading" @click="fileInput?.click()">
+          <UIcon :name="isUploading ? 'fas:spinner-third' : 'fas:cloud-arrow-up'" class="size-5" :class="{ 'animate-spin': isUploading }" />
+          Upload
+        </button>
+      </li>
+      <li v-if="modelFilesUrl && !isFull">
+        <button type="button" :class="addClass" aria-label="Take images from the 3D view" :disabled="isUploading" @click="isModelOpen = true">
+          <UIcon name="fas:camera" class="size-5" />
+          3D view
         </button>
       </li>
     </ul>
 
     <input ref="fileInput" type="file" :accept="TYPES.join()" multiple hidden @change="onFilesPicked" />
 
-    <p class="text-xs text-muted">Up to {{ MAX_GALLERY_IMAGES }} images, shown after the video. JPG, PNG or WebP, up to 10 MB each.</p>
+    <!-- Stays open, so several photos can be taken in a row -->
+    <PageStudioFormModelPhoto
+      v-if="modelFilesUrl"
+      v-model:open="isModelOpen"
+      :files-url="modelFilesUrl"
+      title="Take from 3D view"
+      description="Rotate the model to the desired position and add a photo. You can add several photos in a row."
+      take-label="Add photo"
+      close-label="Done"
+      :note="`${images.length} / ${MAX_GALLERY_IMAGES} images`"
+      :loading="isUploading"
+      :disabled="isFull"
+      @take="upload([$event])"
+    />
   </div>
 </template>

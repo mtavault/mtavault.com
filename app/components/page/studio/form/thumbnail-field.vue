@@ -24,6 +24,7 @@ const toast = useToast();
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const dropZone = useTemplateRef<HTMLElement>('dropZone');
+const previewImage = useTemplateRef<HTMLImageElement>('previewImage');
 
 const { isAllowed } = useYoutubeConsent();
 const isVideoPreviewShown = ref(false);
@@ -37,6 +38,21 @@ const previewUrl = computed(() => {
 
   return `https://i.ytimg.com/vi/${props.videoId}/mqdefault.jpg`;
 });
+
+/** The one that could not be loaded, another one can work */
+const brokenUrl = ref<string>();
+const isBroken = computed(() => Boolean(previewUrl.value) && previewUrl.value === brokenUrl.value);
+const isShown = computed(() => Boolean(previewUrl.value) && !isBroken.value);
+const isFromVideo = computed(() => !thumbnail.value && Boolean(props.videoId));
+
+const emptyText = computed(() => {
+  if (isBroken.value) return 'The image could not be loaded';
+
+  return isFromVideo.value ? 'Taken from the video' : 'No thumbnail';
+});
+
+// Readable on every image
+const buttonClass = 'bg-black/70 text-white hover:bg-black/90 disabled:bg-black/40';
 
 const send = async (file: File) => {
   try {
@@ -64,7 +80,6 @@ const onFilePicked = () => {
 };
 
 const { captureModel } = useModelFiles(() => props.modelFilesUrl!);
-const modelViewer = useTemplateRef('modelViewer');
 const isModelOpen = ref(false);
 
 /** Only a suggestion, so nothing is shown if it doesn't work */
@@ -81,68 +96,80 @@ const uploadFirstImage = async () => {
   }
 };
 
-const uploadView = async () => {
-  await upload(await modelViewer.value?.capture());
+const uploadPhoto = async (photo: File) => {
+  await upload(photo);
   isModelOpen.value = false;
 };
 
 onMounted(() => {
+  // The error can come before the page is ready
+  if (previewImage.value?.complete && !previewImage.value.naturalWidth) brokenUrl.value = previewUrl.value;
+
   if (props.captureModel && props.modelFilesUrl && !thumbnail.value) uploadFirstImage();
 });
 
 const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(files?.[0]) });
 </script>
 <template>
-  <div ref="dropZone" class="@container mt-2">
-    <div class="flex flex-wrap items-center gap-4">
-      <button
-        type="button"
-        class="relative grid aspect-video w-full shrink-0 @md:w-64 place-items-center overflow-hidden rounded-lg bg-elevated text-muted outline-primary transition-colors hover:bg-accented focus-visible:outline-2"
-        :class="[previewUrl ? 'ring ring-default' : 'border border-dashed border-accented', { 'ring-2 ring-primary': isOverDropZone }]"
-        :aria-label="thumbnail ? 'Replace the thumbnail' : 'Upload a thumbnail'"
-        :disabled="isUploading"
-        @click="fileInput?.click()"
-      >
-        <img v-if="previewUrl" :key="previewUrl" :src="previewUrl" alt="Current thumbnail" class="absolute inset-0 size-full object-cover" />
-        <UIcon v-else name="fas:image" class="size-8" />
-
-        <span v-if="isUploading" class="absolute inset-0 grid place-items-center bg-black/50">
-          <UIcon name="fas:spinner-third" class="size-6 animate-spin text-white" />
-        </span>
-      </button>
-
-      <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
-
-      <div class="flex flex-col items-start gap-2">
-        <div class="flex flex-wrap gap-2">
-          <UButton :label="thumbnail ? 'Replace image' : 'Upload image'" icon="fas:cloud-arrow-up" color="neutral" :loading="isUploading" @click="fileInput?.click()" />
-          <UButton v-if="modelFilesUrl" label="Take from 3D view" icon="fas:camera" color="neutral" :disabled="isUploading" @click="isModelOpen = true" />
-          <UButton v-if="thumbnail" label="Remove" color="neutral" variant="ghost" :disabled="isUploading" @click="thumbnail = null" />
-        </div>
-        <p class="text-xs text-muted">JPG, PNG, WebP or GIF, up to 10 MB. 16:9 fits best.</p>
-        <p v-if="!thumbnail && videoId" class="text-xs text-muted">
-          Currently taken from the video.
-          <button v-if="!canLoadVideoPreview" type="button" class="font-medium text-toned underline transition-colors hover:text-highlighted" @click="isVideoPreviewShown = true">
-            Load preview from YouTube
-          </button>
-        </p>
+  <div class="mt-2">
+    <div
+      ref="dropZone"
+      class="relative grid aspect-video w-full max-w-96 place-items-center overflow-hidden rounded-lg bg-elevated"
+      :class="[isShown ? 'ring ring-default' : 'border border-dashed border-accented', { 'ring-2 ring-primary': isOverDropZone }]"
+    >
+      <img v-if="isShown" ref="previewImage" :key="previewUrl" :src="previewUrl" alt="Current thumbnail" class="absolute inset-0 size-full object-cover" @error="brokenUrl = previewUrl" />
+      <div v-else class="flex flex-col items-center gap-1 px-4 pb-8 text-center text-xs text-muted">
+        <UIcon :name="isBroken ? 'fas:image-slash' : 'fas:image'" class="mb-1 size-6" />
+        <p>{{ emptyText }}</p>
+        <button v-if="isFromVideo && !canLoadVideoPreview" type="button" class="font-medium text-toned underline transition-colors hover:text-highlighted" @click="isVideoPreviewShown = true">
+          Load preview from YouTube
+        </button>
       </div>
+
+      <span v-if="isShown && isFromVideo" class="absolute top-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">From the video</span>
+
+      <div class="absolute inset-x-1.5 bottom-1.5 flex gap-1">
+        <UButton
+          :label="thumbnail ? 'Replace' : 'Upload'"
+          icon="fas:cloud-arrow-up"
+          size="xs"
+          color="neutral"
+          :class="buttonClass"
+          :aria-label="thumbnail ? 'Replace the thumbnail' : 'Upload a thumbnail'"
+          :disabled="isUploading"
+          @click="fileInput?.click()"
+        />
+        <UButton
+          v-if="modelFilesUrl"
+          label="3D view"
+          icon="fas:camera"
+          size="xs"
+          color="neutral"
+          :class="buttonClass"
+          aria-label="Take the thumbnail from the 3D view"
+          :disabled="isUploading"
+          @click="isModelOpen = true"
+        />
+        <UButton v-if="thumbnail" icon="fas:trash" size="xs" color="neutral" class="ms-auto" :class="buttonClass" aria-label="Remove the thumbnail" :disabled="isUploading" @click="thumbnail = null" />
+      </div>
+
+      <span v-if="isUploading" class="absolute inset-0 grid place-items-center bg-black/50">
+        <UIcon name="fas:spinner-third" class="size-6 animate-spin text-white" />
+      </span>
     </div>
 
-    <UModal
+    <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
+
+    <PageStudioFormModelPhoto
       v-if="modelFilesUrl"
       v-model:open="isModelOpen"
+      :files-url="modelFilesUrl"
       title="Take from 3D view"
       description="Rotate the model to the desired position. The thumbnail will match this view exactly."
-      :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }"
-    >
-      <template #body>
-        <ModelViewer ref="modelViewer" :files-url="modelFilesUrl" still />
-      </template>
-      <template #footer>
-        <UButton label="Cancel" color="neutral" variant="ghost" @click="isModelOpen = false" />
-        <UButton label="Use this view" icon="fas:camera" variant="solid" :disabled="!modelViewer?.isReady" :loading="isUploading" @click="uploadView" />
-      </template>
-    </UModal>
+      take-label="Use this view"
+      close-label="Cancel"
+      :loading="isUploading"
+      @take="uploadPhoto"
+    />
   </div>
 </template>
