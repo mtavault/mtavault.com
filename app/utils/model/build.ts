@@ -41,6 +41,12 @@ const VEHICLE_COLORS: Record<string, string> = {
   '255,60,0': '#8a0d12',
 };
 const PAINT = ['60,255,0', '255,0,175', '0,255,255', '255,0,255'];
+/** Any other paint would cover the colors of a livery */
+const LIVERY_COLORS: Record<string, string> = { ...VEHICLE_COLORS, ...Object.fromEntries(PAINT.map((key) => [key, '#ffffff'])) };
+
+/** Textures made for paint are gray. The difference between the channels tells if a pixel has its own color, and a livery has many of them. */
+const MIN_COLOR_DIFFERENCE = 40;
+const MIN_COLORED_SHARE = 0.1;
 
 /** Textures every vehicle can use. They are part of the game and missing in the files. */
 const GAME_TEXTURES: [RegExp, string][] = [
@@ -82,6 +88,7 @@ export const isVehicleModel = ({ frames }: DffModel) => frames.some(({ name }) =
 export function buildModel(model: DffModel, images: Textures): Group {
   const isVehicle = isVehicleModel(model);
   const getTexture = createTextureLoader(isVehicle ? addSteeringWheel(images) : images);
+  const vehicleColors = isVehicle ? getVehicleColors(model, images) : {};
   const objects = model.frames.map(createObject);
   const group = new Group();
 
@@ -92,7 +99,7 @@ export function buildModel(model: DffModel, images: Textures): Group {
     const parent = objects[frame];
     if (!source?.positions.length || !source.triangles.length || !parent || HIDDEN_PART.test(parent.name)) continue;
 
-    const materials = source.materials.map((material) => createMaterial(material, source, getTexture, isVehicle));
+    const materials = source.materials.map((material) => createMaterial(material, source, getTexture, isVehicle, vehicleColors));
     const mesh = new Mesh(createGeometry(source), materials);
     // Light goes through windows
     mesh.castShadow = materials.some((material) => !material.transparent);
@@ -303,16 +310,22 @@ const SOLID_ALPHA = 240;
 
 type LoadedTexture = { map: DataTexture; transparency: Transparency };
 
-function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, getTexture: (texture: DffTexture) => LoadedTexture | undefined, isVehicle: boolean) {
+function createMaterial(
+  { color, texture }: DffMaterial,
+  source: DffGeometry,
+  getTexture: (texture: DffTexture) => LoadedTexture | undefined,
+  isVehicle: boolean,
+  vehicleColors: Record<string, string>,
+) {
   const loaded = texture && getTexture(texture);
   const [red, green, blue, alpha] = color;
-  const key = `${red},${green},${blue}`;
+  const key = getColorKey(color);
   const isGlass = isVehicle && alpha < 255;
   const material = isVehicle ? createVehicleMaterial(PAINT.includes(key), isGlass) : new MeshLambertMaterial();
   material.side = DoubleSide;
   material.vertexColors = hasBakedLight(source);
 
-  if (isVehicle && VEHICLE_COLORS[key]) material.color.set(VEHICLE_COLORS[key]);
+  if (vehicleColors[key]) material.color.set(vehicleColors[key]);
   else if (isGlass && !loaded) material.color.set(GLASS_COLOR);
   else if (isVehicle && texture && !loaded) material.color.set(GAME_TEXTURES.find(([name]) => name.test(texture.name))?.[1] ?? '#ffffff');
   else if (source.usesMaterialColor) material.color.setRGB(red / 255, green / 255, blue / 255, SRGBColorSpace);
@@ -332,6 +345,47 @@ function createMaterial({ color, texture }: DffMaterial, source: DffGeometry, ge
   }
 
   return material;
+}
+
+const getColorKey = ([red, green, blue]: DffMaterial['color']) => `${red},${green},${blue}`;
+
+const getVehicleColors = (model: DffModel, images: Textures) => (hasLivery(model, images) ? LIVERY_COLORS : VEHICLE_COLORS);
+
+/** A small sticker is not enough, most of the painted parts need a texture with its own colors */
+function hasLivery({ geometries }: DffModel, images: Textures) {
+  const trianglesByTexture = new Map<string | undefined, number>();
+  let painted = 0;
+
+  for (const { materials, triangleMaterials } of geometries) {
+    for (const index of triangleMaterials) {
+      const material = materials[index];
+      if (!material || !PAINT.includes(getColorKey(material.color))) continue;
+
+      const name = material.texture?.name;
+      trianglesByTexture.set(name, (trianglesByTexture.get(name) ?? 0) + 1);
+      painted++;
+    }
+  }
+
+  let colorful = 0;
+
+  for (const [name, triangles] of trianglesByTexture) {
+    const image = name && images.get(name);
+    if (image && isColorful(image)) colorful += triangles;
+  }
+
+  return colorful > painted / 2;
+}
+
+function isColorful({ pixels }: TextureImage) {
+  let colored = 0;
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [red, green, blue] = [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!];
+    if (Math.max(red, green, blue) - Math.min(red, green, blue) > MIN_COLOR_DIFFERENCE) colored++;
+  }
+
+  return colored > (pixels.length / 4) * MIN_COLORED_SHARE;
 }
 
 /** Unlike everything else, vehicles reflect their surroundings */
