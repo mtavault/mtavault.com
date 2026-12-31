@@ -3,7 +3,7 @@ export type AuthorRequest = {
   message: string | null;
   requestedAt: string;
   author: { id: string; name: string; resourceCount: number; samples: { name: string; sfu: string; type: 'map' | 'model' | 'resource' }[] };
-  user: { id: string; username: string; displayName: string };
+  user: { id: string; username: string; displayName: string; avatarUrl: string | null };
 };
 
 /** Open requests, shared by the sidebar, the overview and the review page */

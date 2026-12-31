@@ -57,7 +57,7 @@ const unlink = async () => {
           <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <span class="truncate font-medium text-highlighted">{{ author.name }}</span>
             <UIcon name="fas:arrow-right" class="size-3 shrink-0 text-muted" />
-            <ResourceAuthor v-if="author.user" :author="{ name: userName(author), username: author.user.username, userId: author.userId }" />
+            <ResourceAuthor v-if="author.user" :author="{ name: userName(author), username: author.user.username, avatarUrl: author.user.avatarUrl }" />
             <span v-else class="text-muted italic">{{ userName(author) }}</span>
             <span class="text-xs whitespace-nowrap text-muted">{{ author.resourceCount }} {{ author.resourceCount === 1 ? 'upload' : 'uploads' }}</span>
           </div>

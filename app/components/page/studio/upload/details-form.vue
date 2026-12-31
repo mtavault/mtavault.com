@@ -4,6 +4,7 @@ import { showFirstError } from '~/utils/form-error';
 import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
 import { toDay, isValidReleaseDate, validateResourceForm, getAuthorBody, type ResourceForm } from '~/utils/resource-form';
 import { useUserSession } from '~/composables/useUserSession';
+import { rulesLink } from '~/utils/links';
 import { getYoutubeId } from '~/utils/youtube';
 import { suggestModelIds } from '~/utils/game/model-name';
 
@@ -35,6 +36,7 @@ const form = ref<ResourceForm>({
   content: '',
   video: '',
   thumbnail: null,
+  gallery: [],
   gamemode: suggestion.gamemode,
   difficulty: undefined,
   resourceType: suggestion.resourceType,
@@ -48,6 +50,7 @@ const authors = ref<UploadAuthor[]>(getAuthors());
 const ownName = ref<string>(props.isReviewed && !hasAuthorName ? (user.value?.displayName ?? '') : '');
 /** Only admins can turn it off, everyone else has to wait for the approval anyway */
 const isPublishedNow = ref(!props.isReviewed);
+const hasRights = ref(false);
 const isSending = ref(false);
 const isUploading = ref(false);
 
@@ -79,11 +82,15 @@ const validate = () => {
   const authorError = getAuthorError();
   if (authorError) errors.push(authorError);
 
+  if (!hasRights.value) errors.push({ name: 'hasRights', message: 'Please confirm that you can share it' });
+
   return errors;
 };
 
 const submitLabel = computed(() => (isPublishedNow.value ? 'Publish' : 'Submit'));
 const statusText = computed(() => {
+  if (props.upload.isTrusted) return 'Online right away if our file check finds nothing';
+
   if (props.isReviewed) return 'Our team checks it first';
 
   return isPublishedNow.value ? 'Online right away, no review' : 'Hidden until it is approved';
@@ -165,6 +172,18 @@ const submit = async () => {
           <PageStudioFormReleaseDateField v-model="form.createdAt" />
         </template>
       </PageStudioFormFields>
+
+      <UPageCard>
+        <UFormField name="hasRights">
+          <UCheckbox v-model="hasRights" size="lg">
+            <template #label>
+              I made this or have permission to share it, and it follows the
+              <!-- In a new tab, leaving the page would discard the upload -->
+              <ULink raw :to="rulesLink.to" target="_blank" class="text-primary underline underline-offset-4">upload rules</ULink>.
+            </template>
+          </UCheckbox>
+        </UFormField>
+      </UPageCard>
 
       <AppFloatingBar ref="bar" open :text="statusText" :warning="`${submitLabel} or discard it first`">
         <UButton label="Discard" color="neutral" variant="ghost" :disabled="isSending" @click="emit('restart')" />

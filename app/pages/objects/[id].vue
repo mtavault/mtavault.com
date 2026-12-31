@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { useBreadcrumbs } from '~/composables/useBreadcrumbs';
 import { formatCount } from '~/utils/format';
-import { typeIcons } from '~/utils/resource';
+import { typeIcons, typePlurals } from '~/utils/resource';
 
 type ObjectUsage = { id: number; maps: number; amount: number; pairs: { id: number; maps: number }[] };
 type ResourceList = { total: number; data: any[] };
@@ -43,6 +44,8 @@ const description = maps
   ? `${name} (id ${id}) is used in ${formatCount(maps, 'map')} on mtavault. See how other mappers use it and which objects go with it.`
   : `${name} (id ${id}) in GTA San Andreas.`;
 const image = `/.objects/${id}.webp`;
+
+useBreadcrumbs([{ label: typePlurals.model, to: { path: '/search', query: { variant: 'model' } } }], name);
 
 useSeoMeta({
   title: `${name} (${id})`,

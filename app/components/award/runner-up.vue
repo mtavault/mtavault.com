@@ -2,7 +2,7 @@
 import type { AwardWinner } from '~/utils/award';
 
 defineProps<{
-  resource: AwardWinner['resource'] & { videoID?: string | null };
+  resource: AwardWinner['resource'] & { previewUrl: string | null; previewUrlAlt: string | null };
   place: number;
 }>();
 
@@ -13,8 +13,8 @@ const isHovered = useElementHover(card);
   <article ref="card" class="relative isolate flex items-center gap-3 rounded-lg p-2 pr-3 transition-colors hover:bg-white/6">
     <div class="relative aspect-video h-11 shrink-0 overflow-hidden rounded-md">
       <ResourceThumbnail :resource="resource" :width="160" loading="lazy" alt="" class="absolute inset-0 size-full object-cover" />
-      <Transition v-if="resource.videoID" name="fade">
-        <LazyResourcePreview v-if="isHovered" :id="resource.id" class="absolute inset-0 size-full object-cover" />
+      <Transition v-if="resource.previewUrl" name="fade">
+        <LazyResourcePreview v-if="isHovered" :src="resource.previewUrl" :image="resource.previewUrlAlt!" class="absolute inset-0 size-full object-cover" />
       </Transition>
     </div>
 

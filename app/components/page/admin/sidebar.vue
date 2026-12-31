@@ -3,6 +3,7 @@ import type { NavigationMenuItem } from '@nuxt/ui';
 import { useAdminSections } from '~/composables/useAdminSections';
 import { useAuthorRequests } from '~/composables/useAuthorRequests';
 import { usePendingUploads } from '~/composables/usePendingUploads';
+import { useReports } from '~/composables/useReports';
 
 defineProps<{
   collapsed?: boolean;
@@ -14,10 +15,12 @@ const canOpen = (path: string) => sections.value.some((section) => section.to ==
 // The API refuses the numbers of sections that can't be opened
 const authorRequests = canOpen('/admin/authors') ? useAuthorRequests().data : undefined;
 const uploads = canOpen('/admin/uploads') ? usePendingUploads().data : undefined;
+const reports = canOpen('/admin/reports') ? useReports().data : undefined;
 
 const badges = computed<Record<string, number | undefined>>(() => ({
   '/admin/authors': authorRequests?.value?.length,
   '/admin/uploads': uploads?.value?.total,
+  '/admin/reports': reports?.value?.length,
 }));
 
 const items = computed<NavigationMenuItem[]>(() => [

@@ -129,7 +129,7 @@ const menuItems = computed(() => [
 </script>
 <template>
   <article class="flex gap-3">
-    <AppAvatar :user-id="comment.user?.id" :size="isReply ? 'sm' : 'lg'" />
+    <AppAvatar :src="comment.user?.avatarUrl" :size="isReply ? 'sm' : 'lg'" />
 
     <div class="flex min-w-0 flex-1 flex-col gap-1">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

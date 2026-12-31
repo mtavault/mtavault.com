@@ -19,7 +19,7 @@ export type UserAward = ResourceAward & { resource: ThumbnailSource & { sfu: str
 /** Given to the user directly, not for one of the maps */
 export type GivenAward = AwardLook & { slug: string; description: string | null; givenAt: string };
 
-export type AwardedUser = { userId: string; username: string; name: string };
+export type AwardedUser = { userId: string; username: string; name: string; avatarUrl: string | null };
 
 /** When searching for someone to give an award to */
 export type FoundUser = AwardedUser & { authors: string[] };

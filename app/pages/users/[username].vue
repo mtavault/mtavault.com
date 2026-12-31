@@ -7,7 +7,6 @@ import { useUserSession } from '~/composables/useUserSession';
 definePageMeta({ key: (route) => `user-${route.params.username}` });
 
 const route = useRoute();
-const img = useImage();
 const { user: me } = useUserSession();
 
 const { data, error, refresh } = await useUserProfile(route.params.username as string);
@@ -58,16 +57,13 @@ const description = computed(() => {
   return `${name.value} has shared ${count} ${count === 1 ? 'creation' : 'creations'} on mtavault.`;
 });
 
-// Not a computed, the CDN provider needs the Nuxt context which is gone when the head renders
-const avatar = img(`/.avatars/${data.value.id}.webp`, {}, { provider: 'cdn' });
-
 useSeoMeta({
   title: () => name.value,
   ogTitle: () => name.value,
   twitterTitle: () => name.value,
   description,
   ogDescription: description,
-  ogImage: avatar,
+  ogImage: () => data.value.avatarUrl ?? undefined,
   ogType: 'profile',
   twitterCard: 'summary',
 });
@@ -79,7 +75,7 @@ useSeoMeta({
       <!-- Name & stats -->
       <header class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-6">
-          <AppAvatar :user-id="data.id" :width="112" class="size-20 text-4xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28 sm:text-5xl" :class="{ 'sm:row-span-2': hasAwards }" />
+          <AppAvatar :src="data.avatarUrl" :width="112" class="size-20 text-4xl shadow-lg ring-2 shadow-black/40 ring-accented sm:size-28 sm:text-5xl" :class="{ 'sm:row-span-2': hasAwards }" />
           <div class="flex min-w-0 flex-col gap-2" :class="{ 'sm:self-end': hasAwards }">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 class="text-3xl! leading-tight font-bold wrap-anywhere text-highlighted sm:text-4xl!">{{ name }}</h1>

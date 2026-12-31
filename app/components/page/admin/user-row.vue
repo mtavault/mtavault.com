@@ -9,7 +9,7 @@ defineProps<{
 </script>
 <template>
   <div class="flex min-w-0 items-center gap-2.5">
-    <AppAvatar :user-id="user.userId" size="lg" />
+    <AppAvatar :src="user.avatarUrl" size="lg" />
 
     <div class="min-w-0 flex-1">
       <p class="truncate text-sm font-medium text-highlighted" :title="user.name">{{ user.name }}</p>

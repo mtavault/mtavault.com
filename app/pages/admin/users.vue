@@ -4,7 +4,7 @@ import { useUserSession } from '~/composables/useUserSession';
 import { formatDate } from '~/utils/format';
 import { getPermissionLabels, NO_ROLE } from '~/utils/role';
 
-type ListedUser = { id: string; username: string; displayName: string; roleId: string | null; createdAt: string; authors: string[] };
+type ListedUser = { id: string; username: string; displayName: string; avatarUrl: string | null; roleId: string | null; createdAt: string; authors: string[] };
 type UserList = { total: number; pageSize: number; data: ListedUser[] };
 
 const ALL_USERS = 'all';
@@ -123,7 +123,7 @@ const save = async () => {
             <ul class="flex flex-col divide-y divide-default" :class="{ 'opacity-50': status === 'pending' }">
               <li v-for="user in users.data" :key="user.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-sm">
                 <NuxtLink :to="{ name: 'users-username', params: { username: user.username } }" class="group flex min-w-0 flex-1 basis-56 items-center gap-3">
-                  <AppAvatar :user-id="user.id" size="lg" />
+                  <AppAvatar :src="user.avatarUrl" size="lg" />
                   <span class="flex min-w-0 flex-col">
                     <span class="truncate font-medium text-highlighted group-hover:underline">{{ getName(user) }}</span>
                     <span class="truncate text-xs text-muted">{{ user.username }}</span>

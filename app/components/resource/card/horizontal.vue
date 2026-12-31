@@ -44,7 +44,7 @@ const size = computed(() => {
         <ResourceThumbnail :resource="res" :width="450" alt="" class="size-full object-cover" />
       </div>
       <Transition name="fade">
-        <ResourcePreview v-if="res.videoID && isHovered" :id="res.id" class="absolute inset-0 size-full object-cover" />
+        <ResourcePreview v-if="res.previewUrl && isHovered" :src="res.previewUrl" :image="res.previewUrlAlt" class="absolute inset-0 size-full object-cover" />
       </Transition>
     </div>
     <!-- Difficulty, shown below the authors on small screens -->

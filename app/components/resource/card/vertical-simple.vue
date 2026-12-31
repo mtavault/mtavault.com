@@ -24,7 +24,7 @@ const isHovered = useElementHover(wrapper);
 
     <!-- Preview -->
     <Transition name="fade">
-      <ResourcePreview v-if="res.videoID && isHovered" :id="res.id" class="absolute inset-0 size-full object-cover" />
+      <ResourcePreview v-if="res.previewUrl && isHovered" :src="res.previewUrl" :image="res.previewUrlAlt" class="absolute inset-0 size-full object-cover" />
     </Transition>
 
     <div class="absolute top-3 left-3 z-20 flex gap-2">

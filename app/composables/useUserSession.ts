@@ -2,7 +2,7 @@ import type { RawRule } from '@casl/ability';
 
 const REFRESH_AFTER = 60_000;
 
-export type SessionUser = { id: string; username: string; displayName?: string | null; role?: { name: string; rules: RawRule[] } | null };
+export type SessionUser = { id: string; username: string; displayName?: string | null; avatarUrl: string | null; role?: { name: string; rules: RawRule[] } | null };
 
 export const useUserSession = () => {
   const { $api } = useNuxtApp();

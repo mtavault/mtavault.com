@@ -113,7 +113,7 @@ onMounted(() => {
           @mousedown.prevent
           @click="select(user)"
         >
-          <AppAvatar :user-id="user.id" size="xs" />
+          <AppAvatar :src="user.avatarUrl" size="xs" />
           <span class="truncate font-medium text-highlighted">{{ user.displayName || user.username }}</span>
           <span class="truncate text-xs text-muted">@{{ user.username }}</span>
         </li>

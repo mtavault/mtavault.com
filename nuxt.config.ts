@@ -28,7 +28,7 @@ export default defineNuxtConfig({
 
   cookieConsent: {
     expiresInDays: 180,
-    consentVersion: '1.0.1',
+    consentVersion: '1.1.0',
     cookieName: 'mtavault-cc',
     gtmConsentMapping: {
       analytics: 'analytics_storage',
@@ -44,6 +44,11 @@ export default defineNuxtConfig({
       analytics: {
         label: 'Analytics',
         description: 'Used to improve website performance.',
+        required: false,
+      },
+      youtube: {
+        label: 'YouTube videos',
+        description: 'Loads videos from YouTube without asking each time. This shares data with Google.',
         required: false,
       },
     },
@@ -71,6 +76,20 @@ export default defineNuxtConfig({
       discordClientID: '',
       api: '',
       cdn: '',
+
+      // Set in the .env file as NUXT_PUBLIC_LEGAL_NAME and so on. This repository is public, so no address in here.
+      legal: {
+        name: '',
+        street: '',
+        city: '',
+        country: '',
+        email: '',
+        host: '',
+        authority: '',
+        logDays: '',
+        analyticsMonths: '',
+        updatedAt: '',
+      },
     },
     api: '',
   },

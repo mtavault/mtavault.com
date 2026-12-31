@@ -9,6 +9,8 @@ export const MAX_CONTENT_LENGTH = 10_000;
 export const MAX_TAGS = 10;
 export const MAX_TAG_LENGTH = 30;
 export const MAX_URL_LENGTH = 80;
+/** The API checks this too */
+export const MAX_GALLERY_IMAGES = 12;
 
 /** Everything an author can change, used to create and to edit */
 export type ResourceForm = {
@@ -25,6 +27,8 @@ export type ResourceForm = {
   video: string;
   /** File name of an uploaded image */
   thumbnail: string | null;
+  /** File names of uploaded images in the order they are shown */
+  gallery: string[];
   /** Only for maps */
   gamemode?: string;
   difficulty?: string;

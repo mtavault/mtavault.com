@@ -9,7 +9,7 @@ export type UploadChange = {
   version: string | null;
   fields: ChangedField[];
   createdAt: string;
-  user: { id: string; username: string; displayName: string } | null;
+  user: { id: string; username: string; displayName: string; avatarUrl: string | null } | null;
 };
 
 export const getChangeTitle = ({ action, version }: UploadChange) =>
@@ -38,6 +38,7 @@ const changeFields: Record<string, { label: string; values?: Record<string, stri
   description: { label: 'Summary' },
   content: { label: 'Description' },
   thumbnail: { label: 'Thumbnail' },
+  gallery: { label: 'Gallery' },
   videoID: { label: 'YouTube video' },
   isPrivate: { label: 'Private', values: switchLabels },
   isDownloadable: { label: 'Allow downloads', values: switchLabels },
@@ -69,13 +70,22 @@ const getThumbnailNote = (before: string[], after: string[]) => {
   return after.length ? 'Replaced' : 'Removed';
 };
 
+const getGalleryNote = (before: string[], after: string[]) => {
+  const added = after.filter((name) => !before.includes(name)).length;
+  const removed = before.filter((name) => !after.includes(name)).length;
+
+  return [added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(', ');
+};
+
 const toLines = ([text]: string[]) => text?.split('\n') ?? [];
 
-/** What was taken away and what is new. A thumbnail only has a `note`, the old image doesn't exist anymore. */
+/** What was taken away and what is new. Images only have a `note`, the old ones don't exist anymore. */
 export const describeChange = ({ field, before, after }: ChangedField) => {
   const { label, values } = changeFields[field] ?? { label: field };
 
   if (field === 'thumbnail') return { label, note: getThumbnailNote(before, after), removed: [], added: [] };
+
+  if (field === 'gallery') return { label, note: getGalleryNote(before, after), removed: [], added: [] };
 
   if (TEXT_FIELDS.includes(field)) {
     const lines = getChangedLines(toLines(before), toLines(after));

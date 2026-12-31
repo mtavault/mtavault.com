@@ -8,6 +8,8 @@ export type ResourceUpload = {
   type: VariantType;
   fileName: string;
   size: number;
+  /** Doesn't need a review if the file is safe */
+  isTrusted: boolean;
   /** Only for maps */
   objects?: number;
   /** Names of the files in a model */

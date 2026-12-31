@@ -3,8 +3,10 @@ type Settings = {
   uploadChannelId: string | null;
   requestChannelId: string | null;
   releaseChannelId: string | null;
+  reportChannelId: string | null;
   isUploadPaused: boolean;
   uploadPauseMessage: string | null;
+  isAutoPublished: boolean;
   isAnnounced: boolean;
   announcement: string | null;
   announcementUrl: string | null;
@@ -27,8 +29,10 @@ const getForm = () => ({
   uploadChannelId: settings.value?.uploadChannelId ?? null,
   requestChannelId: settings.value?.requestChannelId ?? null,
   releaseChannelId: settings.value?.releaseChannelId ?? null,
+  reportChannelId: settings.value?.reportChannelId ?? null,
   isUploadPaused: settings.value?.isUploadPaused ?? false,
   uploadPauseMessage: settings.value?.uploadPauseMessage ?? '',
+  isAutoPublished: settings.value?.isAutoPublished ?? false,
   isAnnounced: settings.value?.isAnnounced ?? false,
   announcement: settings.value?.announcement ?? '',
   announcementUrl: settings.value?.announcementUrl ?? '',
@@ -77,14 +81,31 @@ const save = async () => {
 
       <UPageCard icon="fab:discord" title="Discord" class="w-full">
         <div class="flex max-w-xl flex-col gap-6">
-          <PageAdminChannelSelect v-model="form.uploadChannelId" label="Waiting uploads" :none-label="NONE" hint="The bot posts every upload here that waits for approval." />
+          <PageAdminChannelSelect
+            v-model="form.uploadChannelId"
+            label="Waiting uploads"
+            :none-label="NONE"
+            hint="The bot posts every upload here that waits for approval or went online without one."
+          />
           <PageAdminChannelSelect v-model="form.requestChannelId" label="Author requests" :none-label="NONE" hint="The bot posts every request for an author name here." />
+          <PageAdminChannelSelect
+            v-model="form.reportChannelId"
+            label="Reports"
+            :none-label="NONE"
+            hint="The bot posts every report about an upload here. It names who sent it, so only the team should see this channel."
+          />
           <PageAdminChannelSelect v-model="form.releaseChannelId" label="New releases" :none-label="NONE" hint="The bot posts every upload here once it is published, except private ones." />
         </div>
       </UPageCard>
 
       <UPageCard icon="fas:cloud-arrow-up" title="Uploads" class="w-full">
         <div class="flex max-w-xl flex-col gap-6">
+          <USwitch
+            v-model="form.isAutoPublished"
+            label="Publish safe uploads right away"
+            description="For users who already uploaded something that got published. Being listed as an author does not count. Their files still wait for a review if the check finds something, or after 10 uploads in a day."
+          />
+
           <USwitch v-model="form.isUploadPaused" label="Pause uploads" description="Only the team can upload and add new versions until you turn this off." />
 
           <UFormField v-if="form.isUploadPaused" label="Message" :hint="`${form.uploadPauseMessage.length} / ${MAX_MESSAGE_LENGTH}`" help="Tell everyone why, and when they can upload again.">

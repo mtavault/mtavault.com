@@ -13,6 +13,7 @@ const { data, refresh } = await useResource(computed(() => route.params.id as st
 const isUploadOpen = ref(false);
 const isNotesOpen = ref(false);
 const isDeleteOpen = ref(false);
+const isCheckOpen = ref(false);
 const isSaving = ref(false);
 const selected = ref<ResourceVersion>();
 const notes = ref('');
@@ -64,9 +65,15 @@ const openDelete = (version: ResourceVersion) => {
   isDeleteOpen.value = true;
 };
 
+const openCheck = (version: ResourceVersion) => {
+  selected.value = version;
+  isCheckOpen.value = true;
+};
+
 const getMenuItems = (version: ResourceVersion) => {
   const items = [{ label: 'Edit description', icon: 'fas:pen', onSelect: () => openNotes(version) }];
   const canManage = ability.can('manage', data.value.type);
+  if (canManage) items.push({ label: 'Check file', icon: 'fas:shield-halved', onSelect: () => openCheck(version) });
 
   if (version.isLatest) {
     if (canManage) items.push({ label: 'Rescan file', icon: 'fas:arrows-rotate', onSelect: () => rescan(version) });
@@ -101,6 +108,12 @@ const getMenuItems = (version: ResourceVersion) => {
       <template #footer>
         <UButton label="Cancel" color="neutral" variant="ghost" :disabled="isSaving" @click="isNotesOpen = false" />
         <UButton label="Save" variant="solid" :loading="isSaving" @click="saveNotes" />
+      </template>
+    </UModal>
+
+    <UModal v-model:open="isCheckOpen" title="Check file" :ui="{ overlay: 'z-500', content: 'z-501 max-w-2xl' }">
+      <template #body>
+        <ResourceReviewCheck v-if="selected" :key="selected.number" :resource-id="data.id" :version="selected.number" />
       </template>
     </UModal>
 

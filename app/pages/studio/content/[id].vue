@@ -36,7 +36,7 @@ const tabs: NavigationMenuItem[] = [
 ];
 </script>
 <template>
-  <AppDashboardPanel :title="data.name">
+  <AppDashboardPanel :title="data.name" :back="{ label: 'Content', to: '/studio/content' }">
     <template #actions>
       <UButton :to="pageLink" icon="fas:arrow-up-right-from-square" color="neutral" variant="ghost" aria-label="View page"><span class="max-sm:hidden">View page</span></UButton>
     </template>

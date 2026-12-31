@@ -35,7 +35,7 @@ const review = async (request: AuthorRequest, status: 'approved' | 'rejected') =
           <div class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
               Requested by
-              <ResourceAuthor :author="{ name: request.user.displayName || request.user.username, username: request.user.username, userId: request.user.id }" />
+              <ResourceAuthor :author="{ name: request.user.displayName || request.user.username, username: request.user.username, avatarUrl: request.user.avatarUrl }" />
               <span>({{ request.user.username }})</span>
               <time :datetime="request.requestedAt">{{ new Date(request.requestedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) }}</time>
             </div>

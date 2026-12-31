@@ -1,4 +1,4 @@
-import { joinURL } from 'ufo';
+import { hasProtocol, joinURL } from 'ufo';
 import { createOperationsGenerator, defineProvider } from '@nuxt/image/runtime';
 
 const operationsGenerator = createOperationsGenerator();
@@ -9,10 +9,11 @@ export default defineProvider<{ baseURL?: string }>({
       baseURL = useRuntimeConfig().public.cdn as string;
     }
 
+    // The API sends whole URLs, avatars already have a version in the query
+    const url = hasProtocol(src) ? src : joinURL(baseURL, src);
     const operations = operationsGenerator(modifiers);
+    if (!operations) return { url };
 
-    return {
-      url: joinURL(baseURL, src + (operations ? '?' + operations : '')),
-    };
+    return { url: url + (url.includes('?') ? '&' : '?') + operations };
   },
 });

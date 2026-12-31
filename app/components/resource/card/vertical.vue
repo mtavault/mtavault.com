@@ -41,7 +41,7 @@ const age = computed(() => formatAge(props.res.createdAt));
     <div class="relative grow overflow-hidden" :class="pictureClass ?? 'aspect-video h-[round(56.25cqw,1px)]'">
       <ResourceThumbnail :resource="res" :width="450" alt="" class="absolute inset-0 size-full object-cover" />
       <Transition name="fade">
-        <ResourcePreview v-if="res.videoID && isHovered" :id="res.id" class="absolute inset-0 size-full object-cover" />
+        <ResourcePreview v-if="res.previewUrl && isHovered" :src="res.previewUrl" :image="res.previewUrlAlt" class="absolute inset-0 size-full object-cover" />
       </Transition>
 
       <ResourceDifficultyBadge :difficulty="res.difficulty" class="absolute top-2 left-2" />

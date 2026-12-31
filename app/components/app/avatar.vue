@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 const props = withDefaults(
   defineProps<{
-    /** Authors without an account have none */
-    userId?: string | null;
+    /** `avatarUrl` from the API, empty for users without one */
+    src?: string | null;
     size?: '2xs' | 'xs' | 'sm' | 'lg' | 'xl';
     /** Size of the loaded image in pixels */
     width?: number;
@@ -10,7 +10,7 @@ const props = withDefaults(
   { width: 40 },
 );
 
-// The server doesn't know if the image exists
+// The image can still be missing or fail to load
 const status = ref<'unknown' | 'loading' | 'loaded' | 'missing'>('unknown');
 const image = useTemplateRef('image');
 
@@ -31,7 +31,7 @@ const checkImage = () => {
 onMounted(checkImage);
 
 watch(
-  () => props.userId,
+  () => props.src,
   async () => {
     status.value = 'loading';
     await nextTick();
@@ -45,9 +45,9 @@ watch(
       <UIcon v-if="status !== 'loaded'" name="fas:user" class="size-[1em]" />
       <!-- NuxtImg sets data-error on missing images before the page is ready. The alt is empty because the name is always next to it. -->
       <NuxtImg
-        v-if="userId && status !== 'missing'"
+        v-if="src && status !== 'missing'"
         ref="image"
-        :src="`/.avatars/${userId}.webp`"
+        :src="src"
         provider="cdn"
         :width="width"
         :height="width"

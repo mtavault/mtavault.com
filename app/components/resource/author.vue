@@ -28,7 +28,7 @@ const title = computed(() => (props.author.username ? `Show the profile of ${pro
     class="group/author inline-flex min-w-0 max-w-56 items-center rounded-full bg-elevated align-middle font-medium text-toned transition-colors hover:bg-primary hover:text-white"
     :class="large ? 'gap-2 py-1 pr-3.5 pl-1 text-sm' : 'gap-1.5 py-0.5 pr-2.5 pl-0.5 text-xs'"
   >
-    <AppAvatar :user-id="author.userId" :size="large ? 'sm' : '2xs'" class="text-toned transition-colors group-hover/author:bg-white/20 group-hover/author:text-white" />
+    <AppAvatar :src="author.avatarUrl" :size="large ? 'sm' : '2xs'" class="text-toned transition-colors group-hover/author:bg-white/20 group-hover/author:text-white" />
     <span class="truncate">{{ author.name }}</span>
     <slot />
   </ULink>

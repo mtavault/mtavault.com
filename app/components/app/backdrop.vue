@@ -11,24 +11,27 @@ const { coverUrl, coverImage } = useBlurredCover();
 
 // Load the next cover before fading to it, otherwise the fallback flashes up
 const shown = shallowRef(props.resource);
-const url = computed(() => props.resource && coverUrl(props.resource));
-watch(url, (value) => {
-  if (!value) {
-    shown.value = undefined;
-    return;
-  }
+watch(
+  () => props.resource,
+  (resource) => {
+    const url = resource && coverUrl(resource);
+    if (!url) {
+      shown.value = resource;
+      return;
+    }
 
-  const image = new Image();
-  image.onload = image.onerror = () => {
-    if (value === url.value) shown.value = props.resource;
-  };
-  image.src = value;
-});
+    const image = new Image();
+    image.onload = image.onerror = () => {
+      if (resource === props.resource) shown.value = resource;
+    };
+    image.src = url;
+  },
+);
 </script>
 <template>
   <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-256 max-h-screen overflow-hidden" aria-hidden="true">
     <Transition v-if="shown" enter-active-class="transition-opacity duration-1000" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-1000" leave-to-class="opacity-0">
-      <div :key="coverUrl(shown)" class="absolute -inset-[12.5%] bg-cover bg-center" :style="{ backgroundImage: coverImage(shown) }" />
+      <div :key="coverUrl(shown) ?? 'none'" class="absolute -inset-[12.5%] bg-cover bg-center" :style="{ backgroundImage: coverImage(shown) }" />
     </Transition>
     <div v-else class="absolute inset-0 bg-[#1d293c] bg-[radial-gradient(50%_50%_at_52%_30%,#2f2e51,transparent)]" />
 

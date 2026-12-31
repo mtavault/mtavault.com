@@ -13,7 +13,7 @@ const otherNames = computed(() => {
 </script>
 <template>
   <NuxtLink :to="{ name: 'users-username', params: { username: user.username } }" class="flex items-center gap-2.5 rounded-lg p-2">
-    <AppAvatar :user-id="user.userId" size="lg" />
+    <AppAvatar :src="user.avatarUrl" size="lg" />
 
     <span class="min-w-0 flex-1">
       <span class="block truncate text-sm font-medium text-highlighted">{{ user.name }}</span>

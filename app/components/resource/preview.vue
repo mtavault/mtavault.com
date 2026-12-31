@@ -1,18 +1,17 @@
 <script lang="ts" setup>
 import { useMissingFiles } from '~/composables/useMissingFiles';
 
-const props = defineProps<{
-  id: string;
+defineProps<{
+  /** `previewUrl` from the API */
+  src: string;
+  /** `previewUrlAlt` from the API */
+  image: string;
 }>();
 
-const img = useImage();
 const { isMissing, markMissing } = useMissingFiles();
-
-const videoPath = computed(() => `/${props.id}/images/yt-preview.mp4`);
-const imagePath = computed(() => `/${props.id}/images/yt-preview.webp`);
 </script>
 <template>
-  <video v-if="!isMissing(videoPath)" :src="img(videoPath, {}, { provider: 'cdn' })" muted autoplay loop playsinline disablepictureinpicture aria-hidden="true" @error="markMissing(videoPath)" />
-  <!-- Older maps only have the image until their preview is created again. Without any preview, the thumbnail behind it stays visible. -->
-  <NuxtImg v-else-if="!isMissing(imagePath)" :src="imagePath" provider="cdn" alt="" @error="markMissing(imagePath)" />
+  <video v-if="!isMissing(src)" :src="src" muted autoplay loop playsinline disablepictureinpicture aria-hidden="true" @error="markMissing(src)" />
+  <!-- Not every upload has the video, or can play it. Without any preview, the thumbnail behind it stays visible. -->
+  <NuxtImg v-else-if="!isMissing(image)" :src="image" provider="cdn" alt="" @error="markMissing(image)" />
 </template>

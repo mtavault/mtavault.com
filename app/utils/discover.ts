@@ -11,6 +11,7 @@ export type TopAuthor = {
   id: string;
   userId: string | null;
   username: string | null;
+  avatarUrl: string | null;
   name: string;
   views: number;
   uploads: number;

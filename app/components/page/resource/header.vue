@@ -43,6 +43,8 @@ const hiddenAuthorCount = computed(() => data.value.authors.length - shownAuthor
 
         <div class="flex shrink-0 items-center gap-2">
           <UButton v-if="data.canEdit" :to="`/studio/content/${data.id}`" label="Edit" icon="fas:pen" color="neutral" class="gap-3 px-5 py-2.5 font-semibold" />
+          <!-- Whoever can edit it can also fix the problem -->
+          <PageResourceReport v-else :resource="data" />
           <ResourceLikeButton v-model:liked="data.isFavorited" v-model:count="data.favCount" :resource-id="data.id" />
         </div>
       </div>

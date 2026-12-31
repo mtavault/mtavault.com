@@ -84,7 +84,7 @@ const addUser = (user: AwardedUser) => change(user.userId, () => $api(`/award/${
 const remove = (winId: string, winner: string) => change(winId, () => $api(`/award/${id}/win/${winId}`, { method: 'DELETE' }), `${winner} was removed`, `Could not remove ${winner}`);
 </script>
 <template>
-  <AppDashboardPanel :title="name">
+  <AppDashboardPanel :title="name" :back="{ label: 'Awards', to: '/admin/awards' }">
     <template #actions>
       <UButton :to="`/awards/${slug}`" icon="fas:arrow-up-right-from-square" color="neutral" variant="ghost" aria-label="View page">
         <span class="max-sm:hidden">View page</span>

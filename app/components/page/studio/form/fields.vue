@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { scriptTypeLabels, gamemodeLabels, difficultyLabels, type VariantType } from '~/utils/resource';
-import { MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type ResourceForm } from '~/utils/resource-form';
+import { MAX_GALLERY_IMAGES, MAX_NAME_LENGTH, MAX_SUMMARY_LENGTH, MAX_TAGS, type ResourceForm } from '~/utils/resource-form';
 import { getYoutubeId } from '~/utils/youtube';
 
 defineSlots<{ authors?: () => any; admin?: () => any }>();
@@ -15,8 +15,14 @@ defineProps<{
 }>();
 
 const form = defineModel<ResourceForm>({ required: true });
-/** The form must not be sent before the thumbnail has arrived */
+/** The form must not be sent before all images have arrived */
 const isUploading = defineModel<boolean>('uploading', { default: false });
+const isThumbnailUploading = ref(false);
+const isGalleryUploading = ref(false);
+
+watchEffect(() => {
+  isUploading.value = isThumbnailUploading.value || isGalleryUploading.value;
+});
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const gamemodes = toOptions(gamemodeLabels);
@@ -79,7 +85,7 @@ const videoID = computed(() => getYoutubeId(form.value.video));
             <UFormField label="Thumbnail" name="thumbnail">
               <PageStudioFormThumbnailField
                 v-model="form.thumbnail"
-                v-model:uploading="isUploading"
+                v-model:uploading="isThumbnailUploading"
                 :resource-id="resourceId"
                 :upload-url="`${uploadUrl}/thumbnail`"
                 :video-id="videoID"
@@ -90,6 +96,17 @@ const videoID = computed(() => getYoutubeId(form.value.video));
 
             <UFormField label="YouTube video" name="video">
               <UInput v-model="form.video" icon="fab:youtube" placeholder="https://www.youtube.com/watch?v=..." size="lg" class="w-full" />
+            </UFormField>
+
+            <UFormField label="Gallery" name="gallery" :hint="`${form.gallery.length} / ${MAX_GALLERY_IMAGES}`">
+              <!-- Its images are stored in the same way as the thumbnail -->
+              <PageStudioFormGalleryField
+                v-model="form.gallery"
+                v-model:thumbnail="form.thumbnail"
+                v-model:uploading="isGalleryUploading"
+                :resource-id="resourceId"
+                :upload-url="`${uploadUrl}/thumbnail`"
+              />
             </UFormField>
           </div>
         </UPageCard>

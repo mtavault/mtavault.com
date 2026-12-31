@@ -3,6 +3,7 @@ import YT from 'youtube-player';
 
 const props = defineProps<{
   id: string;
+  autoplay?: boolean;
 }>();
 
 const ready = ref(false);
@@ -14,6 +15,7 @@ onMounted(() => {
     height: '100%',
     playerVars: {
       rel: 0,
+      autoplay: props.autoplay ? 1 : 0,
     },
   });
 

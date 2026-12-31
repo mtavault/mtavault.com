@@ -57,12 +57,12 @@ const items = computed<DropdownMenuItem[][]>(() => [
     >
     <UDropdownMenu :items="items" :content="{ align: 'end' }" :ui="{ content: 'min-w-52' }" v-if="loggedIn">
       <UButton color="neutral" variant="ghost" trailing-icon="fas:chevron-down" :aria-label="`Account menu of ${name}`" :ui="{ trailingIcon: 'size-3 text-muted' }">
-        <AppAvatar :user-id="user.id" size="sm" />
+        <AppAvatar :src="user.avatarUrl" size="sm" />
       </UButton>
       <template #account>
         <UUser :name="name" :description="user.role?.name">
           <template #avatar>
-            <AppAvatar :user-id="user.id" />
+            <AppAvatar :src="user.avatarUrl" />
           </template>
         </UUser>
       </template>

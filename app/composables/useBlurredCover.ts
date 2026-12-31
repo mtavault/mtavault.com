@@ -1,20 +1,21 @@
 import { useMissingFiles } from '~/composables/useMissingFiles';
-import { getThumbnailPath, type ThumbnailSource } from '~/utils/thumbnail';
+import type { ThumbnailSource } from '~/utils/thumbnail';
 
 /** Tiny cover of a resource, blurred by the CDN. A live CSS blur would be expensive. */
 export const useBlurredCover = () => {
   const img = useImage();
   const { isMissing } = useMissingFiles();
 
-  const coverUrl = (resource: ThumbnailSource) => img(getThumbnailPath(resource), { width: 64, blur: 4 }, { provider: 'cdn' });
+  const coverUrl = ({ thumbnailUrl }: ThumbnailSource) => (thumbnailUrl ? img(thumbnailUrl, { width: 64, blur: 4 }, { provider: 'cdn' }) : undefined);
 
   /** Value for `background-image`, the second image shows up when the resource has no cover */
   const coverImage = (resource: ThumbnailSource) => {
     const fallback = 'url("/img/fallback-blur.webp")';
+    const url = coverUrl(resource);
     // Its thumbnail found out already, the browser would try again on every hover
-    if (isMissing(getThumbnailPath(resource))) return fallback;
+    if (!url || isMissing(resource.thumbnailUrl!)) return fallback;
 
-    return `url("${coverUrl(resource)}"), ${fallback}`;
+    return `url("${url}"), ${fallback}`;
   };
 
   return {

@@ -17,7 +17,7 @@ const getName = (user: CommentUser | null) => user?.displayName || user?.usernam
 
     <ul v-else class="flex flex-col gap-5">
       <li v-for="comment in data" :key="comment.id" class="flex gap-3">
-        <AppAvatar :user-id="comment.user?.id" />
+        <AppAvatar :src="comment.user?.avatarUrl" />
 
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <p class="text-sm wrap-anywhere text-muted">

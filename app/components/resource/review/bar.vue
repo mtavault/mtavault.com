@@ -23,5 +23,6 @@ const onReviewed = async (status: 'approved' | 'rejected') => {
       <p class="font-semibold text-highlighted">Waiting for approval</p>
       <ResourceReviewButtons :resource="data" @reviewed="onReviewed" />
     </div>
+    <ResourceReviewCheck :resource-id="data.id" />
   </UPageCard>
 </template>

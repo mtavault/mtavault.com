@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { useBreadcrumbs } from '~/composables/useBreadcrumbs';
 import { useResourceSeo } from '~/composables/useResourceSeo';
 import { useViewCounter } from '~/composables/useViewCounter';
-import { typeLabels, typePaths, type VariantType } from '~/utils/resource';
+import { gamemodeLabels, typeLabels, typePaths, typePlurals, type VariantType } from '~/utils/resource';
 import { useResource } from '~/composables/useResource';
 
 // Has to list the values of typePaths, any other address is not a resource page
@@ -28,7 +29,20 @@ const isSceneEmpty = ref(false);
 // Whoever sees it in 3D also has the files, so it needs the same permissions as the download
 const hasScene = computed(() => type === 'model' && !isSceneEmpty.value && (data.value.isDownloadable || data.value.canEdit));
 
+/** The media already shows how it looks */
+const hasMedia = computed(() => hasScene.value || Boolean(data.value.videoID) || Boolean(data.value.galleryUrls?.length));
+
+/** Only maps have a gamemode */
+const getParents = () => {
+  const { gamemode } = data.value;
+  const typeLink = { label: typePlurals[type], to: { path: '/search', query: { variant: type } } };
+  const gamemodeLabel = gamemodeLabels[gamemode as keyof typeof gamemodeLabels];
+
+  return gamemodeLabel ? [typeLink, { label: gamemodeLabel, to: { path: '/search', query: { variant: type, gamemode } } }] : [typeLink];
+};
+
 useResourceSeo(data.value, label);
+useBreadcrumbs(getParents(), data.value.name);
 useViewCounter(data.value);
 </script>
 <template>
@@ -41,8 +55,7 @@ useViewCounter(data.value);
 
         <PageResourceMedia :resource="data" :has-scene="hasScene" @empty="isSceneEmpty = true" />
 
-        <!-- The video or the model already shows how it looks -->
-        <PageResourceHeader v-model="data" :has-thumbnail="!hasScene && !data.videoID" />
+        <PageResourceHeader v-model="data" :has-thumbnail="!hasMedia" />
         <PageResourceDescription :resource="data" />
         <PageResourceComments v-if="data.hasCommentsEnabled" :resource-id="data.id" />
       </div>

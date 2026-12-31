@@ -1,8 +1,14 @@
 <script lang="ts" setup>
 const { preferences, categoryMeta, updatePreferences, acceptAll, denyAll, hasUserMadeChoice, isConsentExpired, consentTimestamp } = useCookieConsent();
 
-const _preferences = ref(JSON.parse(JSON.stringify(preferences.value)));
+const _preferences = ref({ ...preferences.value });
 const isOpen = useState('cookie-modal', () => false);
+
+// The choice can also change outside of this window
+watch(isOpen, () => {
+  _preferences.value = { ...preferences.value };
+});
+
 function savePreferences() {
   updatePreferences(_preferences.value);
   isOpen.value = false;
@@ -18,8 +24,8 @@ function savePreferences() {
     >
       <template #description>
         <p class="text-sm text-muted">
-          We use essential cookies to keep mtavault running and, if you agree, analytics cookies to make it better. You can change your choice at any time under "Manage cookies" at the bottom of the
-          page.
+          We use essential cookies to keep mtavault running. If you agree, we also use analytics cookies to make it better and load videos from YouTube, which shares data with Google. You can change
+          your choice at any time under "Manage cookies" at the bottom of the page.
         </p>
       </template>
       <template #footer>

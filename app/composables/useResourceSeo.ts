@@ -1,12 +1,7 @@
 import { useModelNames } from '~/composables/useModelNames';
 import { getPreviewLine, getPreviewText } from '~/utils/link-preview';
-import { getThumbnailPath } from '~/utils/thumbnail';
 
 export const useResourceSeo = (resource: any, label: string) => {
-  const img = useImage();
-
-  const hasImage = resource.thumbnail || resource.videoID;
-
   const authorNames = resource.authors.flatMap((author: { name?: string }) => author.name ?? []);
 
   const modelIds: number[] = resource.type === 'model' ? [...new Set<number>((resource.variants ?? []).map((variant: { objectId: number }) => variant.objectId))] : [];
@@ -18,7 +13,7 @@ export const useResourceSeo = (resource: any, label: string) => {
   const seo = {
     title: resource.name,
     description: resource.description || (authorNames.length ? `by ${new Intl.ListFormat('en', { style: 'short' }).format(authorNames)}` : undefined),
-    image: hasImage ? img(getThumbnailPath(resource), {}, { provider: 'cdn' }) : undefined,
+    image: resource.thumbnailUrl ?? undefined,
     video: resource.videoID ? `https://www.youtube.com/embed/${resource.videoID}` : undefined,
   };
 

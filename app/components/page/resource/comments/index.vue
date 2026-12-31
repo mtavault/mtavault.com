@@ -60,7 +60,7 @@ const onDeleted = (comment: Comment) => {
     </AppCardHeader>
 
     <div v-if="loggedIn" class="flex gap-3">
-      <AppAvatar :user-id="user?.id" size="lg" />
+      <AppAvatar :src="user?.avatarUrl" size="lg" />
       <PageResourceCommentsForm placeholder="Add a comment" submit-label="Comment" :send="send" />
     </div>
     <div v-else-if="ready" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-elevated px-4 py-3 text-sm text-muted">

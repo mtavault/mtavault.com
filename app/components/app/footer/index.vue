@@ -1,18 +1,22 @@
 <script lang="ts" setup>
-import { browseLink, communityLinks, homeLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
+import { useLegalDetails } from '~/composables/useLegalDetails';
+import { browseLink, communityLinks, homeLink, legalLinks, rulesLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
 
 const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
+const { isAvailable } = useLegalDetails();
 
 const version = [config.public.GIT_BRANCH, config.public.GIT_COMMIT, config.public.GIT_DATE].join('.');
+const smallLinks = [rulesLink, ...(isAvailable ? legalLinks : [])];
 const apiLink = { label: 'API', to: '/docs' };
 const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink, apiLink].map(({ label, to, ...link }) => ({ label, to, target: 'target' in link ? link.target : undefined }));
 </script>
 <template>
   <footer class="glass mt-12 border-t border-default">
     <UContainer class="py-6">
-      <div class="flex flex-col items-center gap-5 md:flex-row md:justify-between">
-        <NuxtLink to="/" aria-label="mtavault home">
+      <!-- Both sides are equally wide, so the middle is always centered -->
+      <div class="flex flex-col items-center gap-5 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <NuxtLink to="/" aria-label="mtavault home" class="lg:justify-self-start">
           <img src="/img/logo-full.webp" alt="" class="h-8 w-auto" loading="lazy" />
         </NuxtLink>
 
@@ -22,16 +26,21 @@ const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink
           </ULink>
         </nav>
 
-        <div class="flex gap-2">
+        <div class="flex gap-2 lg:justify-self-end">
           <UButton v-for="{ label, ...link } in communityLinks" :key="label" v-bind="link" :aria-label="label" color="neutral" size="lg" class="rounded-full p-2.5" />
         </div>
       </div>
 
-      <div class="mt-6 flex flex-col items-center justify-between gap-2 border-t border-default pt-4 text-xs text-muted sm:flex-row">
+      <div class="mt-6 flex flex-col items-center gap-2 border-t border-default pt-4 text-xs text-muted lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <p>© {{ new Date().getFullYear() }} mtavault.com</p>
         <p class="opacity-70">{{ version }}</p>
-        <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage cookies</button>
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 font-medium lg:justify-end">
+          <ULink v-for="link in smallLinks" :key="link.to" raw :to="link.to" class="transition-colors hover:text-highlighted">{{ link.label }}</ULink>
+          <button type="button" class="font-medium transition-colors hover:text-highlighted" @click="cookieModal = true">Manage cookies</button>
+        </div>
       </div>
+
+      <p class="mx-auto mt-4 max-w-3xl text-center text-xs text-balance text-muted">Not affiliated with Rockstar Games, <span class="whitespace-nowrap">Take-Two</span> Interactive or the MTA Team.</p>
 
       <div class="mt-4 flex justify-center">
         <!-- The † is only in the extended version of our font, which is 164 KB -->

@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { typeIcons, type VariantType } from '~/utils/resource';
+import type { ThumbnailSource } from '~/utils/thumbnail';
 
 defineProps<{
-  res: { id: string; sfu?: string; type: VariantType; name: string; thumbnail?: string | null; authors: any[] };
+  res: ThumbnailSource & { sfu?: string; type: VariantType; name: string; authors: any[] };
   /** For lists with their own keyboard control */
   tabindex?: string;
 }>();

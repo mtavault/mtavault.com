@@ -36,7 +36,7 @@ const entries = computed(() => (changes.value?.data ?? []).map((change) => ({ ..
     <UPageCard>
       <ul class="flex flex-col divide-y divide-default" :class="{ 'opacity-50': status === 'pending' }">
         <li v-for="change in entries" :key="change.id" class="flex gap-3 py-4 first:pt-0 last:pb-0">
-          <AppAvatar :user-id="change.user?.id" size="sm" class="shrink-0" />
+          <AppAvatar :src="change.user?.avatarUrl" size="sm" class="shrink-0" />
 
           <div class="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
             <p class="text-sm wrap-anywhere">

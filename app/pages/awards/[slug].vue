@@ -1,13 +1,11 @@
 <script lang="ts" setup>
 import { formatWinCount, getMonthName, getPeriodYear, getPodiums, isWinner, type AwardDetails, type AwardFinal } from '~/utils/award';
-import { getThumbnailPath } from '~/utils/thumbnail';
 import type { Voting } from '~/utils/voting';
 
 definePageMeta({ key: (route) => route.path });
 
 const { $api } = useNuxtApp();
 const route = useRoute();
-const img = useImage();
 
 const slug = String(route.params.slug);
 const [{ data: award, error }, { data: voting }] = await Promise.all([
@@ -87,7 +85,7 @@ useSeoMeta({
   ogTitle: name,
   description: description ?? undefined,
   ogDescription: description ?? undefined,
-  ogImage: cover && img(getThumbnailPath(cover), {}, { provider: 'cdn' }),
+  ogImage: cover?.thumbnailUrl ?? undefined,
   robots: winners.length || users.length || voting.value ? undefined : 'noindex',
 });
 </script>

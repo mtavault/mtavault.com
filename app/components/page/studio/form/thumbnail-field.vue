@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useModelFiles } from '~/composables/useModelFiles';
+import { useYoutubeConsent } from '~/composables/useYoutubeConsent';
 import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
-import { getThumbnailPath } from '~/utils/thumbnail';
 
 const props = defineProps<{
   resourceId: string;
@@ -25,10 +25,17 @@ const toast = useToast();
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
 const dropZone = useTemplateRef<HTMLElement>('dropZone');
 
-const previewUrl = computed(() => {
-  if (thumbnail.value) return img(getThumbnailPath({ id: props.resourceId, thumbnail: thumbnail.value }), { width: 500 }, { provider: 'cdn' });
+const { isAllowed } = useYoutubeConsent();
+const isVideoPreviewShown = ref(false);
+const canLoadVideoPreview = computed(() => isAllowed.value || isVideoPreviewShown.value);
 
-  return props.videoId && `https://i.ytimg.com/vi/${props.videoId}/mqdefault.jpg`;
+const previewUrl = computed(() => {
+  // Can be a new one that isn't saved yet, so the API has no URL for it
+  if (thumbnail.value) return img(`/${props.resourceId}/content/${thumbnail.value}`, { width: 500 }, { provider: 'cdn' });
+
+  if (!props.videoId || !canLoadVideoPreview.value) return;
+
+  return `https://i.ytimg.com/vi/${props.videoId}/mqdefault.jpg`;
 });
 
 const send = async (file: File) => {
@@ -113,7 +120,12 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
           <UButton v-if="thumbnail" label="Remove" color="neutral" variant="ghost" :disabled="isUploading" @click="thumbnail = null" />
         </div>
         <p class="text-xs text-muted">JPG, PNG, WebP or GIF, up to 10 MB. 16:9 fits best.</p>
-        <p v-if="!thumbnail && videoId" class="text-xs text-muted">Currently taken from the video.</p>
+        <p v-if="!thumbnail && videoId" class="text-xs text-muted">
+          Currently taken from the video.
+          <button v-if="!canLoadVideoPreview" type="button" class="font-medium text-toned underline transition-colors hover:text-highlighted" @click="isVideoPreviewShown = true">
+            Load preview from YouTube
+          </button>
+        </p>
       </div>
     </div>
 

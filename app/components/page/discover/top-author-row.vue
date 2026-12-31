@@ -11,7 +11,7 @@ defineProps<{ author: TopAuthor; place: number }>();
     </div>
 
     <span class="w-5 shrink-0 text-center font-bold text-muted tabular-nums">{{ place }}</span>
-    <AppAvatar :user-id="author.userId" size="lg" class="shrink-0" />
+    <AppAvatar :src="author.avatarUrl" size="lg" class="shrink-0" />
 
     <div class="min-w-0">
       <h3 class="truncate text-base! leading-tight font-semibold text-highlighted">

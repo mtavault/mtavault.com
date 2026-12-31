@@ -3,7 +3,7 @@ export type LinkedAuthor = {
   name: string;
   resourceCount: number;
   userId: string;
-  user: { username: string; displayName: string } | null;
+  user: { username: string; displayName: string; avatarUrl: string | null } | null;
 };
 
 export const useLinkedAuthors = () => {

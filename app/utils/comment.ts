@@ -1,6 +1,6 @@
 export const MAX_COMMENT_LENGTH = 1000;
 
-export type CommentUser = { id: string; username: string; displayName?: string | null };
+export type CommentUser = { id: string; username: string; displayName?: string | null; avatarUrl: string | null };
 
 export type Comment = {
   id: string;

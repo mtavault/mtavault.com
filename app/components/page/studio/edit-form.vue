@@ -25,6 +25,7 @@ const getSaved = (): ResourceForm => ({
   content: (data.value.content ?? '') as string,
   video: (data.value.videoID ?? '') as string,
   thumbnail: (data.value.thumbnail ?? null) as string | null,
+  gallery: [...(data.value.gallery ?? [])] as string[],
   gamemode: data.value.gamemode as string,
   difficulty: data.value.difficulty as string,
   resourceType: data.value.resourceType as string,

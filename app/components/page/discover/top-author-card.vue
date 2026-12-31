@@ -29,7 +29,7 @@ defineProps<{ author: TopAuthor; place: number }>();
     </ResourceLink>
 
     <div class="-mt-9 flex items-end gap-3 p-4 pt-0">
-      <AppAvatar :user-id="author.userId" :width="128" class="size-16 shrink-0 bg-(--surface-solid) text-2xl ring-2" :style="{ '--tw-ring-color': getPlaceColor(place) }" />
+      <AppAvatar :src="author.avatarUrl" :width="128" class="size-16 shrink-0 bg-(--surface-solid) text-2xl ring-2" :style="{ '--tw-ring-color': getPlaceColor(place) }" />
 
       <div class="min-w-0">
         <h3 class="truncate text-lg! leading-tight font-bold text-highlighted">
