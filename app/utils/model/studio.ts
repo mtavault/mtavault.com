@@ -39,6 +39,9 @@ const ROOM_LIGHT = {
   night: { sky: 0.14, sun: 0.56, fill: 0.175, reflections: 0.175 },
 };
 const OBJECT_LIGHT = { sky: 1.4, sun: 1.7, fill: 0.8, reflections: 0.5 };
+const OBJECT_AMBIENT = 1.3;
+/** Objects have their own light for the night, the room should hardly add anything to it */
+const OBJECT_NIGHT_BRIGHTNESS = 0.15;
 
 /** Compared to the lit area around the model */
 const FLOOR_SIZE = 4;
@@ -89,12 +92,13 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     const roomLight = mixLight(ROOM_LIGHT.day, ROOM_LIGHT.night, darkness);
     const vehicleLight = mixLight(roomLight, mixLight(look.dayLight, look.nightLight, darkness), sceneryAmount);
     const { sky, sun, fill, reflections } = isVehicle ? vehicleLight : OBJECT_LIGHT;
+    const objectBrightness = isVehicle ? 1 : MathUtils.lerp(1, OBJECT_NIGHT_BRIGHTNESS, darkness);
 
-    lights.ambient.intensity = isVehicle ? 0 : 1.3;
-    lights.sky.intensity = sky;
-    lights.sun.intensity = sun;
+    lights.ambient.intensity = isVehicle ? 0 : OBJECT_AMBIENT * objectBrightness;
+    lights.sky.intensity = sky * objectBrightness;
+    lights.sun.intensity = sun * objectBrightness;
     lights.sun.color.lerpColors(look.sunlight, look.moonlight, darkness).lerp(LAMP_COLOR, 1 - sceneryAmount);
-    lights.fill.intensity = fill;
+    lights.fill.intensity = fill * objectBrightness;
     floor.contact.visible = isVehicle;
 
     const environment = isVehicle && sceneryAmount > 0.5 ? getSurroundings() : room;
@@ -110,7 +114,7 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
     /** What the floor reflects is drawn into this first */
     reflection: floor.surface.getRenderTarget(),
 
-    /** It gets dark for the lights of a vehicle (from 0 to 1) */
+    /** It gets dark for the lights of a model (from 0 to 1) */
     setLight(newIsVehicle: boolean, newDarkness = 0) {
       isVehicle = newIsVehicle;
       darkness = newDarkness;

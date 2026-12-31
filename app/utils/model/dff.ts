@@ -9,6 +9,9 @@ export type DffTexture = { name: string; wrapU: number; wrapV: number };
 
 export type DffMaterial = { color: [number, number, number, number]; texture?: DffTexture };
 
+/** A lamp that glows and lights up what is around it */
+export type DffLight = { position: [number, number, number]; color: [number, number, number]; /** Radius of the glow */ size: number; range: number };
+
 export type DffGeometry = {
   positions: Float32Array;
   normals?: Float32Array;
@@ -25,6 +28,7 @@ export type DffGeometry = {
   usesMaterialColor: boolean;
   /** Where the bones were while the skin was made, as inverted 4x4 matrices */
   bones?: Float32Array[];
+  lights: DffLight[];
 };
 
 export type DffModel = {
@@ -36,6 +40,15 @@ export type DffModel = {
 
 const FRAME_SIZE = 56;
 const TRIANGLE_SIZE = 8;
+
+const EFFECT_HEADER_SIZE = 20;
+const LIGHT_EFFECT = 0;
+const LIGHT_SIZE = 76;
+const HAS_NO_GLOW = 0x08;
+/** Turned off, and only on while it rains */
+const HIDDEN_LIGHT_MODES = [9, 10];
+/** Far more than any model of the game has */
+const MAX_LIGHTS = 300;
 
 const HAS_ONE_UV = 0x04;
 const HAS_COLORS = 0x08;
@@ -141,6 +154,7 @@ function readGeometry(geometry: Chunk): DffGeometry {
     materials,
     usesMaterialColor: (flags & HAS_MATERIAL_COLOR) > 0,
     bones: readSkin(chunks, vertexCount),
+    lights: readLights(chunks),
   };
 }
 
@@ -172,6 +186,39 @@ function readNightColors(chunks: Chunk[], vertexCount: number) {
   if (!data || data.byteLength < 4 + vertexCount * 4 || !data.getUint32(0, true)) return;
 
   return new Uint8Array(data.buffer, data.byteOffset + 4, vertexCount * 4).slice();
+}
+
+/** Models can also contain other effects, like particles and places for people */
+function readLights(chunks: Chunk[]) {
+  const data = findPlugin(chunks, ChunkType.EFFECTS)?.data;
+  const lights: DffLight[] = [];
+  let position = 4;
+
+  while (data && position + EFFECT_HEADER_SIZE <= data.byteLength && lights.length < MAX_LIGHTS) {
+    const type = data.getUint32(position + 12, true);
+    const size = data.getUint32(position + 16, true);
+    const start = position + EFFECT_HEADER_SIZE;
+    if (start + size > data.byteLength) break;
+
+    const light = type === LIGHT_EFFECT && size >= LIGHT_SIZE && readLight(data, position);
+    if (light) lights.push(light);
+
+    position = start + size;
+  }
+
+  return lights;
+}
+
+function readLight(data: DataView, position: number): DffLight | undefined {
+  const start = position + EFFECT_HEADER_SIZE;
+  if (HIDDEN_LIGHT_MODES.includes(data.getUint8(start + 20))) return;
+
+  const [x, y, z, range, size] = [position, position + 4, position + 8, start + 8, start + 12].map((offset) => data.getFloat32(offset, true)) as [number, number, number, number, number];
+  if (![x, y, z, range, size].every(Number.isFinite)) return;
+
+  const hasGlow = !(data.getUint8(start + 24) & HAS_NO_GLOW);
+
+  return { position: [x, y, z], color: [data.getUint8(start), data.getUint8(start + 1), data.getUint8(start + 2)], size: hasGlow ? Math.max(size, 0) : 0, range: Math.max(range, 0) };
 }
 
 function readSkin(chunks: Chunk[], vertexCount: number) {

@@ -36,13 +36,16 @@ const skinIndex = ref(0);
 const isLoadingSkin = ref(false);
 const isWireframe = ref(false);
 const hasLamps = ref(false);
-const isLit = ref(false);
+/** Undefined until someone uses the switch */
+const pickedLight = ref<boolean>();
 const hasWheels = ref(false);
 /** Only for vehicles, everything else is always in the plain room */
 const scene = ref<SceneryName | 'room'>('room');
 const hasScenes = ref(false);
 const isLoadingScene = ref(false);
 const isVehicle = ref(false);
+/** Objects with lamps are made for the night, but vehicles look better during the day */
+const isLit = computed(() => pickedLight.value ?? (hasLamps.value && !isVehicle.value));
 const isAnimated = computed(() => reducedMotion.value !== 'reduce');
 const canSpin = computed(() => !props.still && isAnimated.value);
 const isDriving = ref(canSpin.value);
@@ -307,7 +310,7 @@ defineExpose({
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
-        <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
+        <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="pickedLight = !isLit" />
         <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Drive" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />
         <ModelViewerButton

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
+import { createLightEffects } from './light-effects';
 import { pause } from './scenery/breaks';
 import { compilePrograms } from './scenery/programs';
 import type { SceneryName } from './scenery';
@@ -37,7 +38,7 @@ const EMPTY_BOX = new Box3(new Vector3(-1, 0, -2.3), new Vector3(1, 1.3, 2.3));
 const PULSE_DURATION = 1.8;
 const PULSE_BRIGHTNESS = 0.8;
 
-/** Seconds until it is dark after the lights of a vehicle were turned on */
+/** Seconds until it is dark after the lights of a model were turned on */
 const NIGHTFALL = 0.7;
 /** Seconds until a scenery has replaced the room, as long as a model needs to appear */
 const SCENE_CHANGE = SWEEP_DURATION;
@@ -53,6 +54,9 @@ type ShowOptions = {
 const PHOTO_PARTS = 2;
 /** The API compresses it again */
 const PHOTO_QUALITY = 0.98;
+
+/** The lamps of a vehicle or the light sources that are stored in a model, it can have both */
+type Lamps = NonNullable<ReturnType<typeof createLamps> | ReturnType<typeof createLightEffects>>;
 
 export type ModelViewer = ReturnType<typeof createModelViewer>;
 
@@ -88,7 +92,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let pulseTime = 0;
   let hasChanged = true;
   let rollWheels: ReturnType<typeof createWheelRoller>;
-  let lamps: ReturnType<typeof createLamps>;
+  let lamps: Lamps[] = [];
   let isDriving = false;
   /** From 0 (stands still) to 1 (full speed) */
   let pace = 0;
@@ -175,6 +179,10 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   /** Nothing else should slow this down */
   const isAppearing = () => !!sweep || !!glide;
 
+  const toggleLamps = () => {
+    for (const { toggle } of lamps) toggle(isLit);
+  };
+
   const finishSweep = () => {
     if (!sweep) return;
 
@@ -183,12 +191,14 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     sweep = undefined;
     model?.cut.remove();
     studio.setShadow(1);
+    toggleLamps();
     requestRender();
   };
 
   const dim = (seconds: number) => {
     const target = isLit ? 1 : 0;
-    if (darkness === target || !model) return;
+    // A model appears before its lights are turned on
+    if (darkness === target || !model || sweep) return;
 
     darkness = approach(darkness, target, seconds / NIGHTFALL);
     studio.setLight(model.isVehicle, ease(darkness));
@@ -251,11 +261,12 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   };
 
   const clearLamps = () => {
-    if (!lamps) return;
+    for (const { group, dispose } of lamps) {
+      scene.remove(group);
+      dispose();
+    }
 
-    scene.remove(lamps.group);
-    lamps.dispose();
-    lamps = undefined;
+    lamps = [];
   };
 
   const clear = () => {
@@ -346,8 +357,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       model = next;
 
       scene.add(object);
-      // Stays dark while switching between vehicles
-      if (!isVehicle) darkness = 0;
+      // Stays dark while switching between models
       studio.setLight(isVehicle, ease(darkness));
       studio.setShadow(isFirst && isAnimated ? 0 : 1);
       if (!isAnimated) finishScene();
@@ -365,11 +375,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       studio.drive(distance);
       requestRender();
 
-      lamps = isVehicle ? createLamps(object, box.min.y) : undefined;
-      if (lamps) scene.add(lamps.group);
+      lamps = [isVehicle ? createLamps(object, box.min.y) : undefined, createLightEffects(object, box.min.y)].filter((item) => !!item);
+      for (const { group } of lamps) scene.add(group);
       isLit = false;
 
-      return { hasWheels: !!rollWheels, hasLamps: !!lamps, isVehicle };
+      return { hasWheels: !!rollWheels, hasLamps: lamps.length > 0, isVehicle };
     },
 
     /** Vehicles stay where they are until the files are loaded. Without a name, they are in the plain room. */
@@ -407,10 +417,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     },
 
     setLamps(isOn: boolean) {
-      if (!lamps) return;
+      if (!lamps.length) return;
 
-      lamps.toggle(isOn);
       isLit = isOn;
+      // Otherwise they would shine before the model is there
+      if (!sweep) toggleLamps();
       requestRender();
     },
 

@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   Box3,
   BufferAttribute,
   BufferGeometry,
@@ -10,6 +11,7 @@ import {
   LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -26,6 +28,7 @@ import {
 } from 'three';
 import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './dff';
 import { getLampType, setLampType } from './lamps';
+import { markAsNight, setLights } from './light-effects';
 import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
 import type { TextureImage } from './txd';
 import { getTyre, TYRE_TEXTURE } from './tyre';
@@ -89,6 +92,7 @@ export const isVehicleModel = ({ frames }: DffModel) => frames.some(({ name }) =
 export function buildModel(model: DffModel, images: Textures): Group {
   const isVehicle = isVehicleModel(model);
   const getTexture = createTextureLoader(isVehicle ? addGameTextures(images) : images);
+  const lights = model.geometries.flatMap((geometry) => geometry.lights);
   const vehicleColors = isVehicle ? getVehicleColors(model, images) : {};
   const objects = model.frames.map(createObject);
   const group = new Group();
@@ -105,10 +109,13 @@ export function buildModel(model: DffModel, images: Textures): Group {
     // Light goes through windows
     mesh.castShadow = materials.some((material) => !material.transparent);
     parent.add(mesh);
+    if (lights.length && source.nightColors) mesh.add(createNightMesh(mesh.geometry, source.nightColors, materials));
     if (source.bones) standUp(mesh, source.bones, model.frames);
   }
 
   if (isVehicle) addWheels(group);
+  // Some are stored in a wheel, but the game always measures from the center of the model
+  setLights(group, lights);
 
   // Up is Z in the game and Y in the browser
   group.rotation.x = -Math.PI / 2;
@@ -236,6 +243,46 @@ function centerWheel(dummy: Object3D) {
     object.quaternion.identity();
     object.scale.set(1, 1, 1);
   });
+}
+
+/** How the model looks at night, on top of the dark one. This way, only the lit parts shine. */
+function createNightMesh(day: BufferGeometry, colors: Uint8Array, dayMaterials: Material[]) {
+  const geometry = new BufferGeometry();
+  const color = new Color();
+  const linear = new Float32Array((colors.length / 4) * 3);
+
+  for (let i = 0; i < colors.length / 4; i++) {
+    color.setRGB(colors[i * 4]! / 255, colors[i * 4 + 1]! / 255, colors[i * 4 + 2]! / 255, SRGBColorSpace).toArray(linear, i * 3);
+  }
+
+  for (const name of ['position', 'uv']) if (day.attributes[name]) geometry.setAttribute(name, day.attributes[name]);
+  geometry.setAttribute('color', new BufferAttribute(linear, 3));
+  geometry.setIndex(day.index);
+  for (const { start, count, materialIndex } of day.groups) geometry.addGroup(start, count, materialIndex);
+
+  const materials = dayMaterials.map((material) => {
+    const map = material instanceof MeshLambertMaterial || material instanceof MeshStandardMaterial ? material.map : null;
+
+    return new MeshBasicMaterial({
+      map,
+      vertexColors: true,
+      side: DoubleSide,
+      alphaTest: material.alphaTest,
+      opacity: material.opacity,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      // It is at the same place as the dark one
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+  });
+
+  const mesh = new Mesh(geometry, materials);
+  markAsNight(mesh);
+
+  return mesh;
 }
 
 const hasMesh = (object: Object3D) => object.getObjectsByProperty('isMesh', true).length > 0;
