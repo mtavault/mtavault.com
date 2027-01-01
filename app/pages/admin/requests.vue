@@ -20,6 +20,7 @@ const { requests, isPaused, isLoaded, hasError } = useLiveRequests();
 
 const search = ref('');
 const filter = ref(ALL);
+const isHidingBots = ref(false);
 
 const isError = ({ status }: LiveRequest) => status >= 400;
 const getText = ({ method, path, status, address, program, user }: LiveRequest) => [method, path, status, address, program, user?.name, user?.username].join(' ').toLowerCase();
@@ -27,7 +28,13 @@ const getText = ({ method, path, status, address, program, user }: LiveRequest) 
 const matching = computed(() => {
   const words = search.value.trim().toLowerCase();
 
-  return requests.value.filter((request) => (filter.value === ALL || isError(request)) && getText(request).includes(words));
+  return requests.value.filter((request) => {
+    if (isHidingBots.value && request.isBot) return false;
+
+    if (filter.value === ERRORS && !isError(request)) return false;
+
+    return getText(request).includes(words);
+  });
 });
 const shown = computed(() => matching.value.slice(0, MAX_SHOWN));
 
@@ -69,7 +76,7 @@ const block = async (isProgramBlocked: boolean) => {
     <!-- Long names and paths would make the card wider than the screen -->
     <UPageCard :ui="{ container: 'min-w-0' }">
       <div class="flex flex-col gap-3">
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <UInput
             v-model="search"
             icon="fas:magnifying-glass"
@@ -79,6 +86,7 @@ const block = async (isProgramBlocked: boolean) => {
             :ui="{ leadingIcon: 'size-4' }"
           />
           <USelect v-model="filter" :items="filterItems" aria-label="Status" class="w-36" />
+          <USwitch v-model="isHidingBots" label="Hide bots" class="max-sm:order-last" />
           <UButton :label="isPaused ? 'Resume' : 'Pause'" :icon="isPaused ? 'fas:play' : 'fas:pause'" color="neutral" class="w-26" @click="isPaused = !isPaused" />
         </div>
 

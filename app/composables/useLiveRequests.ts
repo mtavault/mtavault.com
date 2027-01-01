@@ -10,6 +10,8 @@ export type LiveRequest = Pick<UnusualVisitor, 'user' | 'address' | 'program' | 
   status: number;
   /** In milliseconds */
   duration: number;
+  /** Crawlers, link previews and scripts, by what they call themselves */
+  isBot: boolean;
 };
 
 /** The API doesn't keep more either */
