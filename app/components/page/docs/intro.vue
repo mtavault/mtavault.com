@@ -8,7 +8,7 @@ const notes = [
   {
     icon: 'fas:gauge',
     title: '300 requests per minute',
-    text: 'This limit applies per IP address. If it is exceeded, the API responds with `429`, and the `Retry-After` header specifies how many seconds to wait. We recommend caching responses.',
+    text: 'This limit applies per IP address, and some endpoints have a lower one. If it is exceeded, the API responds with `429`, and the `Retry-After` header specifies how many seconds to wait. We recommend caching responses.',
   },
   { icon: 'fas:box-archive', title: 'No bulk downloads', text: 'Please contact an administrator before downloading a large number of uploads. Otherwise, your access may be restricted.' },
   { icon: 'fas:server', title: 'Server-side only', text: 'Send requests from your MTA server, bot or backend. Browsers block requests from other websites.' },

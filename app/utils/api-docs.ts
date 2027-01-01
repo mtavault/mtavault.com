@@ -211,9 +211,9 @@ export function getRequestCode(language: CodeLanguage, url: string, answer: ApiS
   return [`fetchRemote("${url}", {}, function(body, info)`, '    if not info.success then return end', '', `    ${getLuaReader(answer)}`, 'end)'].join('\n');
 }
 
-export type CodeToken = { text: string; type?: 'key' | 'string' | 'number' | 'keyword' };
+export type CodeToken = { text: string; type?: 'comment' | 'key' | 'string' | 'number' | 'keyword' };
 
-const TOKEN = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')(\s*:)?|\b(true|false|null|nil|local|function|if|not|then|return|end|for|in|do|const|await)\b|\b\d+(?:\.\d+)?\b/g;
+const TOKEN = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')(\s*:)?|(--.*)|\b(true|false|null|nil|local|function|if|not|then|return|end|for|in|do|and|or|const|await)\b|\b\d+(?:\.\d+)?\b/g;
 /** Coloring more than this makes the page slow */
 const MAX_COLORED = 30_000;
 
@@ -225,11 +225,12 @@ export function getCodeTokens(code: string): CodeToken[] {
   let position = 0;
 
   for (const match of code.matchAll(TOKEN)) {
-    const [text, string, colon, keyword] = match;
+    const [text, string, colon, comment, keyword] = match;
     if (match.index > position) tokens.push({ text: code.slice(position, match.index) });
     position = match.index + text.length;
 
     if (string) tokens.push({ text: string, type: colon ? 'key' : 'string' }, { text: colon ?? '' });
+    else if (comment) tokens.push({ text, type: 'comment' });
     else tokens.push({ text, type: keyword ? 'keyword' : 'number' });
   }
 

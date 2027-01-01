@@ -12,6 +12,7 @@ const listed = sameOptionsAs ? parameters.filter((parameter) => parameter.in ===
 const hasFields = getFields(answer, props.schemas).length > 0;
 
 const url = getRequestUrl(props.baseUrl, props.endpoint, getExampleValues(props.endpoint));
+const identifyCode = id === 'resource-identify' ? getIdentifyCode(props.baseUrl) : undefined;
 const example = answer.format === 'binary' ? undefined : JSON.stringify(getExample(answer, props.schemas), null, 2);
 </script>
 <template>
@@ -67,6 +68,13 @@ const example = answer.format === 'binary' ? undefined : JSON.stringify(getExamp
     <div class="flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:self-start">
       <PageDocsRequestCode :url="url" :answer="answer" />
       <PageDocsCode v-if="example" title="Example response" :code="example" />
+      <template v-if="identifyCode">
+        <PageDocsCode title="Identify a map in MTA Lua" :code="identifyCode" />
+        <PageDocsText
+          text="Use this in a server-side script. Besides `function.fetchRemote`, it may need `general.ModifyOtherObjects` to read the files of other resources. You can check up to 30 maps per minute with this code."
+          class="text-sm text-muted"
+        />
+      </template>
     </div>
   </article>
 </template>

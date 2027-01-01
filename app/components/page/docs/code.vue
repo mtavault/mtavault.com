@@ -8,6 +8,7 @@ const { copy, copied } = useClipboard({ legacy: true });
 const tokens = computed(() => getCodeTokens(props.code));
 
 const colors = {
+  comment: 'text-muted',
   key: 'text-brand-300',
   string: 'text-emerald-300',
   number: 'text-amber-300',
