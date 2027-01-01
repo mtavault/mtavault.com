@@ -79,6 +79,11 @@
   --ui-text-muted: color-mix(in oklab, white 68%, transparent);
 }
 
+/* Lit from above with a shadow below, for the surfaces of the studio and the admin panel */
+@utility raised {
+  @apply bg-linear-to-b from-white/3 to-transparent shadow-lg shadow-black/25 inset-shadow-[0_1px_0_rgb(255_255_255/0.07)];
+}
+
 /* Tailwind keeps the default arrow on buttons */
 @layer base {
   button:not(:disabled, [aria-disabled='true']) {

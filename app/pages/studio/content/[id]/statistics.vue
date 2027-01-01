@@ -20,11 +20,7 @@ const totals = computed(() => [
     <AppActivityCard v-else-if="data" :since="data.since" :metrics="labelMetrics(uploadMetrics, data.metrics)" />
 
     <UPageCard icon="fas:layer-group" title="All Time">
-      <ul class="flex flex-wrap gap-x-8 gap-y-4">
-        <li v-for="{ label, icon, count } in totals" :key="label">
-          <UUser :avatar="{ icon }" :name="count.toLocaleString('en-US')" :description="label" size="lg" :ui="{ name: 'tabular-nums' }" />
-        </li>
-      </ul>
+      <AppCountTiles :items="totals" />
     </UPageCard>
   </div>
 </template>

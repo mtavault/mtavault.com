@@ -23,13 +23,13 @@ const formatDay = (date: string) => new Date(date).toLocaleDateString('en-US', {
 <template>
   <UPageCard icon="fas:chart-column" title="Last 30 Days" :ui="{ container: '@container' }">
     <div class="flex flex-col gap-6">
-      <div class="-mx-2 grid grid-cols-2 gap-1" :class="metrics.length === 4 ? '@lg:grid-cols-4' : '@lg:grid-cols-3 @3xl:grid-cols-5'" role="group" aria-label="Show in the chart">
+      <div class="grid grid-cols-2 gap-3" :class="metrics.length === 4 ? '@lg:grid-cols-4' : '@lg:grid-cols-3 @3xl:grid-cols-5'" role="group" aria-label="Show in the chart">
         <button
           v-for="{ key, label, total, trackedSince, change } in tiles"
           :key="key"
           type="button"
-          class="flex flex-col items-start rounded-md px-3 py-2 text-left transition-colors hover:bg-accented"
-          :class="{ 'bg-accented': shown.key === key }"
+          class="flex flex-col items-start rounded-lg px-3.5 py-3 text-left ring transition ring-inset"
+          :class="shown.key === key ? 'raised bg-primary/15 ring-primary/50' : 'bg-elevated ring-default hover:bg-accented'"
           :aria-pressed="shown.key === key"
           @click="shownKey = key"
         >

@@ -62,7 +62,7 @@ const resetAll = () => {
         <slot name="top" :options="options" />
 
         <!-- Toolbar -->
-        <div class="flex flex-wrap items-center rounded-lg border border-default bg-elevated transition-colors has-[input:focus-visible]:border-primary">
+        <div class="flex flex-wrap items-center rounded-lg border border-default bg-elevated transition-colors has-[input:focus-visible]:border-primary" :class="{ raised: isList }">
           <UInput
             v-model="searchInput"
             type="search"
@@ -116,7 +116,7 @@ const resetAll = () => {
           description="No results match your search and filters."
           :actions="[{ label: 'Clear search and filters', onClick: resetAll }]"
         />
-        <div v-else class="flex flex-col" :class="isList ? 'rounded-lg border border-default bg-elevated p-2' : 'gap-2'">
+        <div v-else class="flex flex-col" :class="isList ? 'raised rounded-xl border border-default bg-elevated p-2' : 'gap-2'">
           <template v-if="data">
             <div v-for="res in data.data" :key="res.id" :class="{ 'opacity-50': isLoading }">
               <slot :res="res"><ResourceCardHorizontal :res="res" /></slot>

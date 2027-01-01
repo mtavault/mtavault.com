@@ -45,7 +45,7 @@ const compact = (value: number) => Intl.NumberFormat('en-US', { notation: value 
             <UTooltip v-for="{ value, day, height } in days" :key="day" :delay-duration="0" :content="{ side: 'top' }" disable-hoverable-content>
               <!-- The whole column reacts, short bars are hard to hit -->
               <div class="group flex h-full min-w-0 flex-1 items-end justify-center px-px">
-                <div class="w-full max-w-6 rounded-t-sm bg-primary transition-colors group-hover:bg-primary-300" :class="{ 'min-h-0.5': value }" :style="{ height }" />
+                <div class="w-full max-w-6 rounded-t-sm bg-linear-to-t from-primary-700 to-primary-400 transition group-hover:brightness-130" :class="{ 'min-h-0.5': value }" :style="{ height }" />
               </div>
               <template #content>
                 <span class="font-semibold text-highlighted tabular-nums">{{ value.toLocaleString('en-US') }}</span>

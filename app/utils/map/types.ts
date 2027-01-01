@@ -64,6 +64,8 @@ export type MapScene = {
   size: number;
   /** Custom files that are used by a script, but it is not clear for which object */
   unknownFiles: number;
+  /** Compiled, so nobody but the game can run them */
+  hasProtectedScripts?: boolean;
 };
 
 export type LoadFile = (file: SceneFile) => Promise<ArrayBuffer>;

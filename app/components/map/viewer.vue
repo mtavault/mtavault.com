@@ -46,7 +46,15 @@ let isUnmounted = false;
 
 const isReady = computed(() => status.value === 'ready');
 const isLoaded = computed(() => loading.value.progress === 1);
-const isIncomplete = computed(() => isLoaded.value && Boolean(loading.value.missingObjects || scene.value?.unknownFiles));
+/** What is missing in the view */
+const notice = computed(() => {
+  if (!isLoaded.value) return undefined;
+
+  // Only these scripts know what the other files are for
+  if (scene.value?.hasProtectedScripts) return 'This map contains protected scripts. Some effects may be missing.';
+
+  return loading.value.missingObjects || scene.value?.unknownFiles ? 'Some objects cannot be displayed.' : undefined;
+});
 const help = computed(() => {
   if (isTouch.value) return 'Drag to look around. Pinch or use the arrows to move.';
 
@@ -202,7 +210,7 @@ defineExpose({
 
     <template v-else>
       <UProgress v-if="!isLoaded" :model-value="loading.progress" :max="1" size="xs" class="absolute inset-x-0 top-0" aria-label="Loading the objects" />
-      <p v-else-if="isIncomplete" class="absolute top-3 left-3 rounded-lg bg-black/60 px-2.5 py-1.5 text-xs text-white backdrop-blur-sm">Some objects cannot be displayed.</p>
+      <p v-else-if="notice" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg bg-black/60 px-2.5 py-1.5 text-xs text-white backdrop-blur-sm">{{ notice }}</p>
 
       <UIcon v-if="isCaptured" name="fas:plus" class="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-1/2 text-white/80 drop-shadow-sm" />
 

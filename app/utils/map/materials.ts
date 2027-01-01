@@ -4,8 +4,10 @@ import type { DffGeometry, DffMaterial } from '../model/dff';
 import { fadeInFog } from './fog';
 import type { SceneModel } from './types';
 
-/** Some trees are exported with slightly less than 255, which nobody can see */
+/** Some trees are exported with slightly less than 255, and many maps use 254. Nobody can see that, but something see-through doesn't hide what is behind it. */
 const SOLID_ALPHA = 240;
+
+export const isSolid = (opacity: number) => opacity * 255 >= SOLID_ALPHA;
 
 type MaterialOptions = { model: SceneModel; geometry: DffGeometry; isBaked: boolean; opacity: number; getTexture: ReturnType<typeof createTextureLoader> };
 
@@ -20,7 +22,7 @@ export function createMapMaterial({ color, texture }: DffMaterial, { model, geom
   if (loaded) material.map = loaded.map;
   if (loaded?.transparency === 'cutout') material.alphaTest = 0.5;
 
-  const isSeeThrough = alpha < SOLID_ALPHA || opacity < 1;
+  const isSeeThrough = !isSolid(alpha / 255) || !isSolid(opacity);
 
   if (loaded?.transparency === 'soft' || isSeeThrough || model.isAdditive) {
     material.transparent = true;

@@ -29,25 +29,24 @@ const content = computed(() => [
 </script>
 <template>
   <AppDashboardPanel title="Overview">
-    <PageAdminAttention
-      v-if="canReviewUploads || canReviewComments || canReviewAuthors || canBlockVisitors || canSeeSystem"
-      :can-review-uploads="canReviewUploads"
-      :can-review-comments="canReviewComments"
-      :can-review-authors="canReviewAuthors"
-      :can-block-visitors="canBlockVisitors"
-      :can-see-system="canSeeSystem"
-    />
+    <div class="flex flex-wrap gap-6">
+      <PageAdminAttention
+        v-if="canReviewUploads || canReviewComments || canReviewAuthors || canBlockVisitors || canSeeSystem"
+        :can-review-uploads="canReviewUploads"
+        :can-review-comments="canReviewComments"
+        :can-review-authors="canReviewAuthors"
+        :can-block-visitors="canBlockVisitors"
+        :can-see-system="canSeeSystem"
+        class="min-w-0 flex-1 basis-96"
+      />
+
+      <PageAdminProblemSummary v-if="canReviewUploads" class="min-w-0 flex-1 basis-96" />
+    </div>
 
     <PageAdminActivity v-if="canReviewUploads" />
 
-    <PageAdminProblemSummary v-if="canReviewUploads" />
-
     <UPageCard icon="fas:layer-group" title="Published">
-      <ul class="flex flex-wrap gap-x-8 gap-y-4">
-        <li v-for="entry in content" :key="entry.label">
-          <UUser :avatar="{ icon: entry.icon }" :name="entry.count.toLocaleString('en-US')" :description="entry.label" size="lg" :ui="{ name: 'tabular-nums' }" />
-        </li>
-      </ul>
+      <AppCountTiles :items="content" />
     </UPageCard>
   </AppDashboardPanel>
 </template>

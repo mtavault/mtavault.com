@@ -3,7 +3,7 @@ import { addTriangles, type createTextureLoader } from '../model/build';
 import type { DffGeometry, DffModel, Frame } from '../model/dff';
 import type { MapLamps } from './lamps';
 import { getBakedLight } from './light';
-import { createMapMaterial } from './materials';
+import { createMapMaterial, isSolid } from './materials';
 import { PLACE_SIZE, toMatrix } from './places';
 import type { SceneLook, SceneModel } from './types';
 
@@ -29,7 +29,11 @@ type BatchOptions = { getTexture: ReturnType<typeof createTextureLoader>; look: 
 /** One for every opacity, which belongs to the material */
 export function createBatches(dff: DffModel, model: SceneModel, options: BatchOptions): Batch[] {
   const indexes = Array.from({ length: model.places.length / PLACE_SIZE }, (_, index) => index);
-  const getOpacity = (index: number) => model.places[index * PLACE_SIZE + 7]!;
+  const getOpacity = (index: number) => {
+    const opacity = model.places[index * PLACE_SIZE + 7]!;
+
+    return isSolid(opacity) ? 1 : opacity;
+  };
   const opacities = [...new Set(indexes.map(getOpacity))];
 
   return opacities.map((opacity) =>
