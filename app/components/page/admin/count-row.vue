@@ -3,8 +3,8 @@ defineProps<{
   to: string;
   icon: string;
   label: string;
-  /** Missing if it could not be loaded */
-  count?: number;
+  /** Missing if it could not be loaded, null if there is nothing to count */
+  count?: number | null;
   warning?: string;
 }>();
 </script>
@@ -18,7 +18,7 @@ defineProps<{
         {{ warning }}
       </span>
     </span>
-    <span class="font-semibold tabular-nums" :class="count === 0 ? 'text-muted' : 'text-highlighted'">{{ count?.toLocaleString('en-US') ?? '–' }}</span>
+    <span v-if="count !== null" class="font-semibold tabular-nums" :class="count === 0 ? 'text-muted' : 'text-highlighted'">{{ count?.toLocaleString('en-US') ?? '–' }}</span>
     <UIcon name="fas:chevron-right" class="size-3 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
   </NuxtLink>
 </template>
