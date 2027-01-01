@@ -1,5 +1,7 @@
 type Status = 'ok' | 'problem' | 'off' | 'waiting';
 
+export type SystemDrive = { status: Status; free: number | null; total: number | null };
+
 export type SystemJob = { id: string; status: Status; lastSuccessAt: string | null; error: string | null };
 
 export type SystemError = {
@@ -19,7 +21,10 @@ export type SystemError = {
 export type SystemHealth = {
   startedAt: string;
   checkedAt: string;
-  storage: { status: Status; free: number | null; total: number | null };
+  /** The drive with all uploads */
+  storage: SystemDrive;
+  /** The drive of the server and Docker, null if the uploads are on the same one */
+  system: SystemDrive | null;
   downloads: { status: Status };
   discord: { status: Status; missingChannels: number };
   backup: { status: Status; lastAt: string | null };

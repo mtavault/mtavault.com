@@ -1,4 +1,4 @@
-import type { SystemHealth, SystemJob } from '~/composables/useSystemHealth';
+import type { SystemDrive, SystemHealth, SystemJob } from '~/composables/useSystemHealth';
 import { formatCount, formatTimeAgo } from './format';
 
 /** `problem` is for the overview, where only the ones with a problem are shown */
@@ -16,7 +16,12 @@ const jobLabels: Record<string, { label: string; icon: string }> = {
   cleanup: { label: 'Deleting old abuse entries', icon: 'fas:trash' },
 };
 
-const getStorageText = ({ free, total }: SystemHealth['storage']) => (free === null || total === null ? 'The storage folder could not be read' : `${formatSpace(free)} of ${formatSpace(total)} free`);
+const getDriveCheck = (id: string, label: string, { status, free, total }: SystemDrive): SystemCheck => {
+  const look = { id, label, icon: 'fas:hard-drive', status };
+  if (free === null || total === null) return { ...look, text: 'The drive could not be read', problem: `${label} cannot be read` };
+
+  return { ...look, text: `${formatSpace(free)} of ${formatSpace(total)} free`, problem: `${label} almost full` };
+};
 
 const getDiscordText = ({ status, missingChannels }: SystemHealth['discord']) => {
   if (status === 'off') return 'Not set up';
@@ -34,8 +39,9 @@ const getBackupText = ({ status, lastAt }: SystemHealth['backup']) => {
 
 const downloadTexts: Partial<Record<SystemCheck['status'], string>> = { ok: 'The server responds', problem: 'The server does not respond, so files cannot be downloaded', off: 'Not set up' };
 
-export const getSystemChecks = ({ storage, downloads, discord, backup }: SystemHealth): SystemCheck[] => [
-  { id: 'storage', label: 'Storage', icon: 'fas:hard-drive', status: storage.status, text: getStorageText(storage), problem: storage.free === null ? 'Storage cannot be read' : 'Storage almost full' },
+export const getSystemChecks = ({ storage, system, downloads, discord, backup }: SystemHealth): SystemCheck[] => [
+  getDriveCheck('storage', 'Storage drive', storage),
+  ...(system ? [getDriveCheck('system', 'System drive', system)] : []),
   { id: 'downloads', label: 'Download server', icon: 'fas:download', status: downloads.status, text: downloadTexts[downloads.status] ?? '', problem: 'Download server does not respond' },
   {
     id: 'discord',
