@@ -17,8 +17,9 @@ const toast = useToast();
 
 const ready = ref(false);
 
-const { code, state } = route.query;
-if (!code || !state) {
+const { code, state, error: loginError } = route.query;
+const isCanceled = loginError === 'access_denied';
+if ((!code && !isCanceled) || !state) {
   throw createError({ statusCode: 400, statusMessage: 'bad request.' });
 }
 
@@ -32,7 +33,7 @@ if (!token || !token?.length || !storedToken || !storedToken?.length || token !=
 
 localStorage.removeItem('oauth-token');
 
-try {
+const logIn = async () => {
   const requestURL = useRequestURL();
   await $api('/auth/oauth', {
     method: 'POST',
@@ -42,21 +43,31 @@ try {
     },
   });
   await load();
-} catch (err) {
-  console.warn('Could not log in', err);
+};
 
-  toast.add({
-    id: 'oauth-error',
-    color: 'error',
-    title: 'Could not log you in',
-    icon: 'fas:user-key',
-    description: 'Something went wrong while logging in. Please try again.',
-  });
-} finally {
-  ready.value = true;
-  setTimeout(() => {
-    navigateTo(path);
-  }, 2000);
+if (isCanceled) {
+  toast.add({ id: 'oauth-canceled', color: 'neutral', title: 'The login was canceled', icon: 'fas:user-key' });
+  // Going back should not lead here again
+  await navigateTo(path, { replace: true });
+} else {
+  try {
+    await logIn();
+  } catch (err) {
+    console.warn('Could not log in', err);
+
+    toast.add({
+      id: 'oauth-error',
+      color: 'error',
+      title: 'Could not log you in',
+      icon: 'fas:user-key',
+      description: 'Something went wrong while logging in. Please try again.',
+    });
+  } finally {
+    ready.value = true;
+    setTimeout(() => {
+      navigateTo(path);
+    }, 2000);
+  }
 }
 </script>
 <template>
