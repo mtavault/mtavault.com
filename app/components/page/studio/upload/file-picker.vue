@@ -12,9 +12,13 @@ const { upload, cancel, progress, isUploading } = useResourceUpload();
 const types = [
   { value: 'map', label: 'Map', description: 'For race, deathmatch and other gamemodes', icon: typeIcons.map },
   { value: 'model', label: 'Model', description: 'Vehicles, skins and objects', icon: typeIcons.model },
-  { value: 'resource', label: 'Resource', description: 'Scripts, tools and whole gamemodes', icon: typeIcons.resource },
+  { value: 'resource', label: 'Resource', description: 'Scripts, gamemodes, texture packs and more', icon: typeIcons.resource },
 ];
-const fileHint = computed(() => (type.value === 'model' ? 'The .zip with your .dff and .txd files, up to 100 MB' : 'The .zip with your meta.xml, up to 100 MB'));
+const fileHints: Record<VariantType, string> = {
+  map: 'The .zip with your meta.xml, up to 100 MB',
+  model: 'The .zip with your .dff and .txd files, up to 100 MB',
+  resource: 'The .zip with your files, up to 100 MB. Scripts need a meta.xml.',
+};
 
 const isImporting = ref(false);
 const file = ref<File | null>(null);
@@ -74,7 +78,7 @@ watch(file, async (value) => {
       v-model="file"
       icon="fas:cloud-arrow-up"
       :label="`Drop your ${type} here or click to choose it`"
-      :description="fileHint"
+      :description="fileHints[type]"
       :preview="false"
       size="xl"
       :disabled="isImporting"

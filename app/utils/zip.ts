@@ -66,7 +66,10 @@ export async function checkUploadFile(file: File, type: VariantType) {
 
   if (!names.includes('meta.xml')) {
     const isNested = names.some((name) => name.endsWith('/meta.xml'));
-    throw new Error(isNested ? 'The meta.xml is inside a folder. Please zip the files themselves, without the surrounding folder.' : 'There is no meta.xml in this zip');
+    if (isNested) throw new Error('The meta.xml is inside a folder. Please zip the files themselves, without the surrounding folder.');
+
+    // Resources can also be texture packs, which have none. The API knows which kinds need it.
+    if (type === 'map') throw new Error('There is no meta.xml in this zip');
   }
 
   if (type === 'map' && !names.some((name) => name.endsWith('.map'))) throw new Error('There is no .map file in this zip');

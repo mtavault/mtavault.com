@@ -12,6 +12,8 @@ const props = defineProps<{
   uploadUrl: string;
   /** Models get a thumbnail from their 3D view when they are uploaded */
   isNew?: boolean;
+  /** Without a meta.xml, a resource can only be "Other" */
+  hasNoMeta?: boolean;
 }>();
 
 const form = defineModel<ResourceForm>({ required: true });
@@ -27,7 +29,7 @@ watchEffect(() => {
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const gamemodes = toOptions(gamemodeLabels);
 const difficulties = toOptions(difficultyLabels);
-const scriptTypeItems = toOptions(scriptTypeLabels);
+const scriptTypeItems = computed(() => toOptions(props.hasNoMeta ? { misc: scriptTypeLabels.misc } : scriptTypeLabels));
 
 const videoID = computed(() => getYoutubeId(form.value.video));
 /** Scripts have no 3D view */
@@ -68,7 +70,7 @@ const photoSource = computed<PhotoSource | undefined>(() => (props.type === 'res
               </UFormField>
             </div>
 
-            <UFormField v-else-if="type === 'resource'" label="Kind" name="resourceType" required>
+            <UFormField v-else-if="type === 'resource'" label="Kind" name="resourceType" :help="hasNoMeta ? 'Gamemodes and tools need a meta.xml, which is not in your zip.' : undefined" required>
               <USelect v-model="form.resourceType" :items="scriptTypeItems" placeholder="Select what it is" size="lg" class="w-full" />
             </UFormField>
 

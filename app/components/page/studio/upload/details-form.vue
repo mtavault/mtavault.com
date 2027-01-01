@@ -173,7 +173,16 @@ const submit = async () => {
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would show its own message for a wrong date -->
     <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="submit" @error="showFirstError">
-      <PageStudioFormFields v-model="form" :type="type" v-model:uploading="isUploading" :tags="tags" :resource-id="upload.id" :upload-url="`/upload/${upload.id}`" is-new>
+      <PageStudioFormFields
+        v-model="form"
+        :has-no-meta="upload.hasMeta === false"
+        :type="type"
+        v-model:uploading="isUploading"
+        :tags="tags"
+        :resource-id="upload.id"
+        :upload-url="`/upload/${upload.id}`"
+        is-new
+      >
         <template #authors>
           <div v-if="!hasAuthorName" class="flex flex-col gap-2">
             <UFormField label="Your author name" name="ownName" :required="isReviewed" description="The name under which you release your work. It will be linked to your account.">

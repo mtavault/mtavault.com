@@ -16,6 +16,8 @@ export type ResourceUpload = {
   models?: string[];
   /** The ones that replace a model of the game */
   modelPaths?: string[];
+  /** Only for resources. Without a meta.xml, the kind can only be "Other". */
+  hasMeta?: boolean;
   /** The texts are only there after an import */
   suggestion: {
     name: string;
