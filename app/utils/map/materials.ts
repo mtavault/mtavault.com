@@ -34,7 +34,8 @@ export function createMapMaterial({ color, texture }: DffMaterial, { model, geom
     material.blending = AdditiveBlending;
     fadeInFog(material);
   }
-  if (model.hasNoDepth) material.depthWrite = false;
+  // Some rocks have this too, but everything behind them would be drawn on top
+  if (model.hasNoDepth && loaded?.transparency === 'cutout') material.depthWrite = false;
 
   return material;
 }

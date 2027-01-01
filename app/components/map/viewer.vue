@@ -27,7 +27,9 @@ const viewer = shallowRef<MapViewer>();
 const scene = shallowRef<MapScene>();
 const status = ref<'loading' | 'large' | 'ready' | 'error'>('loading');
 const loading = ref<LoadProgress>({ progress: 0, missingObjects: 0, hasLamps: false });
-const picked = ref<PickedObject>();
+const picked = shallowRef<PickedObject>();
+/** Stays open for the next object */
+const hasProperties = ref(false);
 const isBright = ref(false);
 const isLit = ref(false);
 /** Shows where a script does something */
@@ -105,6 +107,11 @@ const show = async () => {
   }
 };
 
+/** Also when something else closes it */
+watch(picked, (object) => {
+  if (!object) viewer.value?.clearSelection();
+});
+
 const resize = () => {
   if (container.value) viewer.value?.resize(container.value.clientWidth, container.value.clientHeight);
 };
@@ -142,6 +149,14 @@ const onKeydown = ({ code, repeat }: KeyboardEvent) => {
   if (picked.value?.isExit) goBack();
   else if (picked.value?.script?.teleport) follow();
   else if (picked.value?.script?.look) toggleLook();
+};
+
+/** The same key as in the map editor. Without a selection, it still searches the page. */
+const onPropertiesKey = (event: KeyboardEvent) => {
+  if (!picked.value) return;
+
+  event.preventDefault();
+  if (!event.repeat) hasProperties.value = !hasProperties.value;
 };
 
 const move = (direction: number) => {
@@ -191,7 +206,7 @@ defineExpose({
 });
 </script>
 <template>
-  <div ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true">
+  <div ref="container" class="relative aspect-video w-full overflow-hidden rounded-lg bg-elevated ring ring-default" @pointerdown="isActive = true" @keydown.f3="onPropertiesKey">
     <canvas
       ref="canvas"
       tabindex="0"
@@ -214,25 +229,31 @@ defineExpose({
 
       <UIcon v-if="isCaptured" name="fas:plus" class="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-1/2 text-white/80 drop-shadow-sm" />
 
-      <div class="pointer-events-none absolute right-3 bottom-15 left-3 flex text-xs text-white sm:right-auto sm:bottom-3 sm:max-w-[calc(100%-18rem)]">
-        <div v-if="picked" class="pointer-events-auto flex items-center gap-3 rounded-lg bg-black/60 py-1.5 pr-1.5 pl-3 backdrop-blur-sm" role="status">
-          <div class="min-w-0">
-            <NuxtLink v-if="picked.id" :to="`/objects/${picked.id}`" target="_blank" class="block truncate font-semibold underline-offset-4 hover:underline">{{ picked.name }}</NuxtLink>
-            <p v-else class="truncate font-semibold">{{ picked.name }}</p>
-            <span class="text-white/70 tabular-nums">{{ picked.detail }}</span>
+      <div class="pointer-events-none absolute top-3 right-3 bottom-15 left-3 flex items-end text-xs text-white sm:right-auto sm:bottom-3 sm:max-w-[calc(100%-18rem)]">
+        <div v-if="picked" class="pointer-events-auto flex max-h-full min-w-0 flex-col rounded-lg backdrop-blur-sm" :class="hasProperties ? 'bg-black/75' : 'bg-black/60'">
+          <MapProperties v-if="hasProperties" :picked="picked" />
+          <div class="flex shrink-0 items-center gap-3 py-1.5 pr-1.5 pl-3" role="status">
+            <div class="min-w-0">
+              <NuxtLink v-if="picked.id" :to="`/objects/${picked.id}`" target="_blank" class="block truncate font-semibold underline-offset-4 hover:underline">{{ picked.name }}</NuxtLink>
+              <p v-else class="truncate font-semibold">{{ picked.name }}</p>
+              <span class="text-white/70 tabular-nums">{{ picked.detail }}</span>
+            </div>
+            <UButton v-if="picked.isExit" :label="isCaptured ? 'Go back (G)' : 'Go back'" icon="fas:arrow-left" size="xs" @click="goBack" />
+            <UButton v-else-if="picked.script?.teleport" :label="isCaptured ? 'Follow (G)' : 'Follow'" icon="fas:arrow-right" size="xs" @click="follow" />
+            <UButton
+              v-if="picked.script?.look && !picked.isExit"
+              :label="changedLook === picked.script.look ? 'Reset weather' : 'Show weather'"
+              icon="fas:cloud-sun"
+              color="neutral"
+              variant="soft"
+              size="xs"
+              @click="toggleLook"
+            />
+            <div class="ml-auto flex gap-1">
+              <ModelViewerButton icon="fas:list" label="Properties (F3)" :portal="portal" :is-pressed="hasProperties" @click="hasProperties = !hasProperties" />
+              <ModelViewerButton icon="fas:xmark" label="Close" :portal="portal" @click="picked = undefined" />
+            </div>
           </div>
-          <UButton v-if="picked.isExit" :label="isCaptured ? 'Go back (G)' : 'Go back'" icon="fas:arrow-left" size="xs" @click="goBack" />
-          <UButton v-else-if="picked.script?.teleport" :label="isCaptured ? 'Follow (G)' : 'Follow'" icon="fas:arrow-right" size="xs" @click="follow" />
-          <UButton
-            v-if="picked.script?.look && !picked.isExit"
-            :label="changedLook === picked.script.look ? 'Reset weather' : 'Show weather'"
-            icon="fas:cloud-sun"
-            color="neutral"
-            variant="soft"
-            size="xs"
-            @click="toggleLook"
-          />
-          <UButton icon="fas:xmark" color="neutral" variant="ghost" size="xs" aria-label="Close" @click="picked = undefined" />
         </div>
         <p v-else-if="!hasMoved" class="rounded-lg bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">{{ help }}</p>
       </div>

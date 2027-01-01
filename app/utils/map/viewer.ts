@@ -6,11 +6,13 @@ import { createBreaks } from '../model/scenery/breaks';
 import { createBatches, type Batch } from './batch';
 import { createFlyControls, type FlyControls } from './fly-controls';
 import { createLamps } from './lamps';
+import { createHighlight, type Selection } from './highlight';
 import { getDarkness } from './light';
 import { loadModels } from './load-models';
 import { createMarkers } from './markers';
 import { createPickups } from './pickups';
 import { PLACE_SIZE, toMatrix, toView } from './places';
+import { describeObject } from './properties';
 import { createReflections } from './reflections';
 import { createScriptMarkers, describeExit, describeScriptMarker } from './script-markers';
 import { createSpawnpoints, describeSpawn } from './spawnpoints';
@@ -61,7 +63,7 @@ export type MapViewer = ReturnType<typeof createMapViewer>;
 
 /** Everything that needs three.js, only load it in the browser and when it is needed */
 export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPick, onCapture }: Events) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
   // Changes nothing at first, but the brightness can be changed without new programs
   renderer.toneMapping = LinearToneMapping;
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 16 / 9, 0.3);
@@ -75,6 +77,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const isAnimated = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pickups = createPickups(map.pickups, isAnimated);
   const spawnpoints = createSpawnpoints(map.spawns);
+  const highlight = createHighlight();
   const batches: Batch[] = [];
   const takeBreak = createBreaks(() => false);
   let hasChanged = true;
@@ -87,7 +90,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   let isDisposed = false;
 
   const reflections = map.spawns.length ? createReflections(renderer, scene, new Vector3(0, REFLECTION_HEIGHT, 0)) : undefined;
-  scene.add(markers.group, scriptMarkers.group, lamps.group, spawnpoints.group);
+  scene.add(markers.group, scriptMarkers.group, lamps.group, spawnpoints.group, highlight.group);
   camera.far = surroundings.maxViewDistance * 1.1;
 
   const getObjectDistance = () => {
@@ -116,7 +119,31 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
     const isCustom = [model.dff, ...model.txds].some(({ checksum }) => checksum !== undefined);
 
-    return { id: model.id, name: model.name, detail: `id ${model.id}${isCustom ? ' · Customized' : ''}` };
+    return { id: model.id, name: model.name, detail: `id ${model.id}${isCustom ? ' · Customized' : ''}`, ...describeObject(model, getIndex(instanceId), map.models) };
+  };
+
+  /** Script markers show it on their own */
+  const getSelection = ({ object, instanceId = 0 }: Intersection): Selection | undefined => {
+    const spawns: SceneSpawn[] | undefined = object.userData.spawns;
+    if (spawns) return spawnpoints.getSelection(spawns, instanceId);
+
+    const batch = batches.find(({ meshes }) => meshes.some((mesh) => mesh === object));
+    if (!batch) return;
+
+    const place = batch.getPlace(instanceId);
+
+    return { meshes: batch.meshes, getPlace: () => place };
+  };
+
+  const showSelection = (picked?: PickedObject, selection?: Selection) => {
+    highlight.select(selection);
+    scriptMarkers.select(picked);
+    requestRender();
+  };
+
+  const select = (picked?: PickedObject, selection?: Selection) => {
+    showSelection(picked, selection);
+    onPick(picked);
   };
 
   /** Finds the object at a point of the view, from 0 to 1 */
@@ -126,7 +153,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
     const meshes = batches.flatMap((batch) => batch.meshes.filter(({ visible }) => visible));
     const hit = raycaster.intersectObjects([...meshes, ...spawnpoints.group.children, ...scriptMarkers.getTargets()], false)[0];
-    onPick(hit && describe(hit));
+    select(hit && describe(hit), hit && getSelection(hit));
   };
 
   const controls = createFlyControls(camera, canvas, { onChange: requestRender, onClick: pick, onCapture });
@@ -182,13 +209,14 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     for (const batch of batches) batch.update(frustum, camera.position, getObjectDistance());
     markers.update(camera.position, getObjectDistance());
     scriptMarkers.update(camera, getObjectDistance());
+    highlight.update(camera.position, getObjectDistance(), canvas);
     lamps.update(frustum, camera.position);
     surroundings.sea.update(camera.position, isAnimated ? time : 0);
     renderer.render(scene, camera);
   };
 
   const updateReflections = async () => {
-    const hiddenGroups = [spawnpoints.group, scriptMarkers.group];
+    const hiddenGroups = [spawnpoints.group, scriptMarkers.group, highlight.group];
 
     await reflections?.update(
       (frustum, place) => {
@@ -197,7 +225,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       },
       () => !isDisposed,
     );
-    spawnpoints.group.visible = true;
+    spawnpoints.group.visible = highlight.group.visible = true;
     scriptMarkers.group.visible = areScriptMarkersShown;
     requestRender();
   };
@@ -224,6 +252,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     isNight: getDarkness(map.look.hour) > 0,
     hasScriptMarkers: !scriptMarkers.isEmpty,
 
+    clearSelection: () => showSelection(),
+
     setScriptMarkers(areShown: boolean) {
       areScriptMarkersShown = scriptMarkers.group.visible = areShown;
       requestRender();
@@ -240,7 +270,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
       const { position, rotation, velocity } = marker.teleport;
       viewsBefore.set(marker, controls.getView());
-      onPick(describeExit(marker));
+      select(describeExit(marker));
       const direction = velocity && new Vector3(velocity[0], 0, -velocity[1]);
       const isMoving = direction && direction.length() > 0;
 
@@ -250,7 +280,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     /** Back to where the visitor was before, or to the start of the teleport */
     goBack(marker: ScriptMarker) {
       const view = viewsBefore.get(marker);
-      onPick(describeScriptMarker(marker));
+      select(describeScriptMarker(marker));
 
       if (view) controls.setView(view.position, view.target);
       else showPlace(toView(marker.position, origin), getHeading(camera));
@@ -305,12 +335,13 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     /** Image of the current view */
     capture() {
       // Nobody sees them in the game. The picture itself is drawn right away, only saving it takes longer.
-      scriptMarkers.group.visible = false;
+      scriptMarkers.group.visible = highlight.group.visible = false;
       // Chooses the visible objects
       render(lastTime);
       const photo = takePhoto(renderer, scene, camera, 'map');
 
       scriptMarkers.group.visible = areScriptMarkersShown;
+      highlight.group.visible = true;
       requestRender();
 
       return photo;
@@ -349,6 +380,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       surroundings.dispose();
       markers.dispose();
       scriptMarkers.dispose();
+      highlight.dispose();
       spawnpoints.dispose();
       reflections?.dispose();
       lamps.dispose();

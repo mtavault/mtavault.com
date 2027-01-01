@@ -1,9 +1,11 @@
-import { Box3, Group, InstancedMesh, Mesh, type Vector3 } from 'three';
+import { Box3, Group, InstancedMesh, Matrix4, Mesh, type Vector3 } from 'three';
 import { getVehicleName, gtasaVehicles } from '../game/vehicles';
 import { buildModel, disposeModel, getMaterials } from '../model/build';
 import { parseModelFile } from '../model/parser';
+import type { Selection } from './highlight';
 import type { MapLamps } from './lamps';
 import { toMatrix } from './places';
+import { describeSpawnpoint } from './properties';
 import type { LoadFile, PickedObject, SceneSpawn } from './types';
 import { applyVehicleLight } from './vehicle-light';
 
@@ -48,6 +50,21 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
     /** The usual one until the vehicle is loaded */
     getSize: (vehicle?: number) => sizes.get(vehicle ?? 0) ?? DEFAULT_SIZE,
 
+    /** All parts of a vehicle */
+    getSelection(spawns: SceneSpawn[], index: number): Selection {
+      const meshes = (group.children as InstancedMesh[]).filter(({ userData }) => userData.spawns === spawns);
+      const place = new Matrix4();
+
+      return {
+        meshes,
+        getPlace: (mesh) => {
+          mesh.getMatrixAt(index, place);
+
+          return place;
+        },
+      };
+    },
+
     async load(options: Options) {
       const vehicles = [...new Set(spawns.map(({ vehicle }) => vehicle))];
 
@@ -76,9 +93,10 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
   };
 }
 
-export const describeSpawn = ({ vehicle, count }: SceneSpawn): PickedObject => ({
-  name: count > 1 ? `${count} spawnpoints` : 'Spawnpoint',
-  detail: getVehicleName(vehicle) ?? `id ${vehicle}`,
+export const describeSpawn = (spawn: SceneSpawn): PickedObject => ({
+  name: spawn.count > 1 ? `${spawn.count} spawnpoints` : 'Spawnpoint',
+  detail: getVehicleName(spawn.vehicle) ?? `id ${spawn.vehicle}`,
+  ...describeSpawnpoint(spawn),
 });
 
 async function loadVehicle({ vehicle, dff, txd }: SceneSpawn, loadFile: LoadFile) {

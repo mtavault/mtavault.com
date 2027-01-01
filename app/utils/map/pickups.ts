@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three';
 import { getVehicleName } from '../game/vehicles';
 import type { Batch } from './batch';
+import { describePickup } from './properties';
 import type { PickedObject, SceneModel, ScenePickup } from './types';
 
 /** Milliseconds for one turn, like in the race gamemode of MTA */
@@ -42,9 +43,11 @@ export function createPickups(pickups: ScenePickup[], isAnimated: boolean) {
     isTurning: () => isAnimated && batches.some(({ batch }) => batch.meshes.some(({ visible }) => visible)),
 
     describe(model: SceneModel, index: number): PickedObject {
-      const { type, vehicle } = types.get(model)![index]!;
+      const pickup = types.get(model)![index]!;
+      const { type, vehicle } = pickup;
+      const name = LABELS[type]!;
 
-      return { name: LABELS[type]!, detail: vehicle ? (getVehicleName(vehicle) ?? `id ${vehicle}`) : 'Pickup' };
+      return { name, detail: vehicle ? (getVehicleName(vehicle) ?? `id ${vehicle}`) : 'Pickup', ...describePickup(pickup, name) };
     },
   };
 }

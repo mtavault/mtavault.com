@@ -26,6 +26,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { toView } from './places';
+import { describeFactor, getExitProperties, getMarkerProperties, toKmh } from './properties';
 import type { IconDefinition } from '@fortawesome/pro-solid-svg-icons';
 import type { PickedObject, Position, ScriptMarker } from './types';
 
@@ -55,6 +56,7 @@ const EXIT_RADIUS = 2;
 
 /** Pixels, the same as the icon tiles in the headers of the cards */
 const SIGN = { size: 40, radius: 12, icon: 20, gap: 6 };
+const SIGN_BORDER = 2.5;
 /** Drawn larger, so it is also sharp from close up */
 const SIGN_SCALE = 6;
 /** Share of the radius of a marker, and the limits in meters */
@@ -75,8 +77,12 @@ const ARROW_HEAD_PIXELS = 256;
 
 /** Pixels */
 const LINE_WIDTH = 2.5;
+const SELECTED_LINE_WIDTH = 4;
+const LINE_OPACITY = 0.55;
 
-const KMH = 180;
+/** How much a selected marker glows, and the other end of its teleport */
+const SELECTED_GLOW = 1;
+const CONNECTED_GLOW = 0.5;
 
 /** Only the edge glows, so what is inside can still be seen */
 const GLOW_VERTEX = /* glsl */ `
@@ -99,12 +105,14 @@ const GLOW_FRAGMENT = /* glsl */ `
   #include <common>
   #include <fog_pars_fragment>
   uniform vec3 color;
+  uniform float glow;
   varying vec3 vNormal;
   varying vec3 vToCamera;
 
   void main() {
     float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vToCamera)));
-    gl_FragColor = vec4(color, 0.05 + 0.45 * pow(edge, 3.0));
+    float opacity = 0.05 + 0.45 * pow(edge, 3.0) + glow * (0.08 + 0.5 * pow(edge, 2.0));
+    gl_FragColor = vec4(mix(color, vec3(1.0), glow * 0.3), min(opacity, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -118,10 +126,17 @@ export function createScriptMarkers(markers: ScriptMarker[], origin: Vector3) {
   const signs = new Map<string, Sign>();
   const arrowHead = drawArrowHead();
   const arrows: ReturnType<typeof createArrow>[] = [];
+  const places: { picked: PickedObject; kinds: Kind[]; ball: Mesh<SphereGeometry, ShaderMaterial>; sprite: Sprite }[] = [];
+  const lines = new Map<ScriptMarker, Line2>();
 
-  const getSign = (kinds: Kind[]) => {
-    const key = kinds.join();
-    const sign = signs.get(key) ?? drawSign(kinds.map((kind) => KINDS[kind].icon));
+  const getSign = (kinds: Kind[], isSelected = false) => {
+    const key = `${kinds.join()}/${isSelected}`;
+    const sign =
+      signs.get(key) ??
+      drawSign(
+        kinds.map((kind) => KINDS[kind].icon),
+        isSelected,
+      );
     signs.set(key, sign);
 
     return sign;
@@ -132,7 +147,7 @@ export function createScriptMarkers(markers: ScriptMarker[], origin: Vector3) {
     const ball = new Mesh(
       sphere,
       new ShaderMaterial({
-        uniforms: UniformsUtils.merge([UniformsLib.fog, { color: { value: new Color(BRAND) } }]),
+        uniforms: UniformsUtils.merge([UniformsLib.fog, { color: { value: new Color(BRAND) }, glow: { value: 0 } }]),
         vertexShader: GLOW_VERTEX,
         fragmentShader: GLOW_FRAGMENT,
         transparent: true,
@@ -148,6 +163,8 @@ export function createScriptMarkers(markers: ScriptMarker[], origin: Vector3) {
     const sprite = new Sprite(new SpriteMaterial({ map: texture, alphaTest: 0.01, depthWrite: true, fog: false, toneMapped: false }));
     const height = MathUtils.clamp(radius * SIGN_SHARE, MIN_SIGN_HEIGHT, MAX_SIGN_HEIGHT);
     sprite.scale.set(height * ratio, height, 1);
+
+    places.push({ picked, kinds, ball, sprite });
 
     for (const object of [ball, sprite]) {
       object.position.copy(toView(position, origin));
@@ -175,7 +192,9 @@ export function createScriptMarkers(markers: ScriptMarker[], origin: Vector3) {
       const { position, velocity } = marker.teleport;
       const exitGap = addPlace(getExitKinds(marker), position, EXIT_RADIUS, describeExit(marker));
       addArrow(position, velocity, exitGap);
-      group.add(createLine(toView(marker.position, origin), toView(position, origin), gap, exitGap));
+      const line = createLine(toView(marker.position, origin), toView(position, origin), gap, exitGap);
+      lines.set(marker, line);
+      group.add(line);
     }
   }
 
@@ -193,6 +212,23 @@ export function createScriptMarkers(markers: ScriptMarker[], origin: Vector3) {
         const distance = object.position.distanceTo(camera.position);
         object.visible = distance < maxDistance;
         if (object instanceof Sprite) object.material.opacity = MathUtils.clamp((1 - distance / maxDistance) / SIGN_FADE, 0, 1);
+      }
+    },
+
+    /** Both ends of a teleport and the line between them belong together */
+    select(selected?: PickedObject) {
+      for (const { picked, kinds, ball, sprite } of places) {
+        const isConnected = !!selected?.script && picked.script === selected.script;
+        const isSelected = isConnected && !picked.isExit === !selected.isExit;
+
+        ball.material.uniforms.glow!.value = isSelected ? SELECTED_GLOW : isConnected ? CONNECTED_GLOW : 0;
+        sprite.material.map = getSign(kinds, isSelected).texture;
+      }
+
+      for (const [marker, { material }] of lines) {
+        const isSelected = marker === selected?.script;
+        material.opacity = isSelected ? 1 : LINE_OPACITY;
+        material.linewidth = isSelected ? SELECTED_LINE_WIDTH : LINE_WIDTH;
       }
     },
 
@@ -219,10 +255,10 @@ const getExitKinds = ({ teleport }: ScriptMarker): Kind[] => (teleport?.velocity
 
 const getName = (kinds: Kind[]) => kinds.map((kind) => KINDS[kind].label).join(' / ');
 
-const describePush = (velocity?: Position) => velocity && `Pushes the vehicle at ${Math.round(Math.hypot(...velocity) * KMH)} km/h`;
+const describePush = (velocity?: Position) => velocity && `Pushes the vehicle at ${toKmh(velocity)} km/h`;
 
 function describeBoost({ boost }: ScriptMarker) {
-  if (boost?.factor) return `${round(boost.factor)}× the current speed`;
+  if (boost?.factor) return `Speed: ${describeFactor(boost.factor).toLowerCase()}`;
 
   return describePush(boost?.velocity);
 }
@@ -239,12 +275,13 @@ export function describeScriptMarker(marker: ScriptMarker): PickedObject {
   return {
     name: getName(getKinds(marker)),
     detail: details.filter(Boolean).join(' · ') || 'Changes the sky and the fog',
+    properties: getMarkerProperties(marker),
     script: marker,
   };
 }
 
 export function describeExit(marker: ScriptMarker): PickedObject {
-  return { name: getName(getExitKinds(marker)), detail: describePush(marker.teleport?.velocity) ?? 'Teleport', script: marker, isExit: true };
+  return { name: getName(getExitKinds(marker)), detail: describePush(marker.teleport?.velocity) ?? 'Teleport', properties: getExitProperties(marker), script: marker, isExit: true };
 }
 
 const round = (value: number) => Number(value.toFixed(2));
@@ -315,7 +352,7 @@ function createLine(from: Vector3, to: Vector3, startGap: number, endGap: number
   to.addScaledVector(direction, -endGap);
 
   const geometry = new LineGeometry().setPositions([...from.toArray(), ...to.toArray()]);
-  const line = new Line2(geometry, new LineMaterial({ color: BRAND_LIGHT, linewidth: LINE_WIDTH, transparent: true, opacity: 0.55, depthWrite: false, fog: true }));
+  const line = new Line2(geometry, new LineMaterial({ color: BRAND_LIGHT, linewidth: LINE_WIDTH, transparent: true, opacity: LINE_OPACITY, depthWrite: false, fog: true }));
   // Its middle can be out of sight while the rest is not
   line.frustumCulled = false;
 
@@ -323,7 +360,7 @@ function createLine(from: Vector3, to: Vector3, startGap: number, endGap: number
 }
 
 /** One tile for everything that happens */
-function drawSign(icons: IconDefinition[]): Sign {
+function drawSign(icons: IconDefinition[], isSelected: boolean): Sign {
   const width = icons.length * SIGN.size + (icons.length - 1) * SIGN.gap;
   const canvas = document.createElement('canvas');
   canvas.width = width * SIGN_SCALE;
@@ -332,7 +369,7 @@ function drawSign(icons: IconDefinition[]): Sign {
   context.scale(SIGN_SCALE, SIGN_SCALE);
 
   for (const { icon } of icons) {
-    drawTile(context, icon);
+    drawTile(context, icon, isSelected);
     context.translate(SIGN.size + SIGN.gap, 0);
   }
 
@@ -343,11 +380,12 @@ function drawSign(icons: IconDefinition[]): Sign {
   return { texture, ratio: width / SIGN.size };
 }
 
-function drawTile(context: CanvasRenderingContext2D, [width, height, , , path]: IconDefinition['icon']) {
+function drawTile(context: CanvasRenderingContext2D, [width, height, , , path]: IconDefinition['icon'], isSelected: boolean) {
   context.beginPath();
   context.roundRect(0, 0, SIGN.size, SIGN.size, SIGN.radius);
   context.fillStyle = TILE;
   context.fill();
+  if (isSelected) drawBorder(context);
 
   const scale = SIGN.icon / Math.max(width, height);
   context.save();
@@ -356,4 +394,14 @@ function drawTile(context: CanvasRenderingContext2D, [width, height, , , path]: 
   context.fillStyle = BRAND_LIGHT;
   context.fill(new Path2D([path].flat().join(' ')));
   context.restore();
+}
+
+/** Inside of the tile, so it keeps its size */
+function drawBorder(context: CanvasRenderingContext2D) {
+  const inset = SIGN_BORDER / 2;
+  context.beginPath();
+  context.roundRect(inset, inset, SIGN.size - SIGN_BORDER, SIGN.size - SIGN_BORDER, SIGN.radius - inset);
+  context.lineWidth = SIGN_BORDER;
+  context.strokeStyle = '#ffffff';
+  context.stroke();
 }

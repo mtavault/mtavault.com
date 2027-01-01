@@ -11,6 +11,8 @@ import type { SceneLook, SceneModel } from './types';
 const HIDDEN_PART = /_(?:dam|vlo|lod)$/;
 /** Objects that are smaller on the screen are left out, compared to their distance */
 const MIN_SIZE = 0.004;
+/** Mappers make objects far larger than this to hide them, as they can still be driven on. Here, they would cover half of the map. */
+const MAX_SCALE = 1000;
 
 /** All objects with the same model, the graphics card draws them at once */
 export type Batch = {
@@ -20,6 +22,8 @@ export type Batch = {
   places: Matrix4[];
   /** The object behind an instance, which are only the visible ones */
   getIndex: (instance: number) => number;
+  /** Stays the same object, also when it moves */
+  getPlace: (instance: number) => Matrix4;
   update: (frustum: Frustum, camera: Vector3, maxDistance: number) => void;
   dispose: () => void;
 };
@@ -28,7 +32,7 @@ type BatchOptions = { getTexture: ReturnType<typeof createTextureLoader>; look: 
 
 /** One for every opacity, which belongs to the material */
 export function createBatches(dff: DffModel, model: SceneModel, options: BatchOptions): Batch[] {
-  const indexes = Array.from({ length: model.places.length / PLACE_SIZE }, (_, index) => index);
+  const indexes = Array.from({ length: model.places.length / PLACE_SIZE }, (_, index) => index).filter((index) => model.places[index * PLACE_SIZE + 6]! < MAX_SCALE);
   const getOpacity = (index: number) => {
     const opacity = model.places[index * PLACE_SIZE + 7]!;
 
@@ -70,7 +74,7 @@ function createBatch(dff: DffModel, model: SceneModel, opacity: number, indexes:
 
     return mesh;
   });
-  /** Position in the model of everything that is visible */
+  /** Position in `places` of everything that is visible */
   let shownIndexes: number[] = [];
 
   const bounds = getBounds(meshes);
@@ -89,7 +93,7 @@ function createBatch(dff: DffModel, model: SceneModel, opacity: number, indexes:
 
     // What shines through has to be drawn before
     if (isSorted) shown.sort((a, b) => b.distance - a.distance);
-    shownIndexes = shown.map(({ index }) => indexes[index]!);
+    shownIndexes = shown.map(({ index }) => index);
     for (const [position, { index }] of shown.entries()) places[index]!.toArray(matrices, position * 16);
 
     visible.clearUpdateRanges();
@@ -110,7 +114,7 @@ function createBatch(dff: DffModel, model: SceneModel, opacity: number, indexes:
     }
   };
 
-  return { model, meshes, places, getIndex: (instance) => shownIndexes[instance]!, update, dispose };
+  return { model, meshes, places, getIndex: (instance) => indexes[shownIndexes[instance]!]!, getPlace: (instance) => places[shownIndexes[instance]!]!, update, dispose };
 }
 
 type Part = { geometry: DffGeometry; matrix?: Matrix4 };

@@ -76,5 +76,17 @@ export type SceneDetails = { models: SceneModel[]; looks: SceneLook[] };
 /** The looks are weathers with the hour, like "76_0" */
 export type LoadDetails = (ids: number[], looks: string[]) => Promise<SceneDetails>;
 
+export type Property = { label: string; value: string; canCopy?: boolean };
+
 /** What a visitor has clicked on. Only objects have a page, which needs the id. */
-export type PickedObject = { id?: number; name: string; detail: string; script?: ScriptMarker; /** The destination of the teleport, and not where it starts */ isExit?: boolean };
+export type PickedObject = {
+  id?: number;
+  name: string;
+  detail: string;
+  properties: Property[];
+  /** For the .map file of another map. Scripts have none. */
+  mapLine?: string;
+  script?: ScriptMarker;
+  /** The destination of the teleport, and not where it starts */
+  isExit?: boolean;
+};
