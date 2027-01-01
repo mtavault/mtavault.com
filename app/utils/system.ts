@@ -14,6 +14,7 @@ const jobLabels: Record<string, { label: string; icon: string }> = {
   logins: { label: 'Discord user refresh', icon: 'fas:key' },
   awards: { label: 'Giving out automatic awards', icon: 'fas:award' },
   cleanup: { label: 'Deleting old abuse entries', icon: 'fas:trash' },
+  ytDlp: { label: 'Updating yt-dlp', icon: 'fab:youtube' },
   adminLog: { label: 'Deleting old admin log entries', icon: 'fas:trash' },
 };
 

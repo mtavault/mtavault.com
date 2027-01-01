@@ -15,7 +15,7 @@ RUN apk add --no-cache tini
 COPY --from=build /usr/src/app/.output ./.output
 
 ENV NODE_ENV=production
-ARG PORT=3000
+ARG PORT=7000
 ENV PORT=$PORT
 EXPOSE $PORT
 
