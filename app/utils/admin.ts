@@ -13,6 +13,7 @@ export const adminSections = [
   { group: 'Administration', label: 'Users', icon: 'fas:users', to: '/admin/users', subjects: ['user'] },
   { group: 'Administration', label: 'Roles', icon: 'fas:user-shield', to: '/admin/roles', subjects: ['role'] },
   { group: 'Administration', label: 'Abuse', icon: 'fas:ban', to: '/admin/abuse', subjects: [FULL_ACCESS] },
+  { group: 'Administration', label: 'Live requests', icon: 'fas:wave-pulse', to: '/admin/requests', subjects: [FULL_ACCESS] },
   { group: 'Administration', label: 'Settings', icon: 'fas:gear', to: '/admin/settings', subjects: [FULL_ACCESS] },
 ];
 

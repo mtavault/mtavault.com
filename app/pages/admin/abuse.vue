@@ -15,7 +15,6 @@ const savingId = ref<string>();
 const isConfirming = ref(false);
 /** The one the dialog is about */
 const selected = ref<UnusualVisitor>();
-const isProgramIncluded = ref(false);
 
 const getName = ({ user, program }: UnusualVisitor) => user?.name || program || 'Unknown program';
 
@@ -29,15 +28,14 @@ const getActivities = ({ downloads, views, requests }: UnusualVisitor) =>
 
 const askToBlock = (visitor: UnusualVisitor) => {
   selected.value = visitor;
-  isProgramIncluded.value = visitor.canBlockProgram;
   isConfirming.value = true;
 };
 
-const setBlocked = async (visitor: UnusualVisitor, isBlocked: boolean) => {
+const setBlocked = async (visitor: UnusualVisitor, isBlocked: boolean, isProgramBlocked = false) => {
   savingId.value = visitor.id;
 
   try {
-    await $api('/admin/abuse', { method: 'PATCH', body: { id: visitor.id, isBlocked, isProgramBlocked: isBlocked && isProgramIncluded.value } });
+    await $api('/admin/abuse', { method: 'PATCH', body: { id: visitor.id, isBlocked, isProgramBlocked } });
     toast.add({ title: isBlocked ? 'Visitor blocked' : 'Visitor unblocked', description: getName(visitor), icon: 'fas:check', color: 'success' });
     isConfirming.value = false;
   } catch (err: any) {
@@ -51,8 +49,8 @@ const setBlocked = async (visitor: UnusualVisitor, isBlocked: boolean) => {
 <template>
   <AppDashboardPanel title="Abuse">
     <p class="text-sm text-muted">
-      Visitors with an unusual number of downloads, views or requests. Bulk downloads and repeated views are not counted. Entries are deleted 30 days after the last activity, unless the visitor is
-      blocked.
+      Visitors with an unusual number of downloads, views or requests, and visitors blocked by an administrator. Bulk downloads and repeated views are not counted. Entries are deleted 30 days after
+      the last activity, unless the visitor is blocked.
     </p>
 
     <AppLoadError v-if="error" title="Could not load the visitors" @retry="refresh()" />
@@ -75,7 +73,7 @@ const setBlocked = async (visitor: UnusualVisitor, isBlocked: boolean) => {
                 <time :datetime="visitor.lastAt" :title="new Date(visitor.lastAt).toLocaleString('en-US')">{{ formatTimeAgo(visitor.lastAt) }}</time>
               </p>
 
-              <ul class="flex flex-wrap gap-2">
+              <ul v-if="getActivities(visitor).length" class="flex flex-wrap gap-2">
                 <li v-for="activity in getActivities(visitor)" :key="activity.label">
                   <UBadge :icon="activity.icon" :label="`${activity.label}: ${activity.text}`" color="neutral" variant="soft" class="rounded-full px-2.5 tabular-nums" />
                 </li>
@@ -89,22 +87,6 @@ const setBlocked = async (visitor: UnusualVisitor, isBlocked: boolean) => {
       </li>
     </ul>
 
-    <AppConfirmModal
-      v-if="selected"
-      v-model:open="isConfirming"
-      title="Block this visitor?"
-      :description="`${getName(selected)} will no longer be able to download, upload, comment, like or vote. Browsing the website remains possible.`"
-      confirm-label="Block"
-      :loading="savingId === selected.id"
-      @confirm="setBlocked(selected, true)"
-    >
-      <UCheckbox
-        v-if="selected.canBlockProgram"
-        v-model="isProgramIncluded"
-        label="Also block the program name"
-        :description="`Applies to every visitor using “${selected.program}”, even from a different address.`"
-      />
-      <p v-else class="text-sm text-muted">The block applies to {{ selected.user ? 'the account and the address' : 'the address' }}. Other visitors use the same program, so it cannot be blocked.</p>
-    </AppConfirmModal>
+    <PageAdminBlockModal v-if="selected" v-model:open="isConfirming" :visitor="selected" :loading="savingId === selected.id" @confirm="setBlocked(selected, true, $event)" />
   </AppDashboardPanel>
 </template>
