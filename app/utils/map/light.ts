@@ -1,4 +1,4 @@
-import { Color, SRGBColorSpace } from 'three';
+import { Color, MathUtils, SRGBColorSpace } from 'three';
 import type { DffGeometry } from '../model/dff';
 import type { SceneLook } from './types';
 
@@ -12,6 +12,21 @@ const NIGHT_LIFT = 0.22;
 export const getDarkness = (hour: number) => (hour >= 12 ? Math.min(Math.max(hour - 20, 0), 1) : Math.min(Math.max(7 - hour, 0), 1));
 
 export const toColor = ([red, green, blue]: number[]) => new Color().setRGB(red! / 255, green! / 255, blue! / 255, SRGBColorSpace);
+
+/** Above 0, so that a black sky stays black */
+const NIGHT_SKY_GAMMA = 0.6;
+/** Brighter colors look far more intense, this much of it is taken away again */
+const NIGHT_SKY_GRAY = 0.5;
+
+/** The sky, which is also the color of the fog. At night it gets brighter like everything else, fog would look like darkness otherwise. */
+export function toSkyColor(color: number[], hour: number) {
+  const darkness = getDarkness(hour);
+  const gamma = MathUtils.lerp(1, NIGHT_SKY_GAMMA, darkness);
+  const brighter = color.map((channel) => (channel / 255) ** gamma * 255);
+  const highest = Math.max(...brighter);
+
+  return toColor(brighter.map((channel) => MathUtils.lerp(channel, highest, darkness * NIGHT_SKY_GRAY)));
+}
 
 /** The baked light at the time of the map, undefined if the model has none */
 export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambient }: SceneLook) {

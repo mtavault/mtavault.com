@@ -198,6 +198,13 @@ export function createFlyControls(camera: PerspectiveCamera, canvas: HTMLCanvasE
       look(0, 0);
     },
 
+    /** For `setView`, to come back later */
+    getView() {
+      const position = camera.position.clone();
+
+      return { position, target: position.clone().add(camera.getWorldDirection(new Vector3())) };
+    },
+
     setWheel(isEnabled: boolean) {
       isWheelEnabled = isEnabled;
     },

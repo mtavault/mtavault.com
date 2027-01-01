@@ -1,5 +1,5 @@
 import { MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, type DataTexture, type Vector3 } from 'three';
-import { toColor } from './light';
+import { toColor, toSkyColor } from './light';
 import type { SceneLook } from './types';
 
 /** Meters */
@@ -8,11 +8,10 @@ const TILE_SIZE = 32;
 const DRIFT_SPEED = 0.03;
 
 /** Endless water at the height of the sea. It has a single color until it gets the texture of the game. */
-export function createSea(look: SceneLook, viewDistance: number, darkness: number, height: number) {
+export function createSea(viewDistance: number, height: number) {
   const size = viewDistance * 2.5;
   const uniforms = { drift: { value: 0 }, averageLight: { value: 1 } };
-  const sky = toColor(look.skyBottom);
-  const material = new MeshBasicMaterial({ color: toColor(look.water).lerp(sky, MathUtils.lerp(0.35, 0.85, darkness)) });
+  const material = new MeshBasicMaterial();
   const mesh = new Mesh(new PlaneGeometry(size, size), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = height;
@@ -29,6 +28,11 @@ export function createSea(look: SceneLook, viewDistance: number, darkness: numbe
 
     /** From far above, only the fog is left */
     isInSight: (camera: Vector3) => camera.y > height && camera.y - height < viewDistance,
+
+    /** At night, mostly the sky is seen in it */
+    setLook({ water, skyBottom, hour }: SceneLook, darkness: number) {
+      material.color.copy(toColor(water)).lerp(toSkyColor(skyBottom, hour), MathUtils.lerp(0.35, 0.85, darkness));
+    },
 
     setTexture(texture: DataTexture) {
       texture.repeat.setScalar(size / TILE_SIZE);

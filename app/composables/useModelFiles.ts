@@ -11,7 +11,7 @@ export type ModelSource = { files: ModelFile[]; path: string; getUrl: (path: str
 const PREVIEW_SIZE = { width: 640, height: 360 };
 
 /** Larger models are only loaded when someone asks for it */
-export const MAX_AUTO_LOAD_SIZE = 25 * 1024 * 1024;
+export const MAX_AUTO_LOAD_SIZE = 35 * 1024 * 1024;
 
 const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWith(`.${type}`);
 

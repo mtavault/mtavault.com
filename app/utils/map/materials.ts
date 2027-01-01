@@ -1,6 +1,7 @@
 import { AdditiveBlending, DoubleSide, FrontSide, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace, type Material } from 'three';
 import type { createTextureLoader } from '../model/build';
 import type { DffGeometry, DffMaterial } from '../model/dff';
+import { fadeInFog } from './fog';
 import type { SceneModel } from './types';
 
 /** Some trees are exported with slightly less than 255, which nobody can see */
@@ -27,7 +28,10 @@ export function createMapMaterial({ color, texture }: DffMaterial, { model, geom
     material.depthWrite = false;
   }
 
-  if (model.isAdditive) material.blending = AdditiveBlending;
+  if (model.isAdditive) {
+    material.blending = AdditiveBlending;
+    fadeInFog(material);
+  }
   if (model.hasNoDepth) material.depthWrite = false;
 
   return material;

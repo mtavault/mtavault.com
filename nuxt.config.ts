@@ -138,6 +138,8 @@ export default defineNuxtConfig({
 
   icon: {
     class: 'fa-fw',
+    // The default is below /api, which is the other server on the live website
+    localApiEndpoint: '/_nuxt_icon',
     serverBundle: {
       externalizeIconsJson: true,
     },

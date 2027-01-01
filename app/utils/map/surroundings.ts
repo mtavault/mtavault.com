@@ -1,12 +1,17 @@
-import { BackSide, DirectionalLight, Fog, Group, HemisphereLight, MathUtils, Mesh, ShaderMaterial, SphereGeometry, type Scene, type Vector3 } from 'three';
-import { getDarkness, toColor } from './light';
+import { BackSide, Color, DirectionalLight, Fog, Group, HemisphereLight, MathUtils, Mesh, ShaderMaterial, SphereGeometry, type Scene, type Vector3 } from 'three';
+import './fog';
+import { getDarkness, toSkyColor } from './light';
 import { createSea } from './sea';
 import type { SceneLook } from './types';
 
-/** Some maps are only made to be seen from the road, a visitor wants to see more */
-const MIN_VIEW_DISTANCE = 700;
+/** Meters. The fog of the game can be closer, like in maps that are only made to be seen from the road. */
+const MIN_CLEAR_DISTANCE = 700;
+const MIN_VIEW_DISTANCE = 50;
 const MAX_VIEW_DISTANCE = 1800;
-const FOG_START = 0.35;
+/** Share of the distance that stays clear without the fog of the game, the end of the view would be a hard edge otherwise */
+const CLEAR_SHARE = 0.35;
+/** The fog can't be as far away as where it ends */
+const MAX_FOG_START = 0.95;
 
 const NIGHT_LIGHT = 0.45;
 
@@ -33,13 +38,20 @@ const SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Sky, fog, light and the sea of the game */
-export function createSurroundings(scene: Scene, look: SceneLook, origin: Vector3) {
-  const top = toColor(look.skyTop);
-  const bottom = toColor(look.skyBottom);
-  const viewDistance = MathUtils.clamp(look.farClip, MIN_VIEW_DISTANCE, MAX_VIEW_DISTANCE);
+const getViewDistance = ({ farClip }: SceneLook, hasFog: boolean) => MathUtils.clamp(farClip, hasFog ? MIN_VIEW_DISTANCE : MIN_CLEAR_DISTANCE, MAX_VIEW_DISTANCE);
 
-  const darkness = getDarkness(look.hour);
+/** Negative if there already is fog right in front of the camera */
+const getFogStart = ({ fogStart }: SceneLook, viewDistance: number, hasFog: boolean) => (hasFog ? Math.min(fogStart, viewDistance * MAX_FOG_START) : Math.max(fogStart, viewDistance * CLEAR_SHARE));
+
+/** Sky, fog, light and the sea of the game. The first look is the one at the start, scripts can change it to another one. */
+export function createSurroundings(scene: Scene, looks: [SceneLook, ...SceneLook[]], origin: Vector3) {
+  const top = new Color();
+  const bottom = new Color();
+  const maxViewDistance = Math.max(...looks.map((look) => getViewDistance(look, false)));
+  let viewDistance = 0;
+  let current = looks[0];
+  let hasFog = true;
+  let exposure = 1;
 
   const sky = new Mesh(
     new SphereGeometry(1, 32, 16),
@@ -48,19 +60,54 @@ export function createSurroundings(scene: Scene, look: SceneLook, origin: Vector
   sky.frustumCulled = false;
   sky.renderOrder = -10;
 
-  const sea = createSea(look, viewDistance, darkness, -origin.z);
+  const sea = createSea(maxViewDistance, -origin.z);
 
-  const brightness = MathUtils.lerp(1, NIGHT_LIGHT, darkness);
-  const sun = new DirectionalLight('#ffffff', 1.6 * brightness);
+  const sun = new DirectionalLight('#ffffff');
   sun.position.set(0.5, 1, 0.3);
+  const daylight = new HemisphereLight('#ffffff', '#8a8a8a');
 
-  const group = new Group().add(sky, sea.mesh, sun, new HemisphereLight('#ffffff', '#8a8a8a', 2 * brightness));
+  const group = new Group().add(sky, sea.mesh, sun, daylight);
+  const fog = new Fog(bottom);
   scene.add(group);
-  scene.fog = new Fog(bottom, Math.max(look.fogStart, viewDistance * FOG_START), viewDistance);
+  scene.fog = fog;
+
+  const update = () => {
+    const darkness = getDarkness(current.hour);
+    const brightness = MathUtils.lerp(1, NIGHT_LIGHT, darkness);
+    viewDistance = getViewDistance(current, hasFog);
+
+    top.copy(toSkyColor(current.skyTop, current.hour));
+    bottom.copy(toSkyColor(current.skyBottom, current.hour));
+    sun.intensity = 1.6 * brightness;
+    daylight.intensity = 2 * brightness;
+    // Everything else gets brighter on its own, the fog has to match the sky
+    fog.color.copy(bottom).multiplyScalar(exposure);
+    fog.near = getFogStart(current, viewDistance, hasFog);
+    fog.far = viewDistance;
+    sea.setLook(current, darkness);
+  };
+  update();
 
   return {
-    viewDistance,
+    maxViewDistance,
+    getViewDistance: () => viewDistance,
     sea,
+
+    setLook(look: SceneLook) {
+      current = look;
+      update();
+    },
+
+    /** Without the fog of the game, more of the map can be seen */
+    setFog(isOn: boolean) {
+      hasFog = isOn;
+      update();
+    },
+
+    setExposure(value: number) {
+      exposure = value;
+      update();
+    },
 
     dispose() {
       scene.remove(group);

@@ -2,7 +2,7 @@
 import { MAX_AUTO_LOAD_SIZE } from '~/composables/useModelFiles';
 import { useMapScene } from '~/composables/useMapScene';
 import { formatFileSize } from '~/utils/format';
-import type { MapScene, PickedObject } from '~/utils/map/types';
+import type { MapScene, PickedObject, SceneLook } from '~/utils/map/types';
 import type { LoadProgress, MapViewer } from '~/utils/map/viewer';
 
 const props = defineProps<{
@@ -13,7 +13,7 @@ const props = defineProps<{
   active?: boolean;
 }>();
 
-const { loadScene, loadFile } = useMapScene(() => props);
+const { loadScene, loadDetails, loadFile } = useMapScene(() => props);
 
 const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -30,6 +30,12 @@ const loading = ref<LoadProgress>({ progress: 0, missingObjects: 0, hasLamps: fa
 const picked = ref<PickedObject>();
 const isBright = ref(false);
 const isLit = ref(false);
+/** Shows where a script does something */
+const hasScriptMarkers = ref(true);
+/** Many maps have so much of it that only the road can be seen */
+const hasFog = ref(true);
+/** Scripts can change the weather at a marker */
+const changedLook = shallowRef<SceneLook>();
 /** Otherwise, the wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
 /** The mouse looks around without dragging, and can't reach the buttons */
@@ -47,12 +53,28 @@ const help = computed(() => {
   return isCaptured.value ? 'Use W, A, S and D to move, and hold Shift to move faster. Press F to release the mouse.' : 'Click or press F to look around with the mouse.';
 });
 
+/** What the scripts of the map do. They run in the background and can't reach this page. */
+const runScripts = async (map: MapScene) => {
+  const { applyScripts, hasVisibleScripts } = await import('~/utils/map/scripts/apply');
+  if (!hasVisibleScripts(map)) return map;
+
+  try {
+    return await applyScripts(map, loadDetails);
+  } catch (err) {
+    // The map is still complete, except for what the scripts add
+    console.warn('Could not run the scripts of this map', err);
+    return map;
+  }
+};
+
 const show = async () => {
   status.value = 'loading';
 
   try {
-    const { createMapViewer } = await import('~/utils/map/viewer');
-    if (isUnmounted || !scene.value || !canvas.value) return;
+    const [{ createMapViewer }, map] = await Promise.all([import('~/utils/map/viewer'), runScripts(scene.value!)]);
+    if (isUnmounted || !canvas.value) return;
+
+    scene.value = map;
 
     viewer.value = createMapViewer(canvas.value, scene.value, {
       onPick: (object) => {
@@ -77,6 +99,41 @@ const show = async () => {
 
 const resize = () => {
   if (container.value) viewer.value?.resize(container.value.clientWidth, container.value.clientHeight);
+};
+
+const follow = () => {
+  if (picked.value?.script) viewer.value?.follow(picked.value.script);
+};
+
+const goBack = () => {
+  if (picked.value?.script) viewer.value?.goBack(picked.value.script);
+};
+
+const toggleLook = () => {
+  const look = picked.value?.script?.look;
+  changedLook.value = changedLook.value === look ? undefined : look;
+  viewer.value?.setLook(changedLook.value ?? scene.value!.look);
+};
+
+const toggleScriptMarkers = () => {
+  hasScriptMarkers.value = !hasScriptMarkers.value;
+  // Would describe something that can't be seen anymore
+  if (picked.value?.script) picked.value = undefined;
+};
+
+const reset = () => {
+  changedLook.value = undefined;
+  viewer.value?.resetView();
+};
+
+/** The buttons can't be reached while the mouse is captured */
+const onKeydown = ({ code, repeat }: KeyboardEvent) => {
+  hasMoved.value = true;
+  if (code !== 'KeyG' || repeat) return;
+
+  if (picked.value?.isExit) goBack();
+  else if (picked.value?.script?.teleport) follow();
+  else if (picked.value?.script?.look) toggleLook();
 };
 
 const move = (direction: number) => {
@@ -104,6 +161,8 @@ onClickOutside(container, () => {
 
 watch([viewer, isVisible], () => viewer.value?.setRunning(isVisible.value));
 watch([viewer, isLit], () => viewer.value?.setLamps(isLit.value));
+watch([viewer, hasScriptMarkers], () => viewer.value?.setScriptMarkers(hasScriptMarkers.value));
+watch([viewer, hasFog], () => viewer.value?.setFog(hasFog.value));
 watch([viewer, isBright], () => viewer.value?.setBright(isBright.value));
 watchEffect(() => {
   if (!viewer.value || !canvas.value) return;
@@ -132,7 +191,7 @@ defineExpose({
       :class="{ 'pointer-events-none opacity-0': !isReady }"
       role="application"
       aria-label="3D view of the map. Use W, A, S and D to move."
-      @keydown="hasMoved = true"
+      @keydown="onKeydown"
     />
 
     <div v-if="!isReady" class="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted" role="status">
@@ -147,13 +206,24 @@ defineExpose({
 
       <UIcon v-if="isCaptured" name="fas:plus" class="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-1/2 text-white/80 drop-shadow-sm" />
 
-      <div class="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-13rem)] text-xs text-white">
+      <div class="pointer-events-none absolute right-3 bottom-15 left-3 flex text-xs text-white sm:right-auto sm:bottom-3 sm:max-w-[calc(100%-18rem)]">
         <div v-if="picked" class="pointer-events-auto flex items-center gap-3 rounded-lg bg-black/60 py-1.5 pr-1.5 pl-3 backdrop-blur-sm" role="status">
           <div class="min-w-0">
             <NuxtLink v-if="picked.id" :to="`/objects/${picked.id}`" target="_blank" class="block truncate font-semibold underline-offset-4 hover:underline">{{ picked.name }}</NuxtLink>
             <p v-else class="truncate font-semibold">{{ picked.name }}</p>
             <span class="text-white/70 tabular-nums">{{ picked.detail }}</span>
           </div>
+          <UButton v-if="picked.isExit" :label="isCaptured ? 'Go back (G)' : 'Go back'" icon="fas:arrow-left" size="xs" @click="goBack" />
+          <UButton v-else-if="picked.script?.teleport" :label="isCaptured ? 'Follow (G)' : 'Follow'" icon="fas:arrow-right" size="xs" @click="follow" />
+          <UButton
+            v-if="picked.script?.look && !picked.isExit"
+            :label="changedLook === picked.script.look ? 'Reset weather' : 'Show weather'"
+            icon="fas:cloud-sun"
+            color="neutral"
+            variant="soft"
+            size="xs"
+            @click="toggleLook"
+          />
           <UButton icon="fas:xmark" color="neutral" variant="ghost" size="xs" aria-label="Close" @click="picked = undefined" />
         </div>
         <p v-else-if="!hasMoved" class="rounded-lg bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">{{ help }}</p>
@@ -179,8 +249,10 @@ defineExpose({
           />
         </template>
         <ModelViewerButton v-if="loading.hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
+        <ModelViewerButton v-if="viewer?.hasScriptMarkers" icon="fas:location-dot" label="Script markers" :portal="portal" :is-pressed="hasScriptMarkers" @click="toggleScriptMarkers" />
+        <ModelViewerButton icon="fas:cloud-fog" label="Fog" :portal="portal" :is-pressed="hasFog" @click="hasFog = !hasFog" />
         <ModelViewerButton icon="fas:sun" label="Brighter" :portal="portal" :is-pressed="isBright" @click="isBright = !isBright" />
-        <ModelViewerButton icon="fas:arrow-rotate-left" label="Back to the start" :portal="portal" @click="viewer?.resetView()" />
+        <ModelViewerButton icon="fas:arrow-rotate-left" label="Back to the start" :portal="portal" @click="reset" />
         <ModelViewerButton
           v-if="canFullscreen"
           :icon="isFullscreen ? 'fas:compress' : 'fas:expand'"

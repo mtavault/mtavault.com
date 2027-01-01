@@ -4,17 +4,18 @@ import { parseModelFile } from '../model/parser';
 import { takePhoto } from '../model/photo';
 import { createBreaks } from '../model/scenery/breaks';
 import { createBatches, type Batch } from './batch';
-import { createFlyControls } from './fly-controls';
+import { createFlyControls, type FlyControls } from './fly-controls';
 import { createLamps } from './lamps';
 import { getDarkness } from './light';
 import { loadModels } from './load-models';
 import { createMarkers } from './markers';
 import { createPickups } from './pickups';
-import { PLACE_SIZE } from './places';
+import { PLACE_SIZE, toView } from './places';
 import { createReflections } from './reflections';
+import { createScriptMarkers, describeExit, describeScriptMarker } from './script-markers';
 import { createSpawnpoints, describeSpawn } from './spawnpoints';
 import { createSurroundings } from './surroundings';
-import type { LoadFile, MapScene, PickedObject, SceneSpawn } from './types';
+import type { LoadFile, MapScene, PickedObject, Position, SceneLook, SceneSpawn, ScriptMarker } from './types';
 
 const FIELD_OF_VIEW = 65;
 const MAX_PIXEL_RATIO = 2;
@@ -36,9 +37,14 @@ const REPEAT = 1;
 /** Meters above the first spawnpoint, where the reflections of the vehicles are taken */
 const REFLECTION_HEIGHT = 1;
 
-/** Meters behind and above the spawnpoint */
+/** Meters behind and above the spawnpoint, or the destination of a teleport */
 const START_DISTANCE = 14;
 const START_HEIGHT = 5;
+
+/** Objects at the edge of the view are further away than the fog reaches, which only counts straight ahead */
+const EDGE_DISTANCE = 1.65;
+/** Meters, above this nobody would notice that one appears */
+const MAX_EDGE_DISTANCE = 1000;
 
 /** Progress from 0 to 1 */
 export type LoadProgress = { progress: number; missingObjects: number; hasLamps: boolean };
@@ -55,9 +61,11 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 16 / 9, 0.3);
   const scene = new Scene();
   const origin = new Vector3(...getStart(map));
-  const surroundings = createSurroundings(scene, map.look, origin);
+  const scripted = map.scriptMarkers ?? [];
+  const surroundings = createSurroundings(scene, [map.look, ...scripted.flatMap(({ look }) => look ?? [])], origin);
   const markers = createMarkers(map.markers, origin);
-  const lamps = createLamps(surroundings.viewDistance, window.matchMedia('(pointer: coarse)').matches);
+  const scriptMarkers = createScriptMarkers(scripted, origin);
+  const lamps = createLamps(surroundings.maxViewDistance, window.matchMedia('(pointer: coarse)').matches);
   const isAnimated = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pickups = createPickups(map.pickups, isAnimated);
   const spawnpoints = createSpawnpoints(map.spawns);
@@ -67,17 +75,30 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   let lastTime = 0;
   /** When the last picture was drawn */
   let lastRender = 0;
+  let areScriptMarkersShown = true;
+  /** Where the visitor was before following a teleport */
+  const viewsBefore = new Map<ScriptMarker, ReturnType<FlyControls['getView']>>();
   let isDisposed = false;
 
   const reflections = map.spawns.length ? createReflections(renderer, scene, new Vector3(0, REFLECTION_HEIGHT, 0)) : undefined;
-  scene.add(markers.group, lamps.group, spawnpoints.group);
-  camera.far = surroundings.viewDistance * 1.1;
+  scene.add(markers.group, scriptMarkers.group, lamps.group, spawnpoints.group);
+  camera.far = surroundings.maxViewDistance * 1.1;
+
+  const getObjectDistance = () => {
+    const distance = surroundings.getViewDistance();
+
+    return Math.max(distance, Math.min(distance * EDGE_DISTANCE, MAX_EDGE_DISTANCE));
+  };
 
   const requestRender = () => {
     hasChanged = true;
   };
 
-  const describe = ({ object, instanceId = 0 }: Intersection): PickedObject | undefined => {
+  const describe = (hit: Intersection): PickedObject | undefined => {
+    const { object, instanceId = 0 } = hit;
+    const scriptMarker = scriptMarkers.describe(hit);
+    if (scriptMarker) return scriptMarker;
+
     const spawns: SceneSpawn[] | undefined = object.userData.spawns;
     if (spawns) return describeSpawn(spawns[instanceId]!);
 
@@ -98,18 +119,28 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     raycaster.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), camera);
 
     const meshes = batches.flatMap((batch) => batch.meshes.filter(({ visible }) => visible));
-    const [hit] = raycaster.intersectObjects([...meshes, ...spawnpoints.group.children], false);
+    const hit = raycaster.intersectObjects([...meshes, ...spawnpoints.group.children, ...scriptMarkers.getTargets()], false)[0];
     onPick(hit && describe(hit));
   };
 
   const controls = createFlyControls(camera, canvas, { onChange: requestRender, onClick: pick, onCapture });
 
-  const resetView = () => {
-    const angle = MathUtils.degToRad(map.spawns[0]?.rotation[2] ?? 0);
-    const forward = new Vector3(-Math.sin(angle), 0, -Math.cos(angle));
-    const position = forward.clone().multiplyScalar(-START_DISTANCE).setY(START_HEIGHT);
+  /** From behind a car at this place */
+  const showPlace = (place: Vector3, forward: Vector3) => {
+    const position = place.clone().addScaledVector(forward, -START_DISTANCE);
+    position.y += START_HEIGHT;
 
-    controls.setView(position, forward.multiplyScalar(START_DISTANCE));
+    controls.setView(position, place.clone().addScaledVector(forward, START_DISTANCE));
+  };
+
+  const setLook = (look: SceneLook) => {
+    surroundings.setLook(look);
+    requestRender();
+  };
+
+  const resetView = () => {
+    setLook(map.look);
+    showPlace(new Vector3(), getForward(map.spawns[0]?.rotation));
   };
   resetView();
 
@@ -121,22 +152,26 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 
     pickups.turn(time);
-    for (const batch of batches) batch.update(frustum, camera.position, surroundings.viewDistance);
-    markers.update(camera.position, surroundings.viewDistance);
+    for (const batch of batches) batch.update(frustum, camera.position, getObjectDistance());
+    markers.update(camera.position, getObjectDistance());
+    scriptMarkers.update(camera, getObjectDistance());
     lamps.update(frustum, camera.position);
     surroundings.sea.update(camera.position, isAnimated ? time : 0);
     renderer.render(scene, camera);
   };
 
   const updateReflections = async () => {
+    const hiddenGroups = [spawnpoints.group, scriptMarkers.group];
+
     await reflections?.update(
       (frustum, place) => {
-        spawnpoints.group.visible = false;
-        for (const batch of batches) batch.update(frustum, place, surroundings.viewDistance);
+        for (const hidden of hiddenGroups) hidden.visible = false;
+        for (const batch of batches) batch.update(frustum, place, getObjectDistance());
       },
       () => !isDisposed,
     );
     spawnpoints.group.visible = true;
+    scriptMarkers.group.visible = areScriptMarkersShown;
     requestRender();
   };
 
@@ -158,7 +193,41 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   return {
     controls,
     resetView,
+    setLook,
     isNight: getDarkness(map.look.hour) > 0,
+    hasScriptMarkers: !scriptMarkers.isEmpty,
+
+    setScriptMarkers(areShown: boolean) {
+      areScriptMarkersShown = scriptMarkers.group.visible = areShown;
+      requestRender();
+    },
+
+    setFog(isOn: boolean) {
+      surroundings.setFog(isOn);
+      requestRender();
+    },
+
+    /** Goes to where the car ends up */
+    follow(marker: ScriptMarker) {
+      if (!marker.teleport) return;
+
+      const { position, rotation, velocity } = marker.teleport;
+      viewsBefore.set(marker, controls.getView());
+      onPick(describeExit(marker));
+      const direction = velocity && new Vector3(velocity[0], 0, -velocity[1]);
+      const isMoving = direction && direction.length() > 0;
+
+      showPlace(toView(position, origin), isMoving ? direction.normalize() : getForward(rotation));
+    },
+
+    /** Back to where the visitor was before, or to the start of the teleport */
+    goBack(marker: ScriptMarker) {
+      const view = viewsBefore.get(marker);
+      onPick(describeScriptMarker(marker));
+
+      if (view) controls.setView(view.position, view.target);
+      else showPlace(toView(marker.position, origin), getHeading(camera));
+    },
 
     /** Objects appear one after another, the view can be used in the meantime */
     async load(loadFile: LoadFile, onProgress: (progress: LoadProgress) => void) {
@@ -200,16 +269,24 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     },
 
     setBright(isBright: boolean) {
-      renderer.toneMappingExposure = isBright ? BRIGHT_EXPOSURE : 1;
+      const exposure = isBright ? BRIGHT_EXPOSURE : 1;
+      renderer.toneMappingExposure = exposure;
+      surroundings.setExposure(exposure);
       requestRender();
     },
 
     /** Image of the current view */
     capture() {
+      // Nobody sees them in the game. The picture itself is drawn right away, only saving it takes longer.
+      scriptMarkers.group.visible = false;
       // Chooses the visible objects
       render(lastTime);
+      const photo = takePhoto(renderer, scene, camera, 'map');
 
-      return takePhoto(renderer, scene, camera, 'map');
+      scriptMarkers.group.visible = areScriptMarkersShown;
+      requestRender();
+
+      return photo;
     },
 
     resize(width: number, height: number) {
@@ -244,6 +321,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       controls.dispose();
       surroundings.dispose();
       markers.dispose();
+      scriptMarkers.dispose();
       spawnpoints.dispose();
       reflections?.dispose();
       lamps.dispose();
@@ -258,6 +336,20 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
 /** The spawnpoint, or any object if there is none */
 const getStart = ({ spawns, models }: MapScene): [number, number, number] => spawns[0]?.position ?? ((models[0]?.places.slice(0, 3) ?? [0, 0, 0]) as [number, number, number]);
+
+/** Where a car looks, only to the sides */
+function getForward([, , turn]: Position = [0, 0, 0]) {
+  const angle = MathUtils.degToRad(turn);
+
+  return new Vector3(-Math.sin(angle), 0, -Math.cos(angle));
+}
+
+/** Where the camera looks, only to the sides */
+function getHeading(camera: PerspectiveCamera) {
+  const heading = camera.getWorldDirection(new Vector3()).setY(0);
+
+  return heading.length() > 0 ? heading.normalize() : getForward();
+}
 
 /** Shared by many materials, disposing one twice does nothing */
 function disposeTextures(batches: Batch[]) {

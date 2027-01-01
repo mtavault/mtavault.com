@@ -38,6 +38,7 @@
     "typescript": "^7.0.2",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7",
+    "wasmoon": "1.16.0",
     "youtube-player": "^5.6.0"
   },
   "devDependencies": {
