@@ -66,7 +66,8 @@ const block = async (isProgramBlocked: boolean) => {
       saved.
     </p>
 
-    <UPageCard>
+    <!-- Long names and paths would make the card wider than the screen -->
+    <UPageCard :ui="{ container: 'min-w-0' }">
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap gap-3">
           <UInput
@@ -103,21 +104,20 @@ const block = async (isProgramBlocked: boolean) => {
               <p class="flex min-w-0 items-baseline gap-2">
                 <UBadge :label="String(request.status)" :color="isError(request) ? 'error' : 'success'" variant="soft" size="sm" class="shrink-0 tabular-nums" />
                 <span class="shrink-0 text-xs font-semibold text-muted">{{ request.method }}</span>
-                <span class="min-w-0 truncate font-medium text-highlighted" :title="request.path">{{ request.path }}</span>
+                <span class="line-clamp-2 min-w-0 font-medium wrap-anywhere text-highlighted" :title="request.path">{{ request.path }}</span>
               </p>
               <p class="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted tabular-nums">
                 <time :datetime="request.at">{{ formatTime(request.at) }}</time>
                 <span aria-hidden="true">•</span>
                 <span>{{ request.duration }} ms</span>
                 <span aria-hidden="true">•</span>
-                <button type="button" class="cursor-pointer wrap-anywhere hover:underline" title="Show only this address" @click="search = request.address">{{ request.address }}</button>
+                <button type="button" class="cursor-pointer text-left wrap-anywhere hover:underline" title="Show only this address" @click="search = request.address">{{ request.address }}</button>
                 <template v-if="request.user">
                   <span aria-hidden="true">•</span>
                   <NuxtLink :to="{ name: 'users-username', params: { username: request.user.username } }" class="text-toned hover:underline">{{ request.user.name }}</NuxtLink>
                 </template>
-                <span aria-hidden="true">•</span>
-                <span class="max-w-full truncate" :title="request.program">{{ request.program || 'Unknown program' }}</span>
               </p>
+              <p class="truncate text-xs text-muted" :title="request.program">{{ request.program || 'Unknown program' }}</p>
             </div>
 
             <UButton icon="fas:ban" color="error" variant="ghost" size="sm" title="Block this visitor" aria-label="Block this visitor" @click="askToBlock(request)" />
