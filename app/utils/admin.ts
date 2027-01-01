@@ -1,17 +1,19 @@
 import { FULL_ACCESS } from './role';
 
-/** Every section needs the permission to manage one of its subjects */
+/** Every section needs the permission to manage one of its subjects. The sidebar shows the groups in this order. */
 export const adminSections = [
-  { label: 'Uploads', icon: 'fas:cloud-arrow-up', to: '/admin/uploads', subjects: ['map', 'resource', 'model'] },
-  { label: 'Reports', icon: 'fas:flag', to: '/admin/reports', subjects: ['map', 'resource', 'model'] },
-  { label: 'Problems', icon: 'fas:triangle-exclamation', to: '/admin/problems', subjects: ['map', 'resource', 'model'] },
-  { label: 'Authors', icon: 'fas:user-pen', to: '/admin/authors', subjects: ['author'] },
-  { label: 'Tags', icon: 'fas:tags', to: '/admin/tags', subjects: ['tag'] },
-  { label: 'Awards', icon: 'fas:award', to: '/admin/awards', subjects: ['award'] },
-  { label: 'Users', icon: 'fas:users', to: '/admin/users', subjects: ['user'] },
-  { label: 'Roles', icon: 'fas:user-shield', to: '/admin/roles', subjects: ['role'] },
-  // Only for full access
-  { label: 'Settings', icon: 'fas:gear', to: '/admin/settings', subjects: [FULL_ACCESS] },
+  { group: 'Moderation', label: 'Uploads', icon: 'fas:cloud-arrow-up', to: '/admin/uploads', subjects: ['map', 'resource', 'model'] },
+  { group: 'Moderation', label: 'Reports', icon: 'fas:flag', to: '/admin/reports', subjects: ['map', 'resource', 'model'] },
+  { group: 'Moderation', label: 'Authors', icon: 'fas:user-pen', to: '/admin/authors', subjects: ['author'] },
+
+  { group: 'Content', label: 'Problems', icon: 'fas:triangle-exclamation', to: '/admin/problems', subjects: ['map', 'resource', 'model'] },
+  { group: 'Content', label: 'Tags', icon: 'fas:tags', to: '/admin/tags', subjects: ['tag'] },
+  { group: 'Content', label: 'Awards', icon: 'fas:award', to: '/admin/awards', subjects: ['award'] },
+
+  { group: 'Administration', label: 'Users', icon: 'fas:users', to: '/admin/users', subjects: ['user'] },
+  { group: 'Administration', label: 'Roles', icon: 'fas:user-shield', to: '/admin/roles', subjects: ['role'] },
+  { group: 'Administration', label: 'Abuse', icon: 'fas:ban', to: '/admin/abuse', subjects: [FULL_ACCESS] },
+  { group: 'Administration', label: 'Settings', icon: 'fas:gear', to: '/admin/settings', subjects: [FULL_ACCESS] },
 ];
 
 /** What the API looks for in published uploads */

@@ -10,6 +10,7 @@ const notes = [
     title: '300 requests per minute',
     text: 'This limit applies per IP address. If it is exceeded, the API responds with `429`, and the `Retry-After` header specifies how many seconds to wait. We recommend caching responses.',
   },
+  { icon: 'fas:box-archive', title: 'No bulk downloads', text: 'Please contact an administrator before downloading a large number of uploads. Otherwise, your access may be restricted.' },
   { icon: 'fas:server', title: 'Server-side only', text: 'Send requests from your MTA server, bot or backend. Browsers block requests from other websites.' },
   { icon: 'fas:link', title: 'Id or name', text: 'An upload can be requested by its id or its `sfu`, the short name shown in its URL.' },
   { icon: 'fas:list', title: 'Lists in Lua', text: 'Some responses are a plain list, and `fromJSON` returns each entry separately. Wrap it like `{ fromJSON(body) }` to get a table.' },
