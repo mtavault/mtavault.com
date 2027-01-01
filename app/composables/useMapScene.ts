@@ -2,7 +2,7 @@ import { useFilesLink } from '~/composables/useFilesLink';
 import type { LoadDetails, LoadFile, MapScene, SceneDetails } from '~/utils/map/types';
 
 /** Browsers keep the answer for a while. Raise this when its content changes, the viewer could get an old one otherwise. */
-const SCENE_FORMAT = 8;
+const SCENE_FORMAT = 9;
 
 /** Reads what a map looks like. The objects of the game come from the CDN, and its own ones out of the zip. */
 export function useMapScene(getMap: () => { source: string; version?: string }) {
