@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RemovalForm } from '~/utils/removal';
+
 const props = defineProps<{
   resource: { id: string; name: string };
   /** Only the icons, for lists */
@@ -12,6 +14,11 @@ const toast = useToast();
 
 const savingStatus = ref<'approved' | 'rejected'>();
 const isRejectOpen = ref(false);
+const removal = ref<RemovalForm>({ note: '' });
+
+watch(isRejectOpen, () => {
+  removal.value = { note: '' };
+});
 
 const review = async (status: 'approved' | 'rejected') => {
   if (savingStatus.value) return;
@@ -19,7 +26,7 @@ const review = async (status: 'approved' | 'rejected') => {
   savingStatus.value = status;
 
   try {
-    await $api(`/upload/${props.resource.id}`, { method: 'PATCH', body: { status } });
+    await $api(`/upload/${props.resource.id}`, { method: 'PATCH', body: status === 'rejected' ? { status, ...removal.value } : { status } });
 
     isRejectOpen.value = false;
     toast.add({ title: `${props.resource.name} ${status}`, icon: 'fas:check', color: 'success' });
@@ -60,8 +67,11 @@ const review = async (status: 'approved' | 'rejected') => {
       :title="`Reject ${resource.name}?`"
       description="This deletes the upload and its files. The author is not notified. This action cannot be undone."
       confirm-label="Reject and delete"
+      :disabled="!removal.reason"
       :loading="!!savingStatus"
       @confirm="review('rejected')"
-    />
+    >
+      <AppRemovalFields v-model="removal" />
+    </AppConfirmModal>
   </div>
 </template>

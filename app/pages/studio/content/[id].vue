@@ -12,7 +12,8 @@ const ability = useAbility();
 const { data, error } = await useResource(route.params.id as string);
 
 if (error.value || !data.value) {
-  const status = error.value?.statusCode ?? 404;
+  // Only the page of the upload says why it was removed
+  const status = error.value?.statusCode === 410 ? 404 : (error.value?.statusCode ?? 404);
 
   throw createError({
     statusCode: status,

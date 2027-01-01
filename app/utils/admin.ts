@@ -4,6 +4,7 @@ import { FULL_ACCESS } from './role';
 export const adminSections = [
   { group: 'Moderation', label: 'Uploads', icon: 'fas:cloud-arrow-up', to: '/admin/uploads', subjects: ['map', 'resource', 'model'] },
   { group: 'Moderation', label: 'Reports', icon: 'fas:flag', to: '/admin/reports', subjects: ['map', 'resource', 'model'] },
+  { group: 'Moderation', label: 'Removed uploads', icon: 'fas:trash', to: '/admin/removals', subjects: ['map', 'resource', 'model'] },
   { group: 'Moderation', label: 'Comments', icon: 'fas:comments', to: '/admin/comments', subjects: ['comment'] },
   { group: 'Moderation', label: 'Authors', icon: 'fas:user-pen', to: '/admin/authors', subjects: ['author'] },
 

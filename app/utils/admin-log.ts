@@ -1,4 +1,5 @@
 import { formatPeriod } from './award';
+import { removalReasons } from './removal';
 
 /** `target` and `detail` are the names they had at that time */
 export type AdminLogEntry = {
@@ -48,8 +49,9 @@ const listSettings = (keys: string) =>
 /** What stands after the name of the admin */
 const texts: Record<string, (target: string, detail: string) => string> = {
   'upload.approved': (upload) => `approved the upload ${upload}`,
-  'upload.rejected': (upload) => `rejected the upload ${upload}`,
-  'upload.deleted': (upload) => `deleted the upload ${upload}`,
+  'upload.rejected': (upload, reason) => withReason(`rejected the upload ${upload}`, reason),
+  'upload.deleted': (upload, reason) => withReason(`deleted the upload ${upload}`, reason),
+  'upload.unblocked': (upload) => `allowed the removed upload ${upload} again`,
   'upload.reportResolved': (upload) => `resolved the reports on ${upload}`,
   'upload.reportDismissed': (upload) => `dismissed the reports on ${upload}`,
 
@@ -86,6 +88,9 @@ const texts: Record<string, (target: string, detail: string) => string> = {
 };
 
 const UNKNOWN = '(unknown)';
+
+/** Older entries don't have a reason */
+const withReason = (text: string, reason: string) => (removalReasons[reason] ? `${text} (${removalReasons[reason].label})` : text);
 
 export const getLogText = ({ action, target, detail }: AdminLogEntry) => {
   // Without a role, there is no name for it

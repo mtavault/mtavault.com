@@ -28,7 +28,9 @@ const close = async ({ resource, reports }: ReportedUpload, status: 'resolved' |
 </script>
 <template>
   <AppDashboardPanel title="Reports">
-    <p class="text-sm text-muted">Edit an upload to hide or delete it, then mark its reports as resolved. Dismiss them if there is no violation.</p>
+    <p class="text-sm text-muted">
+      Edit an upload to hide or delete it, then mark its reports as resolved. If you delete it, its reports are kept with the removed uploads. Dismiss them if there is no violation.
+    </p>
 
     <AppLoadError v-if="error" title="Could not load the reports" @retry="refresh()" />
     <UEmpty v-else-if="!uploads?.length" icon="fas:check" title="No open reports" description="New reports will appear here." />

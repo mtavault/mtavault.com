@@ -10,6 +10,11 @@ const rules = [
     title: 'Rights and permission',
     text: 'You may only upload your own work, or work that you have permission to publish. If it is based on the work of others, you must obtain their permission before uploading it.',
   },
+  {
+    icon: 'fas:music',
+    title: 'Music',
+    text: 'Music is protected by copyright as well. You may only include songs that you have permission to share, for example through a license. Buying or downloading a song is not sufficient.',
+  },
   { icon: 'fas:users', title: 'Attribution', text: 'All authors must be credited, including the authors of any original work.' },
   { icon: 'fas:gamepad', title: 'Game files', text: 'Uploads must not contain unmodified files from Grand Theft Auto or any content taken from other games.' },
   { icon: 'fas:bug', title: 'Harmful code', text: 'Uploads must not contain backdoors, hidden code or anything else that is intended to harm servers or players.' },

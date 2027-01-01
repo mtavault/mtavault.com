@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { RemovalForm } from '~/utils/removal';
+
 const props = defineProps<{
   resource: any;
 }>();
@@ -11,13 +13,15 @@ const toast = useToast();
 const isOpen = ref(false);
 const isDeleting = ref(false);
 const typedName = ref('');
+const removal = ref<RemovalForm>({ note: '' });
 
 // Extra spaces in a name are not visible on the page
 const normalize = (name: string) => name.trim().replace(/\s+/g, ' ');
-const isConfirmed = computed(() => normalize(typedName.value) === normalize(props.resource.name));
+const isConfirmed = computed(() => !!removal.value.reason && normalize(typedName.value) === normalize(props.resource.name));
 
 watch(isOpen, () => {
   typedName.value = '';
+  removal.value = { note: '' };
 });
 
 const remove = async () => {
@@ -26,7 +30,7 @@ const remove = async () => {
   isDeleting.value = true;
 
   try {
-    await $api(`/resource/${props.resource.id}`, { method: 'DELETE' });
+    await $api(`/resource/${props.resource.id}`, { method: 'DELETE', body: removal.value });
 
     isOpen.value = false;
     toast.add({ title: `${props.resource.name} was deleted`, icon: 'fas:check', color: 'success' });
@@ -50,9 +54,11 @@ const remove = async () => {
       <UButton label="Delete" icon="fas:trash" color="error" class="self-start justify-self-start" />
 
       <template #body>
-        <form id="delete-resource" @submit.prevent="remove">
+        <form id="delete-resource" class="flex flex-col gap-6" @submit.prevent="remove">
+          <AppRemovalFields v-model="removal" />
+
           <UFormField :label="`Type the name of the ${resource.type} to confirm`" :help="resource.name">
-            <UInput v-model="typedName" autocomplete="off" autofocus size="lg" class="w-full" />
+            <UInput v-model="typedName" autocomplete="off" size="lg" class="w-full" />
           </UFormField>
         </form>
       </template>

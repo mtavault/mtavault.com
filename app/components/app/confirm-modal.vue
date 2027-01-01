@@ -8,6 +8,8 @@ withDefaults(
     confirmColor?: 'error' | 'primary';
     /** Keeps it open until the action is done */
     loading?: boolean;
+    /** While something is still missing */
+    disabled?: boolean;
   }>(),
   { confirmColor: 'error' },
 );
@@ -22,7 +24,7 @@ const isOpen = defineModel<boolean>('open', { default: false });
     </template>
     <template #footer>
       <UButton label="Cancel" color="neutral" variant="ghost" :disabled="loading" @click="isOpen = false" />
-      <UButton :label="confirmLabel" :color="confirmColor" variant="solid" :loading="loading" @click="emit('confirm')" />
+      <UButton :label="confirmLabel" :color="confirmColor" variant="solid" :disabled="disabled" :loading="loading" @click="emit('confirm')" />
     </template>
   </UModal>
 </template>

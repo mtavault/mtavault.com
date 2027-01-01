@@ -1,13 +1,24 @@
-export type ReasonLook = { label: string; icon: string; hint: string; question: string };
+export type ReasonLook = {
+  label: string;
+  icon: string;
+  hint: string;
+  question: string;
+  /** If the question has to be answered */
+  isMessageRequired?: boolean;
+  /** Shown in red */
+  isUrgent?: boolean;
+};
 
 /** The hints are shown to whoever reports something, the questions tell them what helps the team */
 export const reportReasons: Record<string, ReasonLook> = {
-  malicious: { label: 'Malicious', icon: 'fas:bug', hint: 'Contains a backdoor or harms servers or players.', question: 'Which file is affected, and what does it do?' },
+  malicious: { label: 'Malicious', icon: 'fas:bug', hint: 'Contains a backdoor or harms servers or players.', question: 'Which file is affected, and what does it do?', isUrgent: true },
   stolen: {
-    label: 'Stolen',
-    icon: 'fas:user-secret',
-    hint: 'The work of another person, published without permission.',
-    question: 'Who is the original author? Please include a link to the original if possible.',
+    label: 'Copyright',
+    icon: 'fas:copyright',
+    hint: 'Contains a work that was published without permission, such as a map, a model or music.',
+    question: 'Which work is affected, and who does it belong to? Please include a link to the original if possible.',
+    isMessageRequired: true,
+    isUrgent: true,
   },
   broken: { label: 'Broken', icon: 'fas:screwdriver-wrench', hint: 'Cannot be downloaded or does not work.', question: 'What happens when you use it?' },
   inappropriate: { label: 'Inappropriate', icon: 'fas:ban', hint: 'The page or the file contains offensive content.', question: 'Where is the content located?' },

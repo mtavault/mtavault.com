@@ -51,7 +51,15 @@ const getLink = ({ path, line }: Place) => ({ path: `/studio/content/${props.res
 
       <ul class="flex flex-col gap-2">
         <li v-for="finding in check.findings" :key="finding.rule">
-          <details class="group rounded-lg bg-elevated">
+          <div v-if="!finding.places.length" class="flex items-center gap-3 rounded-lg bg-elevated px-3 py-2">
+            <UIcon name="fas:triangle-exclamation" class="size-4 shrink-0 text-warning" />
+            <span class="min-w-0 flex-1">
+              <span class="font-medium text-highlighted">{{ finding.label }}</span>
+              <span class="block text-xs wrap-anywhere text-muted">{{ finding.hint }}</span>
+            </span>
+          </div>
+
+          <details v-else class="group rounded-lg bg-elevated">
             <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2 focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
               <UIcon name="fas:triangle-exclamation" class="size-4 shrink-0 text-warning" />
               <span class="min-w-0 flex-1">

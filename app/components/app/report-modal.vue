@@ -18,8 +18,11 @@ const isSending = ref(false);
 const reason = ref<string>();
 const message = ref('');
 
+const isMessageRequired = computed(() => !!props.reasons[reason.value ?? '']?.isMessageRequired);
+const isComplete = computed(() => !!reason.value && (!isMessageRequired.value || !!message.value.trim()));
+
 const submit = async () => {
-  if (!reason.value || isSending.value) return;
+  if (!reason.value || !isComplete.value || isSending.value) return;
 
   isSending.value = true;
 
@@ -48,14 +51,21 @@ const submit = async () => {
       <form :id="formId" class="flex flex-col gap-6" @submit.prevent="submit">
         <URadioGroup v-model="reason" :items="items" legend="Reason for the report" size="lg" />
 
-        <UFormField v-if="reason" :label="reasons[reason]?.question" :hint="`${message.length} / ${MAX_REPORT_LENGTH}`" help="Optional">
+        <UFormField
+          v-if="reason"
+          :label="reasons[reason]?.question"
+          :hint="`${message.length} / ${MAX_REPORT_LENGTH}`"
+          :required="isMessageRequired"
+          :help="isMessageRequired ? undefined : 'Optional'"
+          :ui="{ hint: 'whitespace-nowrap' }"
+        >
           <UTextarea v-model="message" :maxlength="MAX_REPORT_LENGTH" :rows="3" autoresize size="lg" class="w-full" />
         </UFormField>
       </form>
     </template>
     <template #footer>
       <UButton label="Cancel" color="neutral" variant="ghost" :disabled="isSending" @click="isOpen = false" />
-      <UButton type="submit" :form="formId" label="Send report" icon="fas:flag" variant="solid" :disabled="!reason" :loading="isSending" />
+      <UButton type="submit" :form="formId" label="Send report" icon="fas:flag" variant="solid" :disabled="!isComplete" :loading="isSending" />
     </template>
   </UModal>
 </template>

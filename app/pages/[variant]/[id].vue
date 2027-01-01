@@ -16,7 +16,11 @@ const label = typeLabels[type];
 const { data, error } = await useResource(computed(() => route.params.id as string));
 
 if (error.value || data.value?.type !== type) {
-  const status = error.value?.statusCode ?? 404;
+  // The same address with another type never existed
+  const isRemoved = error.value?.statusCode === 410 && (error.value.data as { type?: string } | undefined)?.type === type;
+  if (isRemoved) throw createError({ statusCode: 410, statusMessage: `${label} removed`, fatal: true });
+
+  const status = error.value?.statusCode === 410 ? 404 : (error.value?.statusCode ?? 404);
   throw createError({
     statusCode: status,
     statusMessage: status === 404 ? `${label} not found` : `Could not load ${type}`,
