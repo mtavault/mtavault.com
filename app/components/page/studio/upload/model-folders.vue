@@ -18,7 +18,7 @@ const structure = [
 <template>
   <UCollapsible class="rounded-lg bg-elevated ring ring-default">
     <UButton
-      label="Model Variants"
+      label="Does your model have several variants?"
       icon="fas:folder-tree"
       trailing-icon="fas:chevron-down"
       color="neutral"

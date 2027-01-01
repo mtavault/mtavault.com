@@ -16,6 +16,7 @@ const { send, reset, isImporting, error, choice, picked, isWaitingForChoice } = 
 /** Administrators can also import what belongs to others */
 const canImport = computed(() => Boolean(github.value?.account) || ability.can('manage', 'resource'));
 
+const isOpen = ref(false);
 const url = ref('');
 
 watch(url, reset);
@@ -31,10 +32,19 @@ const submit = async () => {
 };
 </script>
 <template>
-  <UPageCard v-if="github?.isAvailable" icon="fab:github" title="Import from GitHub">
-    <PageStudioGithubConnectHint v-if="!canImport" />
+  <UPageCard v-if="github?.isAvailable">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <UIcon name="fab:github" class="size-6 shrink-0 text-muted" />
+      <div class="min-w-0 flex-1 basis-60">
+        <p class="font-semibold text-highlighted">Is your resource on GitHub?</p>
+        <p class="text-sm text-muted">Import the latest release, including its notes.</p>
+      </div>
+      <UButton v-if="!isOpen" label="Import from GitHub" color="neutral" @click="isOpen = true" />
+    </div>
 
-    <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
+    <PageStudioGithubConnectHint v-if="isOpen && !canImport" />
+
+    <form v-else-if="isOpen" class="flex flex-col gap-4" @submit.prevent="submit">
       <UFormField label="Repository" description="The latest release is imported, including its version number, release notes and README.">
         <div class="flex flex-wrap gap-2">
           <UInput v-model="url" placeholder="https://github.com/owner/name" size="lg" :disabled="isImporting" class="min-w-0 flex-1 basis-60" />

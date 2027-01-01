@@ -1,9 +1,17 @@
 <script lang="ts" setup>
+import type { DropdownMenuItem } from '@nuxt/ui';
+import { useMapScene } from '~/composables/useMapScene';
 import { useModelFiles } from '~/composables/useModelFiles';
 import { useYoutubeConsent } from '~/composables/useYoutubeConsent';
+import { whenAborted } from '~/utils/abort';
 import { createImageBody, IMAGE_TYPES } from '~/utils/image-upload';
 import type { PhotoSource } from '~/utils/resource-form';
 
+/** A slow connection should not keep anyone from submitting */
+const MAX_CAPTURE_TIME = 30_000;
+
+/** Shown between the image and its button */
+defineSlots<{ default?: () => any }>();
 const props = defineProps<{
   resourceId: string;
   /** Where the image is sent to */
@@ -12,12 +20,14 @@ const props = defineProps<{
   videoId?: string;
   /** Models and maps can use an image of their 3D view */
   photoSource?: PhotoSource;
-  /** Takes the first image of a model without being asked */
-  captureModel?: boolean;
+  /** The first image is taken when the form is sent */
+  isNew?: boolean;
 }>();
 
 const thumbnail = defineModel<string | null>({ required: true });
 const isUploading = defineModel<boolean>('uploading', { default: false });
+/** While `takeFirstImage` is running */
+const isCapturing = defineModel<boolean>('capturing', { default: false });
 
 const { $api } = useNuxtApp();
 const img = useImage();
@@ -49,16 +59,20 @@ const isFromVideo = computed(() => !thumbnail.value && Boolean(props.videoId));
 const emptyText = computed(() => {
   if (isBroken.value) return 'The image could not be loaded';
 
-  return isFromVideo.value ? 'Taken from the video' : 'No thumbnail';
+  if (isFromVideo.value) return 'Taken from the video';
+
+  return props.isNew && props.photoSource ? 'Taken from the 3D view when you submit' : 'No thumbnail';
 });
 
-// Readable on every image
-const buttonClass = 'bg-black/70 text-white hover:bg-black/90 disabled:bg-black/40';
+const save = async (file: File) => {
+  const { fileName } = await $api<{ fileName: string }>(props.uploadUrl, { method: 'POST', body: createImageBody(file) });
+
+  return fileName;
+};
 
 const send = async (file: File) => {
   try {
-    const { fileName } = await $api<{ fileName: string }>(props.uploadUrl, { method: 'POST', body: createImageBody(file) });
-    thumbnail.value = fileName;
+    thumbnail.value = await save(file);
   } catch (err: any) {
     toast.add({ title: 'Could not add the thumbnail', description: err?.data?.message ?? err?.message, icon: 'fas:triangle-exclamation', color: 'error' });
   }
@@ -81,21 +95,52 @@ const onFilePicked = () => {
 };
 
 const { captureModel } = useModelFiles(() => props.photoSource!.url);
+const { captureMap } = useMapScene(() => ({ source: props.photoSource!.url }));
 const isViewOpen = ref(false);
 
-/** Only a suggestion, so nothing is shown if it doesn't work */
-const uploadFirstImage = async () => {
-  isUploading.value = true;
+let capture: AbortController | undefined;
+onScopeDispose(() => capture?.abort());
+
+const getFirstImage = () => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const timeout = setTimeout(() => controller.abort(), MAX_CAPTURE_TIME);
+  capture = controller;
+
+  const image = props.photoSource?.type === 'map' ? captureMap(signal) : captureModel();
+
+  return Promise.race([image, whenAborted(signal)]).finally(() => clearTimeout(timeout));
+};
+
+/** For an upload without an image and video. Returns nothing if it doesn't work, which is no reason to refuse the upload. */
+const takeFirstImage = async () => {
+  if (!props.photoSource) return null;
+
+  isCapturing.value = true;
 
   try {
-    const image = await captureModel();
-    if (image) await send(image);
+    const image = await getFirstImage();
+
+    return image ? await save(image) : null;
   } catch (err) {
-    console.warn('Could not create a thumbnail of the model', err);
+    console.warn('Could not create a thumbnail', err);
+    return null;
   } finally {
-    isUploading.value = false;
+    isCapturing.value = false;
   }
 };
+
+defineExpose({ takeFirstImage });
+
+const changeItems = computed(() => {
+  const items: DropdownMenuItem[] = [{ label: 'Upload an image', icon: 'fas:cloud-arrow-up', onSelect: () => fileInput.value?.click() }];
+
+  if (props.photoSource) items.push({ label: 'Take from the 3D view', icon: 'fas:camera', onSelect: () => (isViewOpen.value = true) });
+
+  if (thumbnail.value) items.push({ label: 'Remove the image', icon: 'fas:trash', onSelect: () => (thumbnail.value = null) });
+
+  return items;
+});
 
 const uploadPhoto = async (photo: File) => {
   await upload(photo);
@@ -105,21 +150,19 @@ const uploadPhoto = async (photo: File) => {
 onMounted(() => {
   // The error can come before the page is ready
   if (previewImage.value?.complete && !previewImage.value.naturalWidth) brokenUrl.value = previewUrl.value;
-
-  if (props.captureModel && props.photoSource?.type === 'model' && !thumbnail.value) uploadFirstImage();
 });
 
 const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(files?.[0]) });
 </script>
 <template>
-  <div class="mt-2">
+  <div class="flex flex-col gap-3">
     <div
       ref="dropZone"
-      class="relative grid aspect-video w-full max-w-96 place-items-center overflow-hidden rounded-lg bg-elevated"
+      class="relative grid aspect-video w-full place-items-center overflow-hidden rounded-lg bg-elevated"
       :class="[isShown ? 'ring ring-default' : 'border border-dashed border-accented', { 'ring-2 ring-primary': isOverDropZone }]"
     >
       <img v-if="isShown" ref="previewImage" :key="previewUrl" :src="previewUrl" alt="Current thumbnail" class="absolute inset-0 size-full object-cover" @error="brokenUrl = previewUrl" />
-      <div v-else class="flex flex-col items-center gap-1 px-4 pb-8 text-center text-xs text-muted">
+      <div v-else-if="!isCapturing" class="flex flex-col items-center gap-1 px-4 text-center text-xs text-muted">
         <UIcon :name="isBroken ? 'fas:image-slash' : 'fas:image'" class="mb-1 size-6" />
         <p>{{ emptyText }}</p>
         <button v-if="isFromVideo && !canLoadVideoPreview" type="button" class="font-medium text-toned underline transition-colors hover:text-highlighted" @click="isVideoPreviewShown = true">
@@ -129,35 +172,17 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
 
       <span v-if="isShown && isFromVideo" class="absolute top-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">From the video</span>
 
-      <div class="absolute inset-x-1.5 bottom-1.5 flex gap-1">
-        <UButton
-          :label="thumbnail ? 'Replace' : 'Upload'"
-          icon="fas:cloud-arrow-up"
-          size="xs"
-          color="neutral"
-          :class="buttonClass"
-          :aria-label="thumbnail ? 'Replace the thumbnail' : 'Upload a thumbnail'"
-          :disabled="isUploading"
-          @click="fileInput?.click()"
-        />
-        <UButton
-          v-if="photoSource"
-          label="3D view"
-          icon="fas:camera"
-          size="xs"
-          color="neutral"
-          :class="buttonClass"
-          aria-label="Take the thumbnail from the 3D view"
-          :disabled="isUploading"
-          @click="isViewOpen = true"
-        />
-        <UButton v-if="thumbnail" icon="fas:trash" size="xs" color="neutral" class="ms-auto" :class="buttonClass" aria-label="Remove the thumbnail" :disabled="isUploading" @click="thumbnail = null" />
-      </div>
-
-      <span v-if="isUploading" class="absolute inset-0 grid place-items-center bg-black/50">
-        <UIcon name="fas:spinner-third" class="size-6 animate-spin text-white" />
+      <span v-if="isUploading || isCapturing" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-xs text-white">
+        <UIcon name="fas:spinner-third" class="size-6 animate-spin" />
+        <template v-if="isCapturing">Taking an image from the 3D view...</template>
       </span>
     </div>
+
+    <slot />
+
+    <UDropdownMenu :items="changeItems" :content="{ align: 'center' }">
+      <UButton :label="thumbnail ? 'Change image' : 'Add an image'" icon="fas:camera" color="neutral" block :disabled="isUploading || isCapturing" />
+    </UDropdownMenu>
 
     <input ref="fileInput" type="file" :accept="IMAGE_TYPES.join()" hidden @change="onFilePicked" />
 

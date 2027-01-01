@@ -51,3 +51,14 @@ export const difficultyColors = {
   lunatic: { text: 'text-red-300', dot: 'bg-red-400' },
   impossible: { text: 'text-fuchsia-300', dot: 'bg-fuchsia-400' },
 };
+
+/** Like "Deathmatch, Advanced", empty while nothing is selected */
+export function getCategoryText({ gamemode, difficulty, resourceType }: { gamemode?: string; difficulty?: string; resourceType?: string }) {
+  const labels = [
+    gamemodeLabels[gamemode as keyof typeof gamemodeLabels],
+    difficultyLabels[difficulty as keyof typeof difficultyLabels],
+    scriptTypeLabels[resourceType as keyof typeof scriptTypeLabels],
+  ];
+
+  return labels.filter(Boolean).join(', ');
+}

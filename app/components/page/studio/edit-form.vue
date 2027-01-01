@@ -1,10 +1,12 @@
 <script lang="ts" setup>
 import { useAbility } from '@casl/vue';
 import type { UploadAuthor } from '~/composables/useResourceUpload';
-import { showFirstError } from '~/utils/form-error';
-import { MAX_URL_LENGTH, toDay, isValidReleaseDate, isValidUrlName, getAuthorBody, toSongForm, validateResourceForm, type ResourceForm } from '~/utils/resource-form';
+import { formatDate } from '~/utils/format';
+import { MAX_URL_LENGTH, toDay, isValidReleaseDate, isValidUrlName, getAuthorBody, getFieldName, toSongForm, validateResourceForm, type ResourceForm } from '~/utils/resource-form';
+import { useFileDate } from '~/composables/useFileDate';
 import { useResource } from '~/composables/useResource';
 import { useResourceTags } from '~/composables/useResourceTags';
+import { sortVersions } from '~/utils/version';
 import { getYoutubeId } from '~/utils/youtube';
 
 const route = useRoute();
@@ -40,6 +42,11 @@ const getSaved = (): ResourceForm => ({
 });
 
 const canManage = computed(() => ability.can('manage', data.value.type));
+/** Later versions tell nothing about the release */
+const getFirstVersion = () => sortVersions(data.value.versions).at(-1)?.number;
+// Only who can manage it can change the date
+const fileDate = canManage.value ? useFileDate(`/resource/${data.value.id}`, getFirstVersion()) : undefined;
+
 const canEditAuthors = computed(() => ability.can('manage', 'author'));
 const getSavedAuthors = (): UploadAuthor[] => data.value.authors.filter((author: any) => author.id).map(({ id, name }: any) => ({ id, name }));
 
@@ -65,6 +72,17 @@ const validate = () => {
 
   return errors;
 };
+
+const authorNames = computed(() => (canEditAuthors.value ? authors.value : (data.value.authors as UploadAuthor[])).map(({ name }) => name));
+const invalidFields = computed(() => validate().map(({ name }) => getFieldName(name)));
+
+const adminSummary = computed(() => {
+  const { createdAt, isFeatured } = form.value;
+  const release = createdAt ? `Released on ${formatDate(createdAt)}` : 'No release date';
+  const files = fileDate?.value && createdAt && fileDate.value < createdAt ? `the files are from ${formatDate(fileDate.value)}` : undefined;
+
+  return [release, files, isFeatured && 'featured'].filter(Boolean).join(', ');
+});
 
 const videoID = computed(() => getYoutubeId(form.value.video));
 
@@ -127,6 +145,7 @@ const save = async () => {
 };
 
 const bar = useTemplateRef('bar');
+const fields = useTemplateRef('fields');
 
 onBeforeRouteLeave(() => {
   if (canLeave.value || data.value.isDeleted || !isChanged.value) return true;
@@ -143,20 +162,32 @@ useEventListener('beforeunload', (event) => {
   <div class="flex flex-col gap-4">
     <!-- Only while typing. A message that comes or goes when a field is left would move the page while something is clicked. -->
     <!-- The browser would also block uploads with a broken old date, so only our own check is used -->
-    <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="showFirstError">
-      <PageStudioFormFields v-model="form" :type="data.type" v-model:uploading="isUploading" :tags="tags" :resource-id="data.id" :upload-url="`/resource/${data.id}`">
+    <UForm novalidate :state="form" :validate="validate" :validate-on="['input']" class="flex flex-col gap-4" @submit="save" @error="fields?.goTo($event.errors[0]?.name)">
+      <PageStudioFormFields
+        ref="fields"
+        v-model="form"
+        v-model:uploading="isUploading"
+        :type="data.type"
+        :tags="tags"
+        :resource-id="data.id"
+        :upload-url="`/resource/${data.id}`"
+        :author-names="authorNames"
+        :admin-summary="adminSummary"
+        :invalid-fields="invalidFields"
+      >
         <template v-if="canEditAuthors" #authors>
-          <UFormField label="Authors" name="authors" required>
+          <UFormField label="Made by" name="authors" data-field="authors" help="Add everyone who contributed.">
+            <template #hint><PageStudioFormFieldMark :is-missing="invalidFields.includes('authors')" :is-found="false" /></template>
             <PageStudioFormAuthorSelect v-model="authors" />
           </UFormField>
         </template>
 
         <template v-if="canManage" #admin>
-          <UFormField label="URL" name="sfu" required>
+          <UFormField label="URL" name="sfu" data-field="sfu" required>
             <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
           </UFormField>
 
-          <PageStudioFormReleaseDateField v-model="form.createdAt" />
+          <div data-field="createdAt"><PageStudioFormReleaseDateField v-model="form.createdAt" :file-date="fileDate" /></div>
 
           <USwitch v-model="form.isFeatured" label="Featured" />
         </template>

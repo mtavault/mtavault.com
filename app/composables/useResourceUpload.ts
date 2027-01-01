@@ -33,6 +33,25 @@ export type ResourceUpload = {
   source?: { repository: string; version: string | null; url: string; license: string | null };
 };
 
+/** Types are all it can be uploaded as, in case it was recognized as the wrong one */
+export type PickedFile = { file: File; type: VariantType; types: VariantType[] };
+
+/** What is shown after the form was sent */
+export type SubmittedUpload = {
+  id: string;
+  type: VariantType;
+  slug: string;
+  name: string;
+  authors: string[];
+  details: string;
+  thumbnail: string | null;
+  hasDescription: boolean;
+  isPublished: boolean;
+  isPrivate: boolean;
+  /** Has to wait for somebody else */
+  isReviewed: boolean;
+};
+
 export const useResourceUpload = () => {
   const { upload: send, ...state } = useFileUpload();
 

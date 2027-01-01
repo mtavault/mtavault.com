@@ -74,6 +74,9 @@ export const getAuthorBody = (authors: UploadAuthor[]) => ({
   newAuthors: authors.filter((author) => !author.id).map((author) => author.name),
 });
 
+/** Fields with several parts have a dot in their names, like "variants.0.objectId" */
+export const getFieldName = (name = '') => name.split('.')[0]!;
+
 const requiredFields: Record<VariantType, { name: 'gamemode' | 'difficulty' | 'resourceType'; message: string }[]> = {
   map: [
     { name: 'gamemode', message: 'Select a gamemode' },

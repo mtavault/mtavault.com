@@ -13,7 +13,7 @@ const props = defineProps<{
   active?: boolean;
 }>();
 
-const { loadScene, loadDetails, loadFile } = useMapScene(() => props);
+const { loadScene, loadFile, runScripts } = useMapScene(() => props);
 
 const container = useTemplateRef<HTMLElement>('container');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -62,20 +62,6 @@ const help = computed(() => {
 
   return isCaptured.value ? 'Use W, A, S and D to move, and hold Shift to move faster. Press F to release the mouse.' : 'Click or press F to look around with the mouse.';
 });
-
-/** What the scripts of the map do. They run in the background and can't reach this page. */
-const runScripts = async (map: MapScene) => {
-  const { applyScripts, hasVisibleScripts } = await import('~/utils/map/scripts/apply');
-  if (!hasVisibleScripts(map)) return map;
-
-  try {
-    return await applyScripts(map, loadDetails);
-  } catch (err) {
-    // The map is still complete, except for what the scripts add
-    console.warn('Could not run the scripts of this map', err);
-    return map;
-  }
-};
 
 const show = async () => {
   status.value = 'loading';
