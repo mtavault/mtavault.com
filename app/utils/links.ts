@@ -8,7 +8,17 @@ export const typeLinks = [toTypeLink('map'), toTypeLink('model'), toTypeLink('re
 
 export const browseLink = { label: 'Browse all', to: '/search', icon: 'fas:magnifying-glass' };
 
+export const studioLink = { label: 'Studio', to: '/studio', icon: 'fas:clapperboard' };
+
+export const contentLink = { label: 'My content', to: '/studio/content', icon: 'fas:layer-group' };
+
+export const authorNameLink = { label: 'Request author name', to: '/studio/authors', icon: 'fas:user-pen' };
+
 export const uploadLink = { label: 'Upload', to: '/studio/upload', icon: 'fas:cloud-arrow-up' };
+
+/** For the links in the menus of the header */
+export const menuLinkClass =
+  'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-2 focus-visible:outline-primary';
 
 export const communityLinks = [
   { label: 'Discord', icon: 'fab:discord', to: 'https://discord.gg/WeUrNhG', target: '_blank' as const },

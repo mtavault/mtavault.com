@@ -1,10 +1,12 @@
 <script lang="ts" setup>
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { useMapMenu } from '~/composables/useMapMenu';
-import { browseLink, communityLinks, homeLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
+import { useUserSession } from '~/composables/useUserSession';
+import { browseLink, communityLinks, homeLink, studioLink, supportLink, typeLinks, uploadLink } from '~/utils/links';
 import { typePaths } from '~/utils/resource';
 
 const route = useRoute();
+const { loggedIn } = useUserSession();
 
 const mapGroups = useMapMenu();
 
@@ -22,7 +24,13 @@ const desktopItems = computed<NavigationMenuItem[]>(() => [homeLink, ...typeItem
 const mapChildren = computed<NavigationMenuItem[]>(() => mapGroups.value.map(({ label, icon, links }) => ({ label, icon, type: 'trigger', children: links.map(({ dot, ...link }) => link) })));
 
 const mobileItems = computed<NavigationMenuItem[][]>(() => [
-  [homeLink, ...typeItems.value.map((item) => (item.slot === 'map' ? { ...item, children: mapChildren.value } : item)), { ...browseLink, exactQuery: true }, uploadLink],
+  [
+    homeLink,
+    ...typeItems.value.map((item) => (item.slot === 'map' ? { ...item, children: mapChildren.value } : item)),
+    { ...browseLink, exactQuery: true },
+    ...(loggedIn.value ? [studioLink] : []),
+    uploadLink,
+  ],
   [...communityLinks, supportLink],
 ]);
 
@@ -70,7 +78,8 @@ const isAtTop = computed(() => y.value < 8);
       <!-- Keeps its space, the menu would move otherwise -->
       <AppHeaderSearch class="hidden xl:block" :class="{ invisible: !showSearch }" />
       <UButton v-if="showSearch" to="/search" icon="fas:magnifying-glass" color="neutral" variant="ghost" size="lg" aria-label="Search" class="xl:hidden" />
-      <UButton v-bind="uploadLink" color="neutral" variant="ghost" size="lg" class="max-sm:hidden" />
+      <AppHeaderStudioMenu v-if="loggedIn" class="max-sm:hidden" />
+      <UButton v-else v-bind="uploadLink" color="neutral" variant="ghost" size="lg" class="max-sm:hidden" />
       <AppHeaderUserMenu />
     </template>
   </UHeader>

@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { useAdminSections } from '~/composables/useAdminSections';
 import { useDiscordLogin } from '~/composables/useDiscordLogin';
 import { useUserSession } from '~/composables/useUserSession';
+import { studioLink } from '~/utils/links';
 
 const { $api } = useNuxtApp();
 const { ready, loggedIn, user } = useUserSession();
@@ -31,9 +32,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       to: { name: 'users-username', params: { username: user.value?.username } },
     },
     {
-      label: 'Studio',
-      icon: 'fas:clapperboard',
-      to: '/studio',
+      ...studioLink,
     },
     ...adminItems.value,
   ],

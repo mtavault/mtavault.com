@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { ActivityMetric } from '~/utils/activity';
+import { getChange, type ActivityMetric } from '~/utils/activity';
 
 const props = defineProps<{
   since: string;
@@ -11,12 +11,6 @@ const shownKey = ref(props.metrics[0]!.key);
 const shown = computed(() => props.metrics.find((metric) => metric.key === shownKey.value) ?? props.metrics[0]!);
 
 const tiles = computed(() => props.metrics.map((metric) => ({ ...metric, change: getChange(metric) })));
-
-function getChange({ total, previous }: ActivityMetric) {
-  if (!previous) return undefined;
-
-  return Math.round(((total - previous) / previous) * 100);
-}
 
 const formatDay = (date: string) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 </script>

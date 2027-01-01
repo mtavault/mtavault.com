@@ -93,6 +93,7 @@ useSeoMeta({
               <p v-if="aliases.length">
                 Creates as <span class="font-medium text-toned">{{ aliases.map((author: any) => author.name).join(', ') }}</span>
               </p>
+              <UButton v-if="isMe" to="/studio/content" icon="fas:layer-group" label="Manage uploads" color="neutral" size="xs" class="rounded-full px-2.5" />
               <UButton v-if="isMe" to="/studio/authors" icon="fas:user-pen" label="Author names" color="neutral" size="xs" class="rounded-full px-2.5" />
             </div>
           </div>
