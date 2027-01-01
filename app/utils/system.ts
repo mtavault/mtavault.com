@@ -11,7 +11,7 @@ const formatSpace = (bytes: number) => (bytes >= 1024 * GB ? `${(bytes / 1024 / 
 const jobLabels: Record<string, { label: string; icon: string }> = {
   votes: { label: 'Opening and closing votes', icon: 'fas:check-to-slot' },
   votingPosts: { label: 'Posting votes on Discord', icon: 'fab:discord' },
-  logins: { label: 'Renewing logins', icon: 'fas:key' },
+  logins: { label: 'Discord user refresh', icon: 'fas:key' },
   awards: { label: 'Giving out automatic awards', icon: 'fas:award' },
   cleanup: { label: 'Deleting old abuse entries', icon: 'fas:trash' },
   adminLog: { label: 'Deleting old admin log entries', icon: 'fas:trash' },

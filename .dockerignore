@@ -1,8 +1,16 @@
 node_modules
-README.md
-Dockerfile*
 .git
-.dockerignore
 .gitignore
-LICENSE
+.gitattributes
+.dockerignore
 .vscode
+Dockerfile*
+README.md
+LICENSE
+
+# Settings and passwords, they are given to the container when it starts
+.env*
+
+.nuxt
+.output
+.data
