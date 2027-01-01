@@ -6,6 +6,8 @@ const cookieModal = useState('cookie-modal');
 const config = useRuntimeConfig();
 const { isAvailable } = useLegalDetails();
 
+/** mtavault went online in 2024 */
+const years = `2024–${new Date().getFullYear()}`;
 const version = [config.public.GIT_BRANCH, config.public.GIT_COMMIT, config.public.GIT_DATE].join('.');
 const smallLinks = [rulesLink, ...(isAvailable ? legalLinks : [])];
 const apiLink = { label: 'API', to: '/docs' };
@@ -32,7 +34,7 @@ const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink
       </div>
 
       <div class="mt-6 flex flex-col items-center gap-2 border-t border-default pt-4 text-xs text-muted lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <p>© {{ new Date().getFullYear() }} mtavault.com</p>
+        <p>© {{ years }} mtavault. All rights reserved.</p>
         <p class="opacity-70">{{ version }}</p>
         <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 font-medium lg:justify-end">
           <ULink v-for="link in smallLinks" :key="link.to" raw :to="link.to" class="transition-colors hover:text-highlighted">{{ link.label }}</ULink>
@@ -40,7 +42,9 @@ const footerLinks = [homeLink, ...typeLinks, browseLink, uploadLink, supportLink
         </div>
       </div>
 
-      <p class="mx-auto mt-4 max-w-3xl text-center text-xs text-balance text-muted">Not affiliated with Rockstar Games, <span class="whitespace-nowrap">Take-Two</span> Interactive or the MTA Team.</p>
+      <p class="mx-auto mt-4 max-w-3xl text-center text-xs text-balance text-muted">
+        All uploads belong to their respective authors. Not affiliated with Rockstar Games, <span class="whitespace-nowrap">Take-Two</span> Interactive or the MTA Team.
+      </p>
 
       <div class="mt-4 flex justify-center">
         <!-- The † is only in the extended version of our font, which is 164 KB -->
