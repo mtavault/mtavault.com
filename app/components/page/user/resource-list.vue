@@ -50,14 +50,7 @@ const goToPage = (value: number) => {
         <AppSortMenu v-model="sort" :options="sortItems" />
       </div>
 
-      <div class="flex flex-col gap-2">
-        <template v-if="data">
-          <ResourceCardHorizontal v-for="res in data.data" :key="res.id" :res="res" :class="{ 'opacity-50': isLoading }" />
-        </template>
-        <template v-else>
-          <USkeleton v-for="i in 6" :key="i" class="h-28 rounded-lg sm:h-34" />
-        </template>
-      </div>
+      <ResourceCardList :resources="data?.data" :is-loading="isLoading" :placeholders="6" />
 
       <AppPagination :page="page" :limit="RESOURCE_PAGE_SIZE" :total="total" @update:page="goToPage" />
     </template>

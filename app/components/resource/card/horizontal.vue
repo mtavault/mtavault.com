@@ -1,95 +1,32 @@
 <script lang="ts" setup>
-import { useBlurredCover } from '~/composables/useBlurredCover';
-import { formatFileSize } from '~/utils/format';
-import { typeIcons } from '~/utils/resource';
-import { useFileDownload } from '~/composables/useFileDownload';
+import { typeIcons, typeLabels, type VariantType } from '~/utils/resource';
 
-const props = defineProps<{
+defineProps<{
   res: any;
 }>();
-
-const { downloadFile, downloading } = useFileDownload();
-
-const { coverImage } = useBlurredCover();
-
-const wrapper = useTemplateRef('wrapper');
-const isHovered = useElementHover(wrapper);
-
-const MAX_TAGS = 5;
-const tags = computed<{ tagId: string; isSpecial?: boolean }[]>(() => props.res.tags ?? []);
-const hiddenTags = computed(() => tags.value.slice(MAX_TAGS).map((tag) => tag.tagId));
-
-const size = computed(() => {
-  const version = props.res.versions?.find((v: any) => v.isLatest);
-  if (!version?.size) return;
-
-  return formatFileSize(version.size);
-});
 </script>
 <template>
-  <article
-    ref="wrapper"
-    class="group relative isolate flex min-h-28 items-center gap-4 overflow-hidden rounded-lg border border-default bg-(--surface-solid) py-3 pr-3 pl-36 transition-colors hover:border-accented sm:min-h-34 sm:pr-5 sm:pl-72"
-  >
+  <!-- For small screens, everything else has enough space for the other cards -->
+  <article class="relative flex items-center gap-3 rounded-lg border border-default bg-elevated p-2">
     <!-- Link Overlay -->
     <ResourceLink :id="res.sfu || res.id" :type="res.type" :aria-label="res.name" class="absolute inset-0 z-10 rounded-lg" />
 
-    <!-- Colored by its own cover, like the map page -->
-    <div class="absolute inset-0 -z-10 bg-cover bg-center" :style="{ backgroundImage: coverImage(res) }" />
-    <div class="absolute inset-0 -z-10 bg-linear-to-r from-(--surface-solid)/80 to-(--surface-solid)/90 transition-opacity group-hover:opacity-80" />
-
-    <!-- Cover, fades into the card -->
-    <div class="absolute inset-y-0 left-0 w-36 overflow-hidden mask-r-from-55% mask-r-to-100% sm:w-72">
-      <div class="size-full transition-transform duration-500 group-hover:scale-108">
-        <ResourceThumbnail :resource="res" :width="450" alt="" class="size-full object-cover" />
-      </div>
-      <Transition name="fade">
-        <ResourcePreview v-if="res.previewUrl && isHovered" :src="res.previewUrl" :image="res.previewUrlAlt" class="absolute inset-0 size-full object-cover" />
-      </Transition>
+    <div class="aspect-video w-32 shrink-0 overflow-hidden rounded-md">
+      <ResourceThumbnail :resource="res" :width="450" alt="" class="size-full object-cover" />
     </div>
-    <!-- Difficulty, shown below the authors on small screens -->
-    <ResourceDifficultyBadge v-if="res.difficulty" :difficulty="res.difficulty" class="absolute top-2.5 left-2.5 max-sm:hidden" />
-    <span v-else class="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-black/65 px-2 py-1 text-xs font-medium capitalize max-sm:hidden">
-      <UIcon :name="typeIcons[res.type as keyof typeof typeIcons]" class="size-3" />
-      {{ res.type }}
-    </span>
 
-    <!-- Name, authors & tags -->
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <div class="flex min-w-0 items-center gap-2">
-        <h3 class="truncate text-lg! leading-tight font-semibold text-highlighted" :title="res.name">{{ res.name }}</h3>
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <h3 class="truncate text-base! leading-tight font-semibold text-highlighted">{{ res.name }}</h3>
+      <div v-if="res.authors.length" class="truncate text-sm text-muted">by <ResourceAuthorList :authors="res.authors" plain class="relative z-20" /></div>
+
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <ResourceDifficultyBadge v-if="res.difficulty" :difficulty="res.difficulty" plain />
+        <span v-else class="inline-flex items-center gap-1.5 font-medium text-toned">
+          <UIcon :name="typeIcons[res.type as VariantType]" class="size-3" />
+          {{ typeLabels[res.type as VariantType] }}
+        </span>
         <ResourceStatus :res="res" compact />
       </div>
-      <div class="flex max-h-7 flex-wrap items-center gap-1 overflow-hidden text-sm text-muted">
-        <span class="max-sm:hidden">by</span>
-        <ResourceAuthor v-for="author in res.authors" :key="author.id" :author="author" class="relative z-20" />
-      </div>
-      <ResourceDifficultyBadge :difficulty="res.difficulty" plain class="text-xs sm:hidden" />
-      <div class="hidden flex-wrap gap-1.5 sm:flex" v-if="tags.length">
-        <ResourceTag v-for="tag in tags.slice(0, MAX_TAGS)" :key="tag.tagId" :tag="tag.tagId" :is-special="tag.isSpecial" class="relative z-20" />
-        <span v-if="hiddenTags.length" class="relative z-20 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted" :title="hiddenTags.join(', ')">+{{ hiddenTags.length }}</span>
-      </div>
     </div>
-
-    <!-- Stats, date & size -->
-    <div class="hidden shrink-0 flex-col items-end gap-2 text-sm text-muted tabular-nums md:flex">
-      <ResourceStats :res="res" />
-      <p class="text-xs">
-        <time :datetime="res.createdAt">{{ new Date(res.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC' }) }}</time>
-        <template v-if="size"> • {{ size }}</template>
-      </p>
-    </div>
-
-    <UButton
-      v-if="res.isDownloadable && res.versions?.length"
-      icon="fas:download"
-      color="neutral"
-      size="xl"
-      class="relative z-20 shrink-0 rounded-full p-3 transition-colors group-hover:bg-primary group-hover:text-white hover:bg-primary-600 active:bg-primary-600"
-      :aria-label="`Download ${res.name}`"
-      :loading="downloading"
-      @click="downloadFile(res.id)"
-    />
-    <div class="w-12 shrink-0" v-else />
   </article>
 </template>

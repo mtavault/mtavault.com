@@ -116,16 +116,17 @@ const resetAll = () => {
           description="No results match your search and filters."
           :actions="[{ label: 'Clear search and filters', onClick: resetAll }]"
         />
-        <div v-else class="flex flex-col" :class="isList ? 'raised rounded-xl border border-default bg-elevated p-2' : 'gap-2'">
+        <div v-else-if="isList" class="raised flex flex-col rounded-xl border border-default bg-elevated p-2">
           <template v-if="data">
             <div v-for="res in data.data" :key="res.id" :class="{ 'opacity-50': isLoading }">
-              <slot :res="res"><ResourceCardHorizontal :res="res" /></slot>
+              <slot :res="res" />
             </div>
           </template>
           <template v-else>
-            <USkeleton v-for="i in 12" :key="i" class="rounded-lg" :class="isList ? 'h-14' : 'h-28 sm:h-34'" />
+            <USkeleton v-for="i in 12" :key="i" class="h-14 rounded-lg" />
           </template>
         </div>
+        <ResourceCardList v-else :resources="data?.data" :is-loading="isLoading" :placeholders="12" />
 
         <AppPagination v-if="!error" v-model:limit="limit" :page="page" :total="total" :limits="[RESOURCE_PAGE_SIZE, 48, 96]" @update:page="goToPage" />
       </div>

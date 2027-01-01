@@ -9,9 +9,9 @@ const views = computed(() => ({ icon: 'fas:eye', label: 'Views', value: props.re
 
 const stats = computed(() => {
   // Runners-up of an award come without the others
-  if (!props.res.favs && props.res.downloads === undefined) return [views.value];
+  if (props.res.favCount === undefined && props.res.downloads === undefined) return [views.value];
 
-  return [views.value, { icon: 'fas:download', label: 'Downloads', value: props.res.downloads || 0 }, { icon: 'fas:heart', label: 'Likes', value: props.res.favs?.length || 0 }];
+  return [views.value, { icon: 'fas:download', label: 'Downloads', value: props.res.downloads || 0 }, { icon: 'fas:heart', label: 'Likes', value: props.res.favCount || 0 }];
 });
 </script>
 <template>
