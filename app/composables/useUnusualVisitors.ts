@@ -19,7 +19,12 @@ export type UnusualVisitor = {
   canBlockProgram: boolean;
 };
 
-/** Shared by the sidebar and the list */
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The ones an admin should look at: not blocked, and recent enough to still be active */
+export const getActiveVisitors = (visitors: UnusualVisitor[] = []) => visitors.filter(({ blockedAt, lastAt }) => !blockedAt && Date.now() - new Date(lastAt).getTime() < DAY);
+
+/** Shared by the sidebar, the overview and the list */
 export const useUnusualVisitors = () => {
   const { $api } = useNuxtApp();
 

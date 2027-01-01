@@ -12,6 +12,7 @@ const canOpen = (path: string) => sections.value.some((section) => section.to ==
 
 const canReviewUploads = canOpen('/admin/uploads');
 const canReviewAuthors = canOpen('/admin/authors');
+const canBlockVisitors = canOpen('/admin/abuse');
 
 const [{ data: filters }, linked] = await Promise.all([useAsyncData('resource-filters', () => $api<any>('/resource/filters')), canReviewAuthors ? useLinkedAuthors() : undefined]);
 
@@ -26,7 +27,12 @@ const content = computed(() => [
 </script>
 <template>
   <AppDashboardPanel title="Overview">
-    <PageAdminAttention v-if="canReviewUploads || canReviewAuthors" :can-review-uploads="canReviewUploads" :can-review-authors="canReviewAuthors" />
+    <PageAdminAttention
+      v-if="canReviewUploads || canReviewAuthors || canBlockVisitors"
+      :can-review-uploads="canReviewUploads"
+      :can-review-authors="canReviewAuthors"
+      :can-block-visitors="canBlockVisitors"
+    />
 
     <PageAdminActivity v-if="canReviewUploads" />
 

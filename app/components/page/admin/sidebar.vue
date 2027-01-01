@@ -4,7 +4,7 @@ import { useAdminSections } from '~/composables/useAdminSections';
 import { useAuthorRequests } from '~/composables/useAuthorRequests';
 import { usePendingUploads } from '~/composables/usePendingUploads';
 import { useReports } from '~/composables/useReports';
-import { useUnusualVisitors } from '~/composables/useUnusualVisitors';
+import { getActiveVisitors, useUnusualVisitors } from '~/composables/useUnusualVisitors';
 
 defineProps<{
   collapsed?: boolean;
@@ -19,15 +19,11 @@ const uploads = canOpen('/admin/uploads') ? usePendingUploads().data : undefined
 const reports = canOpen('/admin/reports') ? useReports().data : undefined;
 const visitors = canOpen('/admin/abuse') ? useUnusualVisitors().data : undefined;
 
-const DAY = 24 * 60 * 60 * 1000;
-/** Only the ones that could still be active */
-const activeVisitors = computed(() => visitors?.value?.filter(({ blockedAt, lastAt }) => !blockedAt && Date.now() - new Date(lastAt).getTime() < DAY));
-
 const badges = computed<Record<string, number | undefined>>(() => ({
   '/admin/authors': authorRequests?.value?.length,
   '/admin/uploads': uploads?.value?.total,
   '/admin/reports': reports?.value?.length,
-  '/admin/abuse': activeVisitors.value?.length,
+  '/admin/abuse': getActiveVisitors(visitors?.value).length,
 }));
 
 /** Groups without a section that can be opened are left out */

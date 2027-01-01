@@ -2,19 +2,22 @@
 import { useAuthorRequests } from '~/composables/useAuthorRequests';
 import { usePendingUploads } from '~/composables/usePendingUploads';
 import { useReports } from '~/composables/useReports';
+import { getActiveVisitors, useUnusualVisitors } from '~/composables/useUnusualVisitors';
 
 const props = defineProps<{
   canReviewUploads: boolean;
   canReviewAuthors: boolean;
+  canBlockVisitors: boolean;
 }>();
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_WAITING_DAYS = 7;
 
-const [uploads, reports, requests] = await Promise.all([
+const [uploads, reports, requests, visitors] = await Promise.all([
   props.canReviewUploads ? usePendingUploads() : undefined,
   props.canReviewUploads ? useReports() : undefined,
   props.canReviewAuthors ? useAuthorRequests() : undefined,
+  props.canBlockVisitors ? useUnusualVisitors() : undefined,
 ]);
 
 const getWarning = (since?: string | null) => {
@@ -39,6 +42,9 @@ const oldestRequest = computed(() => requests?.data.value?.map((request) => requ
       </li>
       <li v-if="requests">
         <PageAdminCountRow to="/admin/authors" icon="fas:user-pen" label="Author requests" :count="requests.data.value?.length" :warning="getWarning(oldestRequest)" />
+      </li>
+      <li v-if="visitors">
+        <PageAdminCountRow to="/admin/abuse" icon="fas:ban" label="Visitors with unusual activity" :count="visitors.data.value && getActiveVisitors(visitors.data.value).length" />
       </li>
     </ul>
   </UPageCard>

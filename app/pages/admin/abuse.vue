@@ -22,8 +22,8 @@ const getName = ({ user, program }: UnusualVisitor) => user?.name || program || 
 /** What was unusual, only the ones that happened */
 const getActivities = ({ downloads, views, requests }: UnusualVisitor) =>
   [
-    { icon: 'fas:download', label: 'Bulk downloads', count: downloads, text: formatCount(downloads, 'upload') },
-    { icon: 'fas:eye', label: 'Repeated views', count: views, text: formatCount(views, 'view') },
+    { icon: 'fas:download', label: 'Bulk downloads', count: downloads, text: downloads.toLocaleString('en-US') },
+    { icon: 'fas:eye', label: 'Repeated views', count: views, text: views.toLocaleString('en-US') },
     { icon: 'fas:gauge-high', label: 'Request limit exceeded', count: requests, text: formatCount(requests, 'time') },
   ].filter(({ count }) => count > 0);
 
