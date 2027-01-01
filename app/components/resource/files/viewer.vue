@@ -1,10 +1,12 @@
 <script lang="ts" setup>
+import { useFilesLink } from '~/composables/useFilesLink';
 import type { ModelSource } from '~/composables/useModelFiles';
 import { countLines, prepareCode } from '~/utils/code';
 import { formatCount, formatFileSize } from '~/utils/format';
 import { getFileKind, isModelFile, type ZipFileEntry } from '~/utils/zip-file';
 
-type TextContent = { text?: string; reason?: 'compiled' | 'binary' | 'large' };
+/** The other types load their files themselves */
+type FileContent = { imageUrl?: string; text?: string; reason?: 'compiled' | 'binary' | 'large' };
 
 const props = defineProps<{
   resourceId: string;
@@ -25,25 +27,22 @@ const REASONS = {
 const MAX_FILE_SIZE = 64 * 1024 * 1024;
 
 const { $api } = useNuxtApp();
-const config = useRuntimeConfig();
+const { downloading, download } = useFileDownload();
 const { copy, copied } = useClipboard({ legacy: true });
 
 const kind = computed(() => getFileKind(props.file.path));
-const getUrl = (file: ZipFileEntry, type: 'text' | 'content') =>
-  // Browsers keep the files for a day, the checksum changes the address if the file does
-  `/resource/${props.resourceId}/files/${type}?version=${encodeURIComponent(props.version)}&index=${file.index}&checksum=${file.checksum}`;
-const contentUrl = computed(() => getUrl(props.file, 'content'));
+const link = useFilesLink(() => ({ source: `/resource/${props.resourceId}`, version: props.version }));
+const getFileUrl = () => link.getFileUrl({ index: String(props.file.index) });
+const loadFile = (file = props.file) => link.loadFile({ index: String(file.index) });
 
-const {
-  data: content,
-  error,
-  status,
-  refresh,
-} = useLazyAsyncData(
-  () => `file-${props.resourceId}-${props.version}-${props.file.index}`,
-  () => (kind.value === 'text' ? $api<TextContent>(getUrl(props.file, 'text')) : Promise.resolve<TextContent>({})),
-  { server: false },
-);
+const loadContent = async (): Promise<FileContent> => {
+  if (kind.value === 'image') return { imageUrl: await getFileUrl() };
+  if (kind.value !== 'text') return {};
+
+  return $api<FileContent>(`/resource/${props.resourceId}/files/text`, { query: { version: props.version, index: props.file.index } });
+};
+
+const { data: content, error, status, refresh } = useLazyAsyncData(() => `file-${props.resourceId}-${props.version}-${props.file.index}`, loadContent, { server: false });
 
 const code = computed(() => (content.value?.text === undefined ? undefined : prepareCode(content.value.text)));
 const details = computed(() => [formatFileSize(props.file.size), code.value && formatCount(countLines(code.value), 'line')].filter(Boolean).join(' • '));
@@ -55,11 +54,7 @@ const modelSource = computed<ModelSource>(() => {
   return {
     files,
     path: props.file.path,
-    getUrl: (path) =>
-      getUrl(
-        files.find((file) => file.path === path)!,
-        'content',
-      ),
+    loadFile: (path) => loadFile(files.find((file) => file.path === path)),
   };
 });
 
@@ -89,15 +84,14 @@ const problem = computed(() => {
       />
       <UButton
         v-if="file.canDownload"
-        :to="`${config.public.api}${contentUrl}`"
-        external
-        rel="nofollow"
+        :loading="downloading"
         icon="fas:download"
         aria-label="Download this file"
         title="Download this file"
         color="neutral"
         variant="ghost"
         size="sm"
+        @click="download(getFileUrl)"
       />
     </div>
 
@@ -106,10 +100,10 @@ const problem = computed(() => {
     <UEmpty v-else-if="problem" icon="fas:eye-slash" :title="problem.title" :description="problem.description" class="flex-1" />
 
     <div v-else-if="kind === 'image'" class="flex min-h-0 flex-1 items-center justify-center p-4">
-      <img :src="`${config.public.api}${contentUrl}`" :alt="file.path" class="max-h-full max-w-full object-contain" @error="hasFailed = true" />
+      <img v-if="content?.imageUrl" :src="content.imageUrl" :alt="file.path" class="max-h-full max-w-full object-contain" @error="hasFailed = true" />
     </div>
 
-    <ResourceFilesTextures v-else-if="kind === 'texture'" :url="contentUrl" :path="file.path" class="min-h-0 flex-1" />
+    <ResourceFilesTextures v-else-if="kind === 'texture'" :load-file="loadFile" :path="file.path" class="min-h-0 flex-1" />
 
     <div v-else-if="kind === 'model'" class="flex min-h-0 flex-1 items-center justify-center p-4">
       <LazyModelViewer :source="modelSource" class="max-h-full" @empty="hasFailed = true" />

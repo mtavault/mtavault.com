@@ -17,7 +17,7 @@ const ICONS: [RegExp, string][] = [
 
 export const getExtension = (path: string) => path.match(/\.([^./\\]+)$/)?.[1]?.toLowerCase() ?? '';
 
-/** How a file is shown. The API can only send the ones that are not text. */
+/** How a file is shown */
 export function getFileKind(path: string): 'image' | 'texture' | 'model' | 'text' {
   const extension = getExtension(path);
   if (/^(?:png|jpe?g|gif|webp|bmp)$/.test(extension)) return 'image';

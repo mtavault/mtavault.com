@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, Mesh, type Vector3 } from 'three';
+import { Box3, Group, InstancedMesh, Mesh, type Vector3 } from 'three';
 import { getVehicleName, gtasaVehicles } from '../game/vehicles';
 import { buildModel, disposeModel, getMaterials } from '../model/build';
 import { parseModelFile } from '../model/parser';
@@ -9,10 +9,17 @@ import { applyVehicleLight } from './vehicle-light';
 
 type Options = { loadFile: LoadFile; origin: Vector3; lamps: MapLamps; isWanted: () => boolean; onLoad: () => void };
 
+/** Meters. The height is the one of the roof above the spawnpoint. */
+type VehicleSize = { length: number; height: number };
+
+/** An Infernus, which most maps use */
+const DEFAULT_SIZE: VehicleSize = { length: 4.9, height: 0.6 };
+
 /** Shows the vehicle of every spawnpoint */
 export function createSpawnpoints(spawns: SceneSpawn[]) {
   const group = new Group();
   const models: Group[] = [];
+  const sizes = new Map<number, VehicleSize>();
 
   const add = (model: Group, places: SceneSpawn[], { origin, lamps }: Options) => {
     const matrices = places.map(({ position, rotation }) => toMatrix([...position, ...rotation, 1, 1], 0, origin));
@@ -20,6 +27,9 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
     // The places already turn it to the axes of the browser
     model.rotation.x = 0;
     model.updateMatrixWorld(true);
+
+    const { min, max } = new Box3().setFromObject(model);
+    sizes.set(places[0]!.vehicle, { length: max.y - min.y, height: max.z });
 
     model.traverse((part) => {
       if (!(part instanceof Mesh) || !part.visible) return;
@@ -34,6 +44,9 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
 
   return {
     group,
+
+    /** The usual one until the vehicle is loaded */
+    getSize: (vehicle?: number) => sizes.get(vehicle ?? 0) ?? DEFAULT_SIZE,
 
     async load(options: Options) {
       const vehicles = [...new Set(spawns.map(({ vehicle }) => vehicle))];

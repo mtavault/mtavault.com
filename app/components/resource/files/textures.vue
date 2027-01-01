@@ -4,9 +4,7 @@ import { getExtension } from '~/utils/zip-file';
 
 type NamedTexture = { name: string; image: TextureImage };
 
-const props = defineProps<{ url: string; path: string }>();
-
-const { $api } = useNuxtApp();
+const props = defineProps<{ loadFile: () => Promise<ArrayBuffer>; path: string }>();
 
 const textures = shallowRef<NamedTexture[]>([]);
 /** The one that is shown large */
@@ -14,7 +12,7 @@ const opened = shallowRef<NamedTexture>();
 const status = ref<'loading' | 'ready' | 'error'>('loading');
 
 const load = async (): Promise<NamedTexture[]> => {
-  const [{ parseModelFile }, buffer] = await Promise.all([import('~/utils/model/parser'), $api<ArrayBuffer>(props.url, { responseType: 'arrayBuffer' })]);
+  const [{ parseModelFile }, buffer] = await Promise.all([import('~/utils/model/parser'), props.loadFile()]);
   if (getExtension(props.path) === 'dds') return [{ name: props.path.split('/').at(-1)!, image: await parseModelFile('dds', buffer) }];
 
   const images = await parseModelFile('txd', buffer);

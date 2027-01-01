@@ -34,7 +34,7 @@ const take = async () => {
   <UModal v-model:open="isOpen" title="Take from 3D view" :description="`${help} ${description}`" :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }">
     <template #body>
       <LazyMapViewer v-if="isMap" ref="viewer" :source="source.url" active />
-      <ModelViewer v-else ref="viewer" :source="`${source.url}/files`" still />
+      <ModelViewer v-else ref="viewer" :source="source.url" still />
     </template>
     <template #footer>
       <p v-if="note" class="mr-auto text-sm text-muted tabular-nums" aria-live="polite">{{ note }}</p>

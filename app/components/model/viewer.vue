@@ -8,7 +8,7 @@ import type { TextureImage } from '~/utils/model/txd';
 import type { ModelViewer } from '~/utils/model/viewer';
 
 const props = defineProps<{
-  /** An address that lists the files of a model, or a single model */
+  /** Where the API has the model, like `/resource/:id`, or a single model */
   source: string | ModelSource;
   /** Doesn't turn the model on its own */
   still?: boolean;

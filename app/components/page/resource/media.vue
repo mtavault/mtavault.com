@@ -64,7 +64,7 @@ const canDrag = (_: unknown, event: MouseEvent | TouchEvent) => hasMultiple.valu
           <LazyMapViewer v-if="isSceneOpened" :active="index > 0" :key="latestVersion" :source="`/resource/${resource.id}`" :version="latestVersion" />
           <div v-else class="size-full rounded-lg bg-elevated" />
         </template>
-        <LazyModelViewer v-else-if="item.type === 'scene'" :key="latestVersion" :source="`/resource/${resource.id}/files`" @empty="emit('empty')" />
+        <LazyModelViewer v-else-if="item.type === 'scene'" :key="latestVersion" :source="`/resource/${resource.id}`" @empty="emit('empty')" />
         <template v-else-if="item.type === 'video'">
           <PageResourceVideo v-if="index === current" :resource-id="resource.id" :video-id="resource.videoID" />
           <PageResourceMediaVideoImage v-else :resource-id="resource.id" :width="1280" />

@@ -21,13 +21,13 @@ export const useFileDownload = () => {
   /** Until the browser takes over, which then shows the progress */
   const downloading = ref(false);
 
-  const downloadFile = async (id: string, version?: string) => {
+  const download = async (getUrl: () => Promise<string>) => {
     if (downloading.value) return;
 
     downloading.value = true;
 
     try {
-      const { url } = await $api<{ url: string }>(`/resource/${id}/download`, { query: { version } });
+      const url = await getUrl();
 
       // Errors inside of the frame would not be visible
       await $fetch(url, { method: 'HEAD' });
@@ -44,8 +44,16 @@ export const useFileDownload = () => {
     }
   };
 
+  const downloadFile = (id: string, version?: string) =>
+    download(async () => {
+      const { url } = await $api<{ url: string }>(`/resource/${id}/download`, { query: { version } });
+
+      return url;
+    });
+
   return {
     downloading,
+    download,
     downloadFile,
   };
 };

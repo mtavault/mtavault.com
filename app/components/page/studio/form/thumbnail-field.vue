@@ -80,7 +80,7 @@ const onFilePicked = () => {
   if (fileInput.value) fileInput.value.value = '';
 };
 
-const { captureModel } = useModelFiles(() => `${props.photoSource!.url}/files`);
+const { captureModel } = useModelFiles(() => props.photoSource!.url);
 const isViewOpen = ref(false);
 
 /** Only a suggestion, so nothing is shown if it doesn't work */

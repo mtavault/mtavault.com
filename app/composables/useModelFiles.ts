@@ -1,3 +1,4 @@
+import { useFilesLink } from '~/composables/useFilesLink';
 import { DEFAULT_SCENERY } from '~/utils/model/scenery';
 import { areSkins, findSkins, getFileName, getModelLabels, sortModels, toSkins, type ModelFile, type ModelSkin } from '~/utils/model/skins';
 
@@ -5,7 +6,7 @@ import { areSkins, findSkins, getFileName, getModelLabels, sortModels, toSkins, 
 export type ModelEntry = { path: string; name: string; label: string; size: number; skins: ModelSkin[] };
 
 /** One model out of a list of files that is already loaded */
-export type ModelSource = { files: ModelFile[]; path: string; getUrl: (path: string) => string };
+export type ModelSource = { files: ModelFile[]; path: string; loadFile: (path: string) => Promise<ArrayBuffer> };
 
 /** Has the shape of a photo, which is larger */
 const PREVIEW_SIZE = { width: 640, height: 360 };
@@ -15,18 +16,16 @@ export const MAX_AUTO_LOAD_SIZE = 35 * 1024 * 1024;
 
 const isType = (file: ModelFile, type: string) => file.path.toLowerCase().endsWith(`.${type}`);
 
-/** Reads the 3D files of an upload, the API takes them out of the zip. The source is an address that lists the files of a model, or a single one. */
+/** Reads the 3D files of an upload, which are inside of its zip. The source is where the API has the upload, like `/resource/:id`, or a single model. */
 export const useModelFiles = (getSource: () => string | ModelSource) => {
   const { $api } = useNuxtApp();
   /** Models and textures of the game. The address can end with a slash. */
   const gameFilesUrl = `${useRuntimeConfig().public.cdn.replace(/\/$/, '')}/.sa-models`;
-  /** Browsers keep the files for a day, a new version of a file needs another address */
-  const checksums = new Map<string, number | undefined>();
+  const link = useFilesLink(() => ({ source: getSource() as string }));
 
   const getModels = async (): Promise<ModelEntry[]> => {
     const source = getSource();
-    const files = typeof source === 'string' ? await $api<ModelFile[]>(source) : source.files;
-    for (const { path, checksum } of files) checksums.set(path, checksum);
+    const files = typeof source === 'string' ? await $api<ModelFile[]>(`${source}/files`) : source.files;
 
     const models = sortModels(files.filter((file) => isType(file, 'dff')));
     const textures = files.filter((file) => isType(file, 'txd'));
@@ -46,9 +45,9 @@ export const useModelFiles = (getSource: () => string | ModelSource) => {
 
   const readFile = (path: string) => {
     const source = getSource();
-    if (typeof source !== 'string') return $api<ArrayBuffer>(source.getUrl(path), { responseType: 'arrayBuffer' });
+    if (typeof source !== 'string') return source.loadFile(path);
 
-    return $api<ArrayBuffer>(`${source}/content`, { query: { path, checksum: checksums.get(path) }, responseType: 'arrayBuffer' });
+    return link.loadFile({ path });
   };
 
   const readTextures = async (path: string) => {

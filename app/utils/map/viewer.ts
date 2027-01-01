@@ -10,14 +10,15 @@ import { getDarkness } from './light';
 import { loadModels } from './load-models';
 import { createMarkers } from './markers';
 import { createPickups } from './pickups';
-import { PLACE_SIZE, toView } from './places';
+import { PLACE_SIZE, toMatrix, toView } from './places';
 import { createReflections } from './reflections';
 import { createScriptMarkers, describeExit, describeScriptMarker } from './script-markers';
 import { createSpawnpoints, describeSpawn } from './spawnpoints';
 import { createSurroundings } from './surroundings';
 import type { LoadFile, MapScene, PickedObject, Position, SceneLook, SceneSpawn, ScriptMarker } from './types';
 
-const FIELD_OF_VIEW = 65;
+/** The game shows 70 degrees from left to right, this is the same from top to bottom */
+const FIELD_OF_VIEW = 43;
 const MAX_PIXEL_RATIO = 2;
 /** Shows what is hidden in the dark */
 const BRIGHT_EXPOSURE = 3;
@@ -37,9 +38,14 @@ const REPEAT = 1;
 /** Meters above the first spawnpoint, where the reflections of the vehicles are taken */
 const REFLECTION_HEIGHT = 1;
 
-/** Meters behind and above the spawnpoint, or the destination of a teleport */
-const START_DISTANCE = 14;
-const START_HEIGHT = 5;
+/** Like the camera of the game, which follows further behind a longer vehicle. In meters. */
+const FOLLOW_DISTANCE = 4.5;
+/** Above the roof */
+const FOLLOW_HEIGHT = 0.5;
+/** How far the camera looks down */
+const FOLLOW_ANGLE = MathUtils.degToRad(8);
+/** A steeper vehicle would turn the whole view */
+const MAX_SLOPE = MathUtils.degToRad(35);
 
 /** Objects at the edge of the view are further away than the fog reaches, which only counts straight ahead */
 const EDGE_DISTANCE = 1.65;
@@ -125,12 +131,17 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
   const controls = createFlyControls(camera, canvas, { onChange: requestRender, onClick: pick, onCapture });
 
-  /** From behind a car at this place */
+  /** From behind a vehicle at this place, which is the one of the first spawnpoint */
   const showPlace = (place: Vector3, forward: Vector3) => {
-    const position = place.clone().addScaledVector(forward, -START_DISTANCE);
-    position.y += START_HEIGHT;
+    const { length, height } = spawnpoints.getSize(map.spawns[0]?.vehicle);
+    const target = place.clone();
+    target.y += height + FOLLOW_HEIGHT;
 
-    controls.setView(position, place.clone().addScaledVector(forward, START_DISTANCE));
+    const heading = Math.atan2(forward.x, forward.z);
+    const slope = MathUtils.clamp(Math.asin(MathUtils.clamp(forward.y, -1, 1)), -MAX_SLOPE, MAX_SLOPE);
+    const direction = new Vector3().setFromSphericalCoords(1, Math.PI / 2 - slope + FOLLOW_ANGLE, heading);
+
+    controls.setView(target.clone().addScaledVector(direction, -length - FOLLOW_DISTANCE), target);
   };
 
   const setLook = (look: SceneLook) => {
@@ -138,11 +149,27 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     requestRender();
   };
 
+  /** Until the visitor moves */
+  let startView: ReturnType<FlyControls['getView']> | undefined;
+
+  const showStart = () => {
+    showPlace(new Vector3(), getForward(map.spawns[0]?.rotation));
+    startView = controls.getView();
+  };
+
   const resetView = () => {
     setLook(map.look);
-    showPlace(new Vector3(), getForward(map.spawns[0]?.rotation));
+    showStart();
   };
   resetView();
+
+  /** Only now, the size of the vehicle is known */
+  const onVehicle = () => {
+    const { position, target } = controls.getView();
+    if (startView?.position.equals(position) && startView.target.equals(target)) showStart();
+
+    requestRender();
+  };
 
   const isMoving = (time: number) => pickups.isTurning() || (isAnimated && time - lastRender >= WATER_INTERVAL && surroundings.sea.isInSight(camera.position));
 
@@ -236,7 +263,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       let missingObjects = 0;
 
       const isWanted = () => !isDisposed;
-      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, isWanted, onLoad: requestRender })];
+      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, isWanted, onLoad: onVehicle })];
 
       await loadModels(models, {
         loadFile,
@@ -337,12 +364,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 /** The spawnpoint, or any object if there is none */
 const getStart = ({ spawns, models }: MapScene): [number, number, number] => spawns[0]?.position ?? ((models[0]?.places.slice(0, 3) ?? [0, 0, 0]) as [number, number, number]);
 
-/** Where a car looks, only to the sides */
-function getForward([, , turn]: Position = [0, 0, 0]) {
-  const angle = MathUtils.degToRad(turn);
-
-  return new Vector3(-Math.sin(angle), 0, -Math.cos(angle));
-}
+/** Where a vehicle looks, also up or down a slope */
+const getForward = (rotation: Position = [0, 0, 0]) => new Vector3(0, 1, 0).transformDirection(toMatrix([0, 0, 0, ...rotation, 1, 1], 0, new Vector3()));
 
 /** Where the camera looks, only to the sides */
 function getHeading(camera: PerspectiveCamera) {
