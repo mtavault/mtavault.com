@@ -54,6 +54,7 @@ useViewCounter(data.value);
     <div class="flex flex-col items-start gap-4 lg:grid lg:grid-cols-12 lg:gap-x-6">
       <div class="flex min-w-0 flex-col gap-4 max-lg:w-full md:py-4 lg:col-span-8 xl:col-span-9">
         <ResourceReviewBar />
+        <PageResourceVotes v-if="type === 'map'" :resource-id="data.id" />
 
         <PageResourceMedia :resource="data" :has-scene="hasScene" @empty="isSceneEmpty = true" />
 
