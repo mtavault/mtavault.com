@@ -32,6 +32,7 @@ const changeFields: Record<string, { label: string; values?: Record<string, stri
   authors: { label: 'Authors' },
   gamemode: { label: 'Gamemode', values: gamemodeLabels },
   difficulty: { label: 'Difficulty', values: difficultyLabels },
+  song: { label: 'Music' },
   resourceType: { label: 'Kind', values: scriptTypeLabels },
   variants: { label: 'Replaced models' },
   tags: { label: 'Tags' },

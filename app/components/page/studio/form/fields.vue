@@ -74,6 +74,8 @@ const photoSource = computed<PhotoSource | undefined>(() => (props.type === 'res
 
             <PageStudioFormReplacedModels v-else-if="form.variants?.length" v-model="form.variants" />
 
+            <PageStudioFormSongFields v-if="form.song" v-model="form.song" :is-new="isNew" />
+
             <UFormField label="Tags" name="tags" :hint="`${form.tags.length} / ${MAX_TAGS}`">
               <PageStudioFormTagSelect v-model="form.tags" :tags="tags" />
             </UFormField>

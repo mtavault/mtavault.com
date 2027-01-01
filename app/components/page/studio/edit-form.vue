@@ -2,7 +2,7 @@
 import { useAbility } from '@casl/vue';
 import type { UploadAuthor } from '~/composables/useResourceUpload';
 import { showFirstError } from '~/utils/form-error';
-import { MAX_URL_LENGTH, toDay, isValidReleaseDate, isValidUrlName, getAuthorBody, validateResourceForm, type ResourceForm } from '~/utils/resource-form';
+import { MAX_URL_LENGTH, toDay, isValidReleaseDate, isValidUrlName, getAuthorBody, toSongForm, validateResourceForm, type ResourceForm } from '~/utils/resource-form';
 import { useResource } from '~/composables/useResource';
 import { useResourceTags } from '~/composables/useResourceTags';
 import { getYoutubeId } from '~/utils/youtube';
@@ -28,6 +28,7 @@ const getSaved = (): ResourceForm => ({
   gallery: [...(data.value.gallery ?? [])] as string[],
   gamemode: data.value.gamemode as string,
   difficulty: data.value.difficulty as string,
+  song: data.value.type === 'map' ? toSongForm(data.value.song) : undefined,
   resourceType: data.value.resourceType as string,
   // Copied, the fields must not change the loaded resource
   variants: data.value.variants?.map((variant: { path: string; objectId: number }) => ({ ...variant })) as ResourceForm['variants'],

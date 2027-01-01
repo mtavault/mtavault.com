@@ -8,9 +8,20 @@ export const MAX_SUMMARY_LENGTH = 200;
 export const MAX_CONTENT_LENGTH = 10_000;
 export const MAX_TAGS = 10;
 export const MAX_TAG_LENGTH = 30;
+export const MAX_SONG_TEXT_LENGTH = 150;
 export const MAX_URL_LENGTH = 80;
 /** The API checks this too */
 export const MAX_GALLERY_IMAGES = 12;
+
+/** Details that were only detected automatically are not confirmed */
+export type SongForm = { title: string; artist: string; isConfirmed: boolean };
+
+export const toSongForm = (song?: { title: string; artist: string | null; isConfirmed?: boolean } | null): SongForm => ({
+  title: song?.title ?? '',
+  artist: song?.artist ?? '',
+  // Without a song there is nothing to confirm
+  isConfirmed: song ? (song.isConfirmed ?? false) : true,
+});
 
 /** Everything an author can change, used to create and to edit */
 export type ResourceForm = {
@@ -32,6 +43,7 @@ export type ResourceForm = {
   /** Only for maps */
   gamemode?: string;
   difficulty?: string;
+  song?: SongForm;
   /** Only for resources */
   resourceType?: string;
   /** Only for models, every file with the id of the model it replaces */
@@ -78,6 +90,7 @@ export function validateResourceForm(form: ResourceForm, type: VariantType) {
     if (!objectId) errors.push({ name: `variants.${index}.objectId`, message: 'Enter the id of the model it replaces' });
   }
 
+  if (form.song?.artist.trim() && !form.song.title.trim()) errors.push({ name: 'song.title', message: 'Enter the title of the song' });
   if (!form.name.trim()) errors.push({ name: 'name', message: `Your ${type} needs a name` });
   if (form.video.trim() && !getYoutubeId(form.video)) errors.push({ name: 'video', message: 'This is not a YouTube link' });
   if (form.content.length > MAX_CONTENT_LENGTH) errors.push({ name: 'content', message: `The description must not exceed ${MAX_CONTENT_LENGTH} characters` });

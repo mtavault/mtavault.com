@@ -25,6 +25,12 @@ const searchLink = (query: Record<string, string>) => ({ path: '/search', query:
     </ULink>
   </PageResourceDataRow>
 
+  <PageResourceDataRow v-if="resource.song" icon="fas:music" label="Music">
+    <span class="block">{{ resource.song.title }}</span>
+    <span v-if="resource.song.artist" class="block text-xs font-normal text-muted">{{ resource.song.artist }}</span>
+    <span v-if="!resource.song.isConfirmed" title="Detected automatically and not checked yet" class="block text-xs font-normal text-dimmed">Not confirmed</span>
+  </PageResourceDataRow>
+
   <PageResourceDataRow v-if="resource.meta?.total_objects" icon="fas:cubes" label="Objects">
     <span class="tabular-nums">{{ resource.meta.total_objects.toLocaleString('en-US') }}</span>
   </PageResourceDataRow>

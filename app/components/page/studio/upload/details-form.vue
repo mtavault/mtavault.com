@@ -2,7 +2,7 @@
 import { formatFileSize } from '~/utils/format';
 import { showFirstError } from '~/utils/form-error';
 import type { ResourceUpload, UploadAuthor } from '~/composables/useResourceUpload';
-import { toDay, isValidReleaseDate, validateResourceForm, getAuthorBody, type ResourceForm } from '~/utils/resource-form';
+import { toDay, isValidReleaseDate, validateResourceForm, getAuthorBody, toSongForm, type ResourceForm } from '~/utils/resource-form';
 import { useUserSession } from '~/composables/useUserSession';
 import { rulesLink } from '~/utils/links';
 import { getYoutubeId } from '~/utils/youtube';
@@ -39,6 +39,7 @@ const form = ref<ResourceForm>({
   gallery: [],
   gamemode: suggestion.gamemode,
   difficulty: undefined,
+  song: type === 'map' ? toSongForm(suggestion.song) : undefined,
   resourceType: suggestion.resourceType,
   variants: suggestModelIds(props.upload.modelPaths ?? [], props.upload.models ?? []),
   tags: [],
