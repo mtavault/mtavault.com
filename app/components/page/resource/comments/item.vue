@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { formatTimeAgo } from '~/utils/format';
 import type { Comment, CommentPage } from '~/utils/comment';
+import { commentReportReasons } from '~/utils/report';
 import { useCommentList } from '~/composables/useCommentList';
 import { useUserSession } from '~/composables/useUserSession';
 
@@ -122,9 +123,24 @@ const remove = async () => {
   }
 };
 
+const isReporting = ref(false);
+/** Hardly ever needed, so the dialog is only created when it's opened */
+const hasReportDialog = ref(false);
+
+const openReport = () => {
+  if (!hasLogin('report this')) return;
+
+  hasReportDialog.value = true;
+  isReporting.value = true;
+};
+
+const sendReport = (report: { reason: string; message: string }) => $api(`/comment/${comment.value.id}/report`, { method: 'POST', body: report });
+
 const menuItems = computed(() => [
   ...(comment.value.canEdit ? [{ label: 'Edit', icon: 'fas:pen', onSelect: () => (isEditing.value = true) }] : []),
-  ...(comment.value.canDelete ? [{ label: 'Delete', icon: 'fas:trash', color: 'error' as const, onSelect: () => (isConfirming.value = true) }] : []),
+  ...(comment.value.canDelete
+    ? [{ label: 'Delete', icon: 'fas:trash', color: 'error' as const, onSelect: () => (isConfirming.value = true) }]
+    : [{ label: 'Report', icon: 'fas:flag', onSelect: openReport }]),
 ]);
 </script>
 <template>
@@ -160,7 +176,7 @@ const menuItems = computed(() => [
           @click="toggleLike"
         />
         <UButton label="Reply" :aria-label="`Reply to ${name}`" color="neutral" variant="ghost" size="sm" class="text-muted" @click="isReply ? emit('reply') : openReply()" />
-        <UDropdownMenu v-if="menuItems.length" :items="menuItems" :content="{ align: 'start' }">
+        <UDropdownMenu :items="menuItems" :content="{ align: 'start' }">
           <UButton icon="fas:ellipsis" :aria-label="`Options for the comment of ${name}`" color="neutral" variant="ghost" size="sm" class="text-muted" />
         </UDropdownMenu>
       </div>
@@ -218,5 +234,6 @@ const menuItems = computed(() => [
       :loading="isDeleting"
       @confirm="remove"
     />
+    <AppReportModal v-else-if="hasReportDialog" v-model:open="isReporting" :title="`Report the comment of ${name}`" :reasons="commentReportReasons" :send="sendReport" />
   </article>
 </template>

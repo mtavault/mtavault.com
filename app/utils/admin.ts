@@ -4,6 +4,7 @@ import { FULL_ACCESS } from './role';
 export const adminSections = [
   { group: 'Moderation', label: 'Uploads', icon: 'fas:cloud-arrow-up', to: '/admin/uploads', subjects: ['map', 'resource', 'model'] },
   { group: 'Moderation', label: 'Reports', icon: 'fas:flag', to: '/admin/reports', subjects: ['map', 'resource', 'model'] },
+  { group: 'Moderation', label: 'Comments', icon: 'fas:comments', to: '/admin/comments', subjects: ['comment'] },
   { group: 'Moderation', label: 'Authors', icon: 'fas:user-pen', to: '/admin/authors', subjects: ['author'] },
 
   { group: 'Content', label: 'Problems', icon: 'fas:triangle-exclamation', to: '/admin/problems', subjects: ['map', 'resource', 'model'] },
@@ -15,6 +16,7 @@ export const adminSections = [
   { group: 'Administration', label: 'Abuse', icon: 'fas:ban', to: '/admin/abuse', subjects: [FULL_ACCESS] },
   { group: 'Administration', label: 'Live requests', icon: 'fas:wave-pulse', to: '/admin/requests', subjects: [FULL_ACCESS] },
   { group: 'Administration', label: 'System', icon: 'fas:heart-pulse', to: '/admin/system', subjects: [FULL_ACCESS] },
+  { group: 'Administration', label: 'Admin log', icon: 'fas:clipboard-list', to: '/admin/log', subjects: [FULL_ACCESS] },
   { group: 'Administration', label: 'Settings', icon: 'fas:gear', to: '/admin/settings', subjects: [FULL_ACCESS] },
 ];
 

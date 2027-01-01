@@ -1,3 +1,5 @@
+import type { VariantType } from './resource';
+
 export const MAX_COMMENT_LENGTH = 1000;
 
 export type CommentUser = { id: string; username: string; displayName?: string | null; avatarUrl: string | null };
@@ -18,6 +20,12 @@ export type Comment = {
   isAuthor: boolean;
   canEdit: boolean;
   canDelete: boolean;
+};
+
+/** For lists with the comments of different uploads */
+export type CommentPreview = Pick<Comment, 'id' | 'text' | 'mentions' | 'createdAt' | 'user'> & {
+  isReply?: boolean;
+  resource: { id: string; name: string; type: VariantType; sfu: string } | null;
 };
 
 export type CommentPage = { data: Comment[]; hasMore: boolean };

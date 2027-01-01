@@ -1,9 +1,8 @@
-import type { ReportReason } from '~/utils/report';
 import type { UploadSummary } from '~/utils/resource';
 
 export type Report = {
   id: string;
-  reason: ReportReason;
+  reason: string;
   message: string | null;
   createdAt: string;
   user: { username: string; displayName: string; avatarUrl: string | null } | null;

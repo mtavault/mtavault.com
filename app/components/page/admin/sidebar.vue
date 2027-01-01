@@ -2,6 +2,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui';
 import { useAdminSections } from '~/composables/useAdminSections';
 import { useAuthorRequests } from '~/composables/useAuthorRequests';
+import { useCommentReports } from '~/composables/useCommentReports';
 import { usePendingUploads } from '~/composables/usePendingUploads';
 import { useReports } from '~/composables/useReports';
 import { getRecentErrors, useSystemHealth } from '~/composables/useSystemHealth';
@@ -19,6 +20,7 @@ const canOpen = (path: string) => sections.value.some((section) => section.to ==
 const authorRequests = canOpen('/admin/authors') ? useAuthorRequests().data : undefined;
 const uploads = canOpen('/admin/uploads') ? usePendingUploads().data : undefined;
 const reports = canOpen('/admin/reports') ? useReports().data : undefined;
+const comments = canOpen('/admin/comments') ? useCommentReports().data : undefined;
 const visitors = canOpen('/admin/abuse') ? useUnusualVisitors().data : undefined;
 const health = canOpen('/admin/system') ? useSystemHealth().data : undefined;
 
@@ -26,6 +28,7 @@ const badges = computed<Record<string, number | undefined>>(() => ({
   '/admin/authors': authorRequests?.value?.length,
   '/admin/uploads': uploads?.value?.total,
   '/admin/reports': reports?.value?.length,
+  '/admin/comments': comments?.value?.length,
   '/admin/abuse': getActiveVisitors(visitors?.value).length,
   '/admin/system': health?.value ? getSystemProblems(health.value).length + getRecentErrors(health.value).length : undefined,
 }));

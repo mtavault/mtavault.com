@@ -14,6 +14,7 @@ const jobLabels: Record<string, { label: string; icon: string }> = {
   logins: { label: 'Renewing logins', icon: 'fas:key' },
   awards: { label: 'Giving out automatic awards', icon: 'fas:award' },
   cleanup: { label: 'Deleting old abuse entries', icon: 'fas:trash' },
+  adminLog: { label: 'Deleting old admin log entries', icon: 'fas:trash' },
 };
 
 const getDriveCheck = (id: string, label: string, { status, free, total }: SystemDrive): SystemCheck => {

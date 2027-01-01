@@ -11,6 +11,7 @@ const sections = useAdminSections();
 const canOpen = (path: string) => sections.value.some((section) => section.to === path);
 
 const canReviewUploads = canOpen('/admin/uploads');
+const canReviewComments = canOpen('/admin/comments');
 const canReviewAuthors = canOpen('/admin/authors');
 const canBlockVisitors = canOpen('/admin/abuse');
 const canSeeSystem = canOpen('/admin/system');
@@ -29,8 +30,9 @@ const content = computed(() => [
 <template>
   <AppDashboardPanel title="Overview">
     <PageAdminAttention
-      v-if="canReviewUploads || canReviewAuthors || canBlockVisitors || canSeeSystem"
+      v-if="canReviewUploads || canReviewComments || canReviewAuthors || canBlockVisitors || canSeeSystem"
       :can-review-uploads="canReviewUploads"
+      :can-review-comments="canReviewComments"
       :can-review-authors="canReviewAuthors"
       :can-block-visitors="canBlockVisitors"
       :can-see-system="canSeeSystem"

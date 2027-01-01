@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useAuthorRequests } from '~/composables/useAuthorRequests';
+import { useCommentReports } from '~/composables/useCommentReports';
 import { usePendingUploads } from '~/composables/usePendingUploads';
 import { useReports } from '~/composables/useReports';
 import { getRecentErrors, useSystemHealth } from '~/composables/useSystemHealth';
@@ -8,6 +9,7 @@ import { getSystemProblems } from '~/utils/system';
 
 const props = defineProps<{
   canReviewUploads: boolean;
+  canReviewComments: boolean;
   canReviewAuthors: boolean;
   canBlockVisitors: boolean;
   canSeeSystem: boolean;
@@ -16,9 +18,10 @@ const props = defineProps<{
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_WAITING_DAYS = 7;
 
-const [uploads, reports, requests, visitors] = await Promise.all([
+const [uploads, reports, comments, requests, visitors] = await Promise.all([
   props.canReviewUploads ? usePendingUploads() : undefined,
   props.canReviewUploads ? useReports() : undefined,
+  props.canReviewComments ? useCommentReports() : undefined,
   props.canReviewAuthors ? useAuthorRequests() : undefined,
   props.canBlockVisitors ? useUnusualVisitors() : undefined,
 ]);
@@ -36,7 +39,10 @@ const getWarning = (since?: string | null) => {
   return days > MAX_WAITING_DAYS ? `Waiting for ${days} days` : undefined;
 };
 
-const oldestReport = computed(() => reports?.data.value?.flatMap((upload) => upload.reports.map((report) => report.createdAt)).sort()[0]);
+const getOldest = (reported?: { reports: { createdAt: string }[] }[]) => reported?.flatMap(({ reports }) => reports.map((report) => report.createdAt)).sort()[0];
+
+const oldestReport = computed(() => getOldest(reports?.data.value));
+const oldestCommentReport = computed(() => getOldest(comments?.data.value));
 const oldestRequest = computed(() => requests?.data.value?.map((request) => request.requestedAt).sort()[0]);
 </script>
 <template>
@@ -47,6 +53,9 @@ const oldestRequest = computed(() => requests?.data.value?.map((request) => requ
       </li>
       <li v-if="reports">
         <PageAdminCountRow to="/admin/reports" icon="fas:flag" label="Reported uploads" :count="reports.data.value?.length" :warning="getWarning(oldestReport)" />
+      </li>
+      <li v-if="comments">
+        <PageAdminCountRow to="/admin/comments" icon="fas:comments" label="Reported comments" :count="comments.data.value?.length" :warning="getWarning(oldestCommentReport)" />
       </li>
       <li v-if="requests">
         <PageAdminCountRow to="/admin/authors" icon="fas:user-pen" label="Author requests" :count="requests.data.value?.length" :warning="getWarning(oldestRequest)" />

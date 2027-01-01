@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useReports, type ReportedUpload } from '~/composables/useReports';
-import { formatTimeAgo } from '~/utils/format';
 import { reportReasons } from '~/utils/report';
 
 definePageMeta({ layout: 'admin', middleware: 'admin' });
@@ -46,25 +45,7 @@ const close = async ({ resource, reports }: ReportedUpload, status: 'resolved' |
               <UButton :to="`/studio/content/${upload.resource.id}`" icon="fas:pen" color="neutral" size="sm" title="Edit" :aria-label="`Edit ${upload.resource.name}`" />
             </div>
 
-            <ul class="flex flex-col gap-4 border-t border-default pt-4">
-              <li v-for="report in upload.reports" :key="report.id" class="flex flex-col gap-2 text-sm">
-                <div class="flex flex-wrap items-center gap-2 text-muted">
-                  <UBadge
-                    :label="reportReasons[report.reason].label"
-                    :icon="reportReasons[report.reason].icon"
-                    :color="report.reason === 'malicious' ? 'error' : 'warning'"
-                    variant="soft"
-                    class="rounded-full px-2.5"
-                  />
-                  by
-                  <ResourceAuthor v-if="report.user" :author="{ name: report.user.displayName || report.user.username, username: report.user.username, avatarUrl: report.user.avatarUrl }" />
-                  <span v-else>Unknown user</span>
-                  <time :datetime="report.createdAt" :title="new Date(report.createdAt).toLocaleString('en-US')">{{ formatTimeAgo(report.createdAt) }}</time>
-                </div>
-
-                <p v-if="report.message" class="wrap-anywhere whitespace-pre-line text-toned">{{ report.message }}</p>
-              </li>
-            </ul>
+            <PageAdminReportList :reports="upload.reports" :reasons="reportReasons" />
 
             <div class="flex justify-end gap-2">
               <UButton label="Dismiss" icon="fas:xmark" color="neutral" :disabled="!!closingId" @click="close(upload, 'dismissed')" />
