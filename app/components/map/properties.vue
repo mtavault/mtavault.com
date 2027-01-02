@@ -8,10 +8,10 @@ const isCopied = (value: string) => copied.value && text.value === value;
 </script>
 <template>
   <!-- The wheel would move the camera -->
-  <div class="min-h-0 overflow-y-auto overscroll-contain border-b border-white/10 px-3 py-2" role="region" aria-label="Properties" tabindex="0" @wheel.stop>
+  <div class="min-h-0 overflow-y-auto overscroll-contain border-b border-default px-3 py-2" role="region" aria-label="Properties" tabindex="0" @wheel.stop>
     <dl class="grid grid-cols-[auto_1fr] gap-x-4">
       <template v-for="{ label, value, canCopy } in props.picked.properties" :key="label">
-        <dt class="py-1 whitespace-nowrap text-white/70">{{ label }}</dt>
+        <dt class="py-1 whitespace-nowrap text-muted">{{ label }}</dt>
         <dd class="flex min-w-0 items-center justify-between gap-2 tabular-nums">
           <span class="py-1 break-words whitespace-pre-line">{{ value }}</span>
           <UButton

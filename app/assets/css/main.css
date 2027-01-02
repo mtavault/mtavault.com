@@ -84,6 +84,11 @@
   @apply bg-linear-to-b from-white/3 to-transparent shadow-lg shadow-black/25 inset-shadow-[0_1px_0_rgb(255_255_255/0.07)];
 }
 
+/* Controls on top of a 3D view, the same surface as menus */
+@utility scene-panel {
+  @apply rounded-lg bg-(--surface-solid) shadow-lg ring shadow-black/40 ring-accented;
+}
+
 /* Tailwind keeps the default arrow on buttons */
 @layer base {
   button:not(:disabled, [aria-disabled='true']) {

@@ -29,12 +29,10 @@ import {
 import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './dff';
 import { getLampType, setLampType } from './lamps';
 import { markAsNight, setLights } from './light-effects';
+import { DEFAULT_PAINT, markAsPaint } from './paint';
 import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
 import type { TextureImage } from './txd';
 import { getTyre, TYRE_TEXTURE } from './tyre';
-
-/** The blue of the logo, `--color-brand-500` */
-const DEFAULT_PAINT = '#4864fc';
 
 /** The game replaces these with the paint and the state of the lights */
 const VEHICLE_COLORS: Record<string, string> = {
@@ -377,6 +375,7 @@ function createMaterial(
   material.side = DoubleSide;
   material.vertexColors = hasBakedLight(source);
 
+  if (vehicleColors[key] === DEFAULT_PAINT) markAsPaint(material);
   if (vehicleColors[key]) material.color.set(vehicleColors[key]);
   else if (isGlass && !loaded) material.color.set(GLASS_COLOR);
   else if (isVehicle && texture && !loaded) material.color.set(GAME_TEXTURES.find(([name]) => name.test(texture.name))?.[1] ?? '#ffffff');

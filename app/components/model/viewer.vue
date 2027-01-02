@@ -2,6 +2,7 @@
 import { MAX_AUTO_LOAD_SIZE, useModelFiles, type ModelEntry, type ModelSource } from '~/composables/useModelFiles';
 import { formatFileSize } from '~/utils/format';
 import type { DffModel } from '~/utils/model/dff';
+import { DEFAULT_PAINT } from '~/utils/model/paint';
 import { DEFAULT_SCENERY, SCENERIES, type SceneryName } from '~/utils/model/scenery';
 import { areVariants } from '~/utils/model/skins';
 import type { TextureImage } from '~/utils/model/txd';
@@ -39,6 +40,8 @@ const hasLamps = ref(false);
 /** Undefined until someone uses the switch */
 const pickedLight = ref<boolean>();
 const hasWheels = ref(false);
+const hasPaint = ref(false);
+const paint = ref(DEFAULT_PAINT);
 /** Only for vehicles, everything else is always in the plain room */
 const scene = ref<SceneryName | 'room'>('room');
 const hasScenes = ref(false);
@@ -51,7 +54,7 @@ const canSpin = computed(() => !props.still && isAnimated.value);
 const isDriving = ref(canSpin.value);
 /** Solid in every state, the normal colors would let the scene shine through */
 const SELECT_CLASS =
-  'max-w-full bg-(--surface-solid) hover:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] focus:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] disabled:bg-(--surface-solid) disabled:opacity-100';
+  'max-w-full bg-(--surface-solid) shadow-lg ring shadow-black/40 ring-accented hover:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] focus:bg-[color-mix(in_oklab,var(--surface-tint)_18%,var(--ui-bg))] disabled:bg-(--surface-solid) disabled:opacity-100';
 /** The wheel scrolls the page until someone clicks into the view */
 const isActive = ref(false);
 let isUnmounted = false;
@@ -126,6 +129,7 @@ const draw = async (dff: DffModel, images: Map<string, TextureImage>, isWanted: 
 
   const features = viewer.value.show(prepared, { isSameModel, isAnimated: isAnimated.value });
   hasWheels.value = features.hasWheels;
+  hasPaint.value = features.hasPaint;
   hasLamps.value = features.hasLamps;
   isVehicle.value = features.isVehicle;
   viewer.value.setWireframe(isWireframe.value);
@@ -241,6 +245,7 @@ onClickOutside(container, () => {
 watchEffect(() => viewer.value?.setLoading(status.value === 'loading' && isAnimated.value));
 watch([viewer, isVisible], () => viewer.value?.setRunning(isVisible.value));
 watch(isWireframe, (value) => viewer.value?.setWireframe(value));
+watch([viewer, paint], () => viewer.value?.setPaint(paint.value));
 watch(isLit, (value) => viewer.value?.setLamps(value));
 watch([viewer, isDriving], () => viewer.value?.setDriving(isDriving.value));
 watchEffect(() => {
@@ -306,20 +311,19 @@ defineExpose({
     </div>
 
     <template v-if="isReady">
-      <div class="absolute right-3 bottom-3 flex gap-1 rounded-lg bg-black/40 p-1 backdrop-blur-sm">
+      <div class="glass scene-panel absolute right-3 bottom-3 flex items-center gap-1 p-1">
         <ModelViewerButton icon="fas:plus" label="Zoom in" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(1)" />
         <ModelViewerButton icon="fas:minus" label="Zoom out" :portal="portal" class="max-sm:hidden" @click="viewer?.zoom(-1)" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Reset the view" :portal="portal" @click="reset" />
+        <USeparator orientation="vertical" class="h-5" />
+        <ModelPaintButton v-if="hasPaint" v-model="paint" :portal="portal" />
         <ModelViewerButton v-if="hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="pickedLight = !isLit" />
         <ModelViewerButton v-if="hasWheels" icon="fas:tire" label="Drive" :portal="portal" :is-pressed="isDriving" @click="isDriving = !isDriving" />
         <ModelViewerButton icon="fas:draw-polygon" label="Wireframe" :portal="portal" :is-pressed="isWireframe" @click="isWireframe = !isWireframe" />
-        <ModelViewerButton
-          v-if="canFullscreen"
-          :icon="isFullscreen ? 'fas:compress' : 'fas:expand'"
-          :label="isFullscreen ? 'Leave fullscreen' : 'Fullscreen'"
-          :portal="portal"
-          @click="toggleFullscreen"
-        />
+        <template v-if="canFullscreen">
+          <USeparator orientation="vertical" class="h-5" />
+          <ModelViewerButton :icon="isFullscreen ? 'fas:compress' : 'fas:expand'" :label="isFullscreen ? 'Leave fullscreen' : 'Fullscreen'" :portal="portal" @click="toggleFullscreen" />
+        </template>
       </div>
     </template>
   </div>

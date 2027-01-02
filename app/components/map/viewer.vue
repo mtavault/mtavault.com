@@ -2,6 +2,7 @@
 import { MAX_AUTO_LOAD_SIZE } from '~/composables/useModelFiles';
 import { useMapScene } from '~/composables/useMapScene';
 import { formatFileSize } from '~/utils/format';
+import { DEFAULT_PAINT } from '~/utils/model/paint';
 import type { MapScene, PickedObject, SceneLook } from '~/utils/map/types';
 import type { LoadProgress, MapViewer } from '~/utils/map/viewer';
 
@@ -32,8 +33,12 @@ const picked = shallowRef<PickedObject>();
 const hasProperties = ref(false);
 const isBright = ref(false);
 const isLit = ref(false);
+const hasPaint = ref(false);
+const paint = ref(DEFAULT_PAINT);
 /** Shows where a script does something */
 const hasScriptMarkers = ref(true);
+/** Lights and neon shine on what is around them. Costs too much for some phones. */
+const glow = ref(1);
 /** Many maps have so much of it that only the road can be seen */
 const hasFog = ref(true);
 /** Scripts can change the weather at a marker */
@@ -87,6 +92,7 @@ const show = async () => {
     await viewer.value.load(loadFile, (progress) => {
       loading.value = progress;
     });
+    hasPaint.value = viewer.value.hasPaint();
   } catch (err) {
     console.warn('Could not show this map', err);
     status.value = 'error';
@@ -116,11 +122,10 @@ const toggleLook = () => {
   viewer.value?.setLook(changedLook.value ?? scene.value!.look);
 };
 
-const toggleScriptMarkers = () => {
-  hasScriptMarkers.value = !hasScriptMarkers.value;
-  // Would describe something that can't be seen anymore
+// It would describe something that can't be seen anymore
+watch(hasScriptMarkers, () => {
   if (picked.value?.script) picked.value = undefined;
-};
+});
 
 const reset = () => {
   changedLook.value = undefined;
@@ -151,6 +156,8 @@ const move = (direction: number) => {
 };
 
 onMounted(async () => {
+  if (isTouch.value) glow.value = 0;
+
   try {
     scene.value = await loadScene();
   } catch {
@@ -172,6 +179,8 @@ watch([viewer, isVisible], () => viewer.value?.setRunning(isVisible.value));
 watch([viewer, isLit], () => viewer.value?.setLamps(isLit.value));
 watch([viewer, hasScriptMarkers], () => viewer.value?.setScriptMarkers(hasScriptMarkers.value));
 watch([viewer, hasFog], () => viewer.value?.setFog(hasFog.value));
+watch([viewer, paint], () => viewer.value?.setPaint(paint.value));
+watch([viewer, glow], () => viewer.value?.setGlow(glow.value));
 watch([viewer, isBright], () => viewer.value?.setBright(isBright.value));
 watchEffect(() => {
   if (!viewer.value || !canvas.value) return;
@@ -211,18 +220,20 @@ defineExpose({
 
     <template v-else>
       <UProgress v-if="!isLoaded" :model-value="loading.progress" :max="1" size="xs" class="absolute inset-x-0 top-0" aria-label="Loading the objects" />
-      <p v-else-if="notice" class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-lg bg-black/60 px-2.5 py-1.5 text-xs text-white backdrop-blur-sm">{{ notice }}</p>
+      <p v-else-if="notice" class="glass scene-panel absolute top-3 left-3 max-w-[calc(100%-1.5rem)] px-3 py-2 text-xs">{{ notice }}</p>
 
       <UIcon v-if="isCaptured" name="fas:plus" class="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-1/2 text-white/80 drop-shadow-sm" />
 
-      <div class="pointer-events-none absolute top-3 right-3 bottom-15 left-3 flex items-end text-xs text-white sm:right-auto sm:bottom-3 sm:max-w-[calc(100%-18rem)]">
-        <div v-if="picked" class="pointer-events-auto flex max-h-full min-w-0 flex-col rounded-lg backdrop-blur-sm" :class="hasProperties ? 'bg-black/75' : 'bg-black/60'">
+      <div class="pointer-events-none absolute top-3 right-3 bottom-15 left-3 flex items-end text-xs sm:right-auto sm:bottom-3 sm:max-w-[calc(100%-18rem)]">
+        <div v-if="picked" class="glass scene-panel pointer-events-auto flex max-h-full min-w-0 flex-col">
           <MapProperties v-if="hasProperties" :picked="picked" />
           <div class="flex shrink-0 items-center gap-3 py-1.5 pr-1.5 pl-3" role="status">
             <div class="min-w-0">
-              <NuxtLink v-if="picked.id" :to="`/objects/${picked.id}`" target="_blank" class="block truncate font-semibold underline-offset-4 hover:underline">{{ picked.name }}</NuxtLink>
-              <p v-else class="truncate font-semibold">{{ picked.name }}</p>
-              <span class="text-white/70 tabular-nums">{{ picked.detail }}</span>
+              <NuxtLink v-if="picked.id" :to="`/objects/${picked.id}`" target="_blank" class="block truncate font-semibold text-highlighted underline-offset-4 hover:underline">{{
+                picked.name
+              }}</NuxtLink>
+              <p v-else class="truncate font-semibold text-highlighted">{{ picked.name }}</p>
+              <span class="text-muted tabular-nums">{{ picked.detail }}</span>
             </div>
             <UButton v-if="picked.isExit" :label="isCaptured ? 'Go back (G)' : 'Go back'" icon="fas:arrow-left" size="xs" @click="goBack" />
             <UButton v-else-if="picked.script?.teleport" :label="isCaptured ? 'Follow (G)' : 'Follow'" icon="fas:arrow-right" size="xs" @click="follow" />
@@ -241,10 +252,10 @@ defineExpose({
             </div>
           </div>
         </div>
-        <p v-else-if="!hasMoved" class="rounded-lg bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">{{ help }}</p>
+        <p v-else-if="!hasMoved" class="glass scene-panel px-3 py-2">{{ help }}</p>
       </div>
 
-      <div class="absolute right-3 bottom-3 flex gap-1 rounded-lg bg-black/40 p-1 backdrop-blur-sm">
+      <div class="glass scene-panel absolute right-3 bottom-3 flex items-center gap-1 p-1">
         <template v-if="isTouch">
           <ModelViewerButton
             v-for="{ icon, label, direction } in [
@@ -262,11 +273,20 @@ defineExpose({
             @pointerleave="move(0)"
             @contextmenu.prevent
           />
+          <USeparator orientation="vertical" class="h-5" />
         </template>
-        <ModelViewerButton v-if="loading.hasLamps" icon="fas:lightbulb" label="Lights" :portal="portal" :is-pressed="isLit" @click="isLit = !isLit" />
-        <ModelViewerButton v-if="viewer?.hasScriptMarkers" icon="fas:location-dot" label="Script markers" :portal="portal" :is-pressed="hasScriptMarkers" @click="toggleScriptMarkers" />
-        <ModelViewerButton icon="fas:cloud-fog" label="Fog" :portal="portal" :is-pressed="hasFog" @click="hasFog = !hasFog" />
-        <ModelViewerButton icon="fas:sun" label="Brighter" :portal="portal" :is-pressed="isBright" @click="isBright = !isBright" />
+        <ModelPaintButton v-if="hasPaint" v-model="paint" :portal="portal" />
+        <MapDisplayMenu
+          v-model:lights="isLit"
+          v-model:script-markers="hasScriptMarkers"
+          v-model:glow="glow"
+          v-model:fog="hasFog"
+          v-model:brighter="isBright"
+          :has-lamps="loading.hasLamps"
+          :has-script-markers="!!viewer?.hasScriptMarkers"
+          :portal="portal"
+        />
+        <USeparator orientation="vertical" class="h-5" />
         <ModelViewerButton icon="fas:arrow-rotate-left" label="Back to the start" :portal="portal" @click="reset" />
         <ModelViewerButton
           v-if="canFullscreen"

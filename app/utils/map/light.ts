@@ -7,7 +7,9 @@ import type { SceneLook } from './types';
 const MIN_BRIGHTNESS = 8;
 
 /** Screens show dark places darker than the game does, nobody could see how a map is built at night */
-const NIGHT_LIFT = 0.22;
+const NIGHT_LIFT = 0.14;
+/** Below 1, dark colors get brighter. Together with a small lift, the view has more contrast than with a large one. */
+const NIGHT_GAMMA = 0.8;
 
 /** From 0 during the day to 1 at night, which starts at 20:00 and ends at 7:00 */
 export const getDarkness = (hour: number) => (hour >= 12 ? Math.min(Math.max(hour - 20, 0), 1) : Math.min(Math.max(7 - hour, 0), 1));
@@ -37,6 +39,7 @@ export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambi
   const nightAmount = getDarkness(hour);
   const darkness = nightColors ? nightAmount : 0;
   const lift = nightAmount * NIGHT_LIFT;
+  const gamma = MathUtils.lerp(1, NIGHT_GAMMA, nightAmount);
   const light = new Float32Array(colors.length);
   const color = new Color();
 
@@ -47,7 +50,7 @@ export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambi
 
       const value = (day + (night - day) * darkness + ambient[channel]!) / 255;
 
-      return Math.min(lift + value * (1 - lift), 1);
+      return Math.min(lift + value ** gamma * (1 - lift), 1);
     }) as [number, number, number];
 
     color.setRGB(red, green, blue, SRGBColorSpace).toArray(light, i * 4);

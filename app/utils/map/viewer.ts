@@ -1,10 +1,27 @@
-import { Frustum, LinearToneMapping, MathUtils, Matrix4, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Intersection } from 'three';
+import {
+  CanvasTexture,
+  Frustum,
+  LinearFilter,
+  LinearToneMapping,
+  MathUtils,
+  Matrix4,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Intersection,
+} from 'three';
 import { createTextureLoader } from '../model/build';
 import { parseModelFile } from '../model/parser';
 import { takePhoto } from '../model/photo';
 import { createBreaks } from '../model/scenery/breaks';
 import { createBatches, type Batch } from './batch';
 import { createFlyControls, type FlyControls } from './fly-controls';
+import { createGlow } from './glow';
 import { createLamps } from './lamps';
 import { createHighlight, type Selection } from './highlight';
 import { getDarkness } from './light';
@@ -17,6 +34,7 @@ import { createReflections } from './reflections';
 import { createScriptMarkers, describeExit, describeScriptMarker } from './script-markers';
 import { createSpawnpoints, describeSpawn } from './spawnpoints';
 import { createSurroundings } from './surroundings';
+import { VEHICLE_ALPHA } from './vehicle-light';
 import type { LoadFile, MapScene, PickedObject, Position, SceneLook, SceneSpawn, ScriptMarker } from './types';
 
 /** The game shows 70 degrees from left to right, this is the same from top to bottom */
@@ -39,6 +57,9 @@ const REPEAT = 1;
 
 /** Meters above the first spawnpoint, where the reflections of the vehicles are taken */
 const REFLECTION_HEIGHT = 1;
+
+/** Meters, a vehicle that is higher starts in the air and has no shadow */
+const MAX_GROUND_DISTANCE = 3;
 
 /** Like the camera of the game, which follows further behind a longer vehicle. In meters. */
 const FOLLOW_DISTANCE = 4.5;
@@ -81,6 +102,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const pickups = createPickups(map.pickups, isAnimated);
   const spawnpoints = createSpawnpoints(map.spawns);
   const highlight = createHighlight();
+  const glow = createGlow(renderer);
   const batches: Batch[] = [];
   const takeBreak = createBreaks(() => false);
   let hasChanged = true;
@@ -88,6 +110,10 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   /** When the last picture was drawn */
   let lastRender = 0;
   let areScriptMarkersShown = true;
+  let isGlowing = true;
+  const vehicleAlpha = { value: 1 };
+  let isBrighter = false;
+  let darkness = getDarkness(map.look.hour);
   /** Where the visitor was before following a teleport */
   const viewsBefore = new Map<ScriptMarker, ReturnType<FlyControls['getView']>>();
   let isDisposed = false;
@@ -156,7 +182,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     raycaster.far = MAX_PICK_DISTANCE;
 
     const meshes = batches.flatMap((batch) => batch.meshes.filter(({ visible }) => visible));
-    const hit = raycaster.intersectObjects([...meshes, ...spawnpoints.group.children, ...scriptMarkers.getTargets()], false)[0];
+    const hit = raycaster.intersectObjects([...meshes, ...spawnpoints.getMeshes(), ...scriptMarkers.getTargets()], false)[0];
     select(hit && describe(hit), hit && getSelection(hit));
   };
 
@@ -177,6 +203,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
   const setLook = (look: SceneLook) => {
     surroundings.setLook(look);
+    darkness = getDarkness(look.hour);
     requestRender();
   };
 
@@ -211,6 +238,9 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     lamps.update(frustum, place);
   };
 
+  /** Everything would glow while it is brighter than it should be */
+  const hasGlow = () => isGlowing && !isBrighter;
+
   const render = (time: number) => {
     lastRender = time;
     camera.updateMatrixWorld();
@@ -221,7 +251,32 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     scriptMarkers.update(camera, getObjectDistance());
     highlight.update(camera.position, getObjectDistance(), canvas);
     surroundings.sea.update(camera.position, isAnimated ? time : 0);
+    vehicleAlpha.value = hasGlow() ? VEHICLE_ALPHA : 1;
     renderer.render(scene, camera);
+    if (hasGlow()) glow.render(darkness);
+  };
+
+  /** Only looks for the ground below the first vehicle, which takes a while in a large map */
+  const addVehicleShadows = () => {
+    const [spawn] = map.spawns;
+    if (!spawn) return;
+
+    const down = new Vector3(0, 0, -1).transformDirection(toMatrix([0, 0, 0, ...spawn.rotation, 1, 1], 0, new Vector3()));
+    const raycaster = new Raycaster(new Vector3(), down, 0, MAX_GROUND_DISTANCE);
+    const hit = raycaster.intersectObjects(
+      batches.flatMap(({ meshes }) => meshes),
+      false,
+    )[0];
+    if (hit) spawnpoints.showShadows(hit.distance, origin);
+  };
+
+  /** The parts of a photo are drawn on their own, light has to reach from one to the next */
+  const addGlow = (photo: HTMLCanvasElement) => {
+    const texture = new CanvasTexture(photo);
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearFilter;
+    glow.renderPicture(texture, darkness);
+    texture.dispose();
   };
 
   const updateReflections = async () => {
@@ -234,6 +289,10 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       },
       () => !isDisposed,
     );
+    if (isDisposed) return;
+
+    // The objects around the start were just chosen for the reflections
+    addVehicleShadows();
     spawnpoints.group.visible = highlight.group.visible = true;
     scriptMarkers.group.visible = areScriptMarkersShown;
     requestRender();
@@ -302,7 +361,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       let missingObjects = 0;
 
       const isWanted = () => !isDisposed;
-      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, isWanted, onLoad: onVehicle })];
+      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, maxAlpha: vehicleAlpha, isWanted, onLoad: onVehicle })];
 
       await loadModels(models, {
         loadFile,
@@ -334,7 +393,23 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       requestRender();
     },
 
+    /** False while the vehicles are loading, or if all of them have a livery */
+    hasPaint: () => spawnpoints.hasPaint(),
+
+    setPaint(color: string) {
+      spawnpoints.setPaint(color);
+      requestRender();
+    },
+
+    /** 0 turns it off, 1 is the usual strength */
+    setGlow(strength: number) {
+      isGlowing = strength > 0;
+      glow.setStrength(strength);
+      requestRender();
+    },
+
     setBright(isBright: boolean) {
+      isBrighter = isBright;
       const exposure = isBright ? BRIGHT_EXPOSURE : 1;
       renderer.toneMappingExposure = exposure;
       surroundings.setExposure(exposure);
@@ -360,7 +435,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       scriptMarkers.group.visible = highlight.group.visible = false;
       // Chooses the visible objects
       render(lastTime);
-      const photo = takePhoto(renderer, scene, camera, 'map');
+      vehicleAlpha.value = hasGlow() ? VEHICLE_ALPHA : 1;
+      const photo = takePhoto(renderer, scene, camera, 'map', hasGlow() ? addGlow : undefined);
 
       scriptMarkers.group.visible = areScriptMarkersShown;
       highlight.group.visible = true;
@@ -403,6 +479,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       markers.dispose();
       scriptMarkers.dispose();
       highlight.dispose();
+      glow.dispose();
       spawnpoints.dispose();
       reflections?.dispose();
       lamps.dispose();

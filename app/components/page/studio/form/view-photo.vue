@@ -15,6 +15,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ take: [photo: File] }>();
 
+/** As large as possible. The view has the shape of the photo, so the width depends on the height that is left next to the title and the buttons. */
+const SIZE_CLASS = 'max-w-[max(24rem,calc((100dvh-18rem)*16/9+3rem))]';
+
 const isOpen = defineModel<boolean>('open', { required: true });
 
 const toast = useToast();
@@ -31,7 +34,7 @@ const take = async () => {
 };
 </script>
 <template>
-  <UModal v-model:open="isOpen" title="Take from 3D view" :description="`${help} ${description}`" :ui="{ overlay: 'z-500', content: 'z-501 max-w-3xl', footer: 'justify-end' }">
+  <UModal v-model:open="isOpen" title="Take from 3D view" :description="`${help} ${description}`" :ui="{ overlay: 'z-500', content: `z-501 ${SIZE_CLASS}`, footer: 'justify-end' }">
     <template #body>
       <LazyMapViewer v-if="isMap" ref="viewer" :source="source.url" active />
       <ModelViewer v-else ref="viewer" :source="source.url" still />

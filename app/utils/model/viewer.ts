@@ -1,9 +1,10 @@
-import { Box3, MathUtils, Mesh, NeutralToneMapping, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from 'three';
+import { Box3, MathUtils, Mesh, NeutralToneMapping, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Material, type Object3D } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
 import { createLightEffects } from './light-effects';
+import { DEFAULT_PAINT, isPaint, setPaint } from './paint';
 import { takePhoto } from './photo';
 import { pause } from './scenery/breaks';
 import { compilePrograms } from './scenery/programs';
@@ -90,6 +91,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let rollWheels: ReturnType<typeof createWheelRoller>;
   let lamps: Lamps[] = [];
   let isDriving = false;
+  let paint = DEFAULT_PAINT;
   /** From 0 (stands still) to 1 (full speed) */
   let pace = 0;
   let distance = 0;
@@ -98,6 +100,15 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
   const requestRender = () => {
     hasChanged = true;
+  };
+
+  const getModelMaterials = () => {
+    const materials: Material[] = [];
+    model?.object.traverse((object) => {
+      if (object instanceof Mesh) materials.push(...getMaterials(object));
+    });
+
+    return materials;
   };
   controls.addEventListener('change', requestRender);
 
@@ -353,6 +364,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       model = next;
 
       scene.add(object);
+      setPaint(getModelMaterials(), paint);
       // Stays dark while switching between models
       studio.setLight(isVehicle, ease(darkness));
       studio.setShadow(isFirst && isAnimated ? 0 : 1);
@@ -375,7 +387,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       for (const { group } of lamps) scene.add(group);
       isLit = false;
 
-      return { hasWheels: !!rollWheels, hasLamps: lamps.length > 0, isVehicle };
+      return { hasWheels: !!rollWheels, hasLamps: lamps.length > 0, hasPaint: getModelMaterials().some(isPaint), isVehicle };
     },
 
     /** Vehicles stay where they are until the files are loaded. Without a name, they are in the plain room. */
@@ -421,10 +433,15 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       requestRender();
     },
 
+    /** Also for the next models */
+    setPaint(color: string) {
+      paint = color;
+      setPaint(getModelMaterials(), color);
+      requestRender();
+    },
+
     setWireframe(wireframe: boolean) {
-      model?.object.traverse((object) => {
-        if (object instanceof Mesh) getMaterials(object).forEach((material) => Object.assign(material, { wireframe }));
-      });
+      getModelMaterials().forEach((material) => Object.assign(material, { wireframe }));
       requestRender();
     },
 

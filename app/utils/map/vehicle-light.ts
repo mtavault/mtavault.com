@@ -1,14 +1,22 @@
 import type { Material } from 'three';
 import type { MapLamps } from './lamps';
 
+/** Almost solid, which nobody can see. It tells the glow where a vehicle is, white paint would shine like a lamp otherwise. */
+export const VEHICLE_ALPHA = 0.98;
+
 /** Lets a vehicle look like in the game: bright from above, dark at the sides and with clear colors */
-export function applyVehicleLight(material: Material, lamps: MapLamps) {
+export function applyVehicleLight(material: Material, lamps: MapLamps, maxAlpha: { value: number }) {
   lamps.apply(material);
   const applyLamps = material.onBeforeCompile;
 
   material.onBeforeCompile = (shader, renderer) => {
     applyLamps.call(material, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', SOFT_LIGHT_FRAGMENT).replace('#include <opaque_fragment>', `${HAZE_FRAGMENT}\n#include <opaque_fragment>`);
+    shader.uniforms.maxAlpha = maxAlpha;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float maxAlpha;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = min(gl_FragColor.a, maxAlpha);')
+      .replace('#include <lights_fragment_maps>', SOFT_LIGHT_FRAGMENT)
+      .replace('#include <opaque_fragment>', `${HAZE_FRAGMENT}\n#include <opaque_fragment>`);
   };
 }
 

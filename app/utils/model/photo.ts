@@ -8,13 +8,20 @@ const PHOTO_PARTS = 2;
 /** The API compresses it again */
 const PHOTO_QUALITY = 0.98;
 
+/** Draws the whole photo again and adds something to it */
+type FinishPhoto = (photo: HTMLCanvasElement) => void;
+
 /** Image of the current view, which looks the same afterwards */
-export async function takePhoto(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, name: string): Promise<File> {
+export async function takePhoto(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, name: string, finish?: FinishPhoto): Promise<File> {
   const canvas = renderer.domElement;
   const previous = { width: canvas.width, height: canvas.height, pixelRatio: renderer.getPixelRatio() };
 
   renderer.setDrawingBufferSize(PHOTO_SIZE.width, PHOTO_SIZE.height, 1);
   const photo = drawPhoto(renderer, scene, camera);
+  if (finish) {
+    finish(photo);
+    photo.getContext('2d')?.drawImage(canvas, 0, 0);
+  }
 
   renderer.setDrawingBufferSize(previous.width / previous.pixelRatio, previous.height / previous.pixelRatio, previous.pixelRatio);
   renderer.render(scene, camera);
