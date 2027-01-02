@@ -25,8 +25,9 @@ export async function loadScenery(
   const meshes: SceneryMesh[] = [];
 
   const dispose = () => {
-    for (const { geometry, material } of meshes) {
+    for (const { geometry, material, customDepthMaterial } of meshes) {
       geometry.dispose();
+      customDepthMaterial?.dispose();
       material.uniforms.map?.value.dispose();
       material.dispose();
     }
@@ -61,7 +62,7 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
   const isSoft = transparency === 'soft';
   const isCutout = transparency === 'cutout';
 
-  const material = new ShaderMaterial({
+  const shader = {
     uniforms: {
       ...uniforms,
       map: { value: map },
@@ -72,8 +73,13 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
     },
     vertexShader: createVertexShader(scenery),
     fragmentShader: createFragmentShader(scenery),
-    defines: { ...(isCutout && { CUTOUT: '' }), ...(isWater && { WATER: '' }), ...(isGround && { GROUND: '' }) },
     side: DoubleSide,
+  };
+  const defines = { ...(isCutout && { CUTOUT: '' }), ...(isWater && { WATER: '' }), ...(isGround && { GROUND: '' }) };
+
+  const material = new ShaderMaterial({
+    ...shader,
+    defines,
     alphaToCoverage: isCutout,
     // Only smooths the edges, the page would shine through the canvas otherwise
     ...(isCutout && { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }),
@@ -89,6 +95,8 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
   mesh.frustumCulled = false;
   // Before the shadow and the windows of the vehicle, in the order of the layers
   mesh.renderOrder = -5 + index / 1000;
+  // The copies are only placed by the shader, effects would not find them otherwise
+  if (!isSoft) mesh.customDepthMaterial = new ShaderMaterial({ ...shader, defines: { ...defines, ONLY_DEPTH: '' } });
 
   return mesh;
 }

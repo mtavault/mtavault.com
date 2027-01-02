@@ -27,7 +27,7 @@ import {
   type Wrapping,
 } from 'three';
 import type { DffGeometry, DffMaterial, DffModel, DffTexture, Frame } from './dff';
-import { getLampType, setLampType } from './lamps';
+import { getLampType, removeFogLamps, setLampType } from './lamps';
 import { markAsNight, setLights } from './light-effects';
 import { DEFAULT_PAINT, markAsPaint } from './paint';
 import { getSteeringWheel, STEERING_TEXTURE } from './steering-wheel';
@@ -121,6 +121,7 @@ export function buildModel(model: DffModel, images: Textures, isVehicle = isVehi
   // Up is Z in the game and Y in the browser
   group.rotation.x = -Math.PI / 2;
   group.updateMatrixWorld(true);
+  if (isVehicle) removeFogLamps(group);
 
   return group;
 }
@@ -468,7 +469,7 @@ export function createTextureLoader(images: Textures) {
     map.magFilter = LinearFilter;
     map.minFilter = LinearMipmapLinearFilter;
     map.generateMipmaps = true;
-    map.anisotropy = 8;
+    map.anisotropy = 16;
     map.needsUpdate = true;
 
     const texture = { map, transparency: getTransparency(image) };

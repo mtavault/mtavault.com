@@ -1,36 +1,17 @@
-import {
-  AdditiveBlending,
-  FramebufferTexture,
-  HalfFloatType,
-  MathUtils,
-  Mesh,
-  NoBlending,
-  OrthographicCamera,
-  PlaneGeometry,
-  ShaderMaterial,
-  Vector2,
-  WebGLRenderTarget,
-  type Texture,
-  type WebGLRenderer,
-} from 'three';
+import { AdditiveBlending, FramebufferTexture, HalfFloatType, MathUtils, Vector2, Vector3, WebGLRenderTarget, type ShaderMaterial, type Texture, type WebGLRenderer } from 'three';
+import { COLOR_STYLES, type ColorStyleName } from './color-styles';
+import { createScreenMaterial, type Screen } from './screen';
 import { VEHICLE_ALPHA } from './vehicle-light';
 
 /** Pixels from top to bottom. The glow is soft, so nobody can see that it is smaller than the picture. */
 const MAX_GLOW_HEIGHT = 400;
 const MIN_GLOW_HEIGHT = 10;
 
-const STRENGTH = 1.1;
+const STRENGTH = 0.55;
+/** How much darker the corners are */
+const VIGNETTE = 0.6;
 /** Everything is bright during the day, and would glow */
 const DAY_SHARE = 0.15;
-
-const VERTEX = /* glsl */ `
-  varying vec2 vPlace;
-
-  void main() {
-    vPlace = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`;
 
 /** Four places between the pixels, so that thin lines don't flicker */
 const SHRINK = /* glsl */ `
@@ -102,7 +83,22 @@ const FINAL_FRAGMENT = /* glsl */ `
   uniform sampler2D source;
   uniform sampler2D glow;
   uniform float strength;
+  uniform float saturation;
+  uniform float contrast;
+  uniform vec3 shadows;
+  uniform vec3 lights;
+  uniform float vignette;
   varying vec2 vPlace;
+
+  vec3 addStyle(vec3 color) {
+    float brightness = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = mix(vec3(brightness), color, saturation);
+    color *= mix(shadows, lights, smoothstep(0.1, 0.7, brightness));
+    // Most maps are dark, the usual middle would turn them black
+    color = (color - 0.25) * contrast + 0.25;
+
+    return clamp(color, 0.0, 1.0);
+  }
 
   void main() {
     vec4 picture = texture2D(source, vPlace);
@@ -111,32 +107,38 @@ const FINAL_FRAGMENT = /* glsl */ `
     // Never more than white, bright places would lose their color otherwise
     color += light * (1.0 - color);
 
-    gl_FragColor = vec4(pow(color, vec3(1.0 / 2.2)), 1.0);
+    color = addStyle(pow(color, vec3(1.0 / 2.2)));
+    color *= 1.0 - vignette * smoothstep(0.3, 0.8, distance(vPlace, vec2(0.5)));
+
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
 const createMaterial = (fragmentShader: string, isAdded = false) =>
-  new ShaderMaterial({
-    vertexShader: VERTEX,
-    fragmentShader,
-    uniforms: { source: { value: null }, pixel: { value: new Vector2() }, glow: { value: null }, strength: { value: STRENGTH } },
-    blending: isAdded ? AdditiveBlending : NoBlending,
-    transparent: isAdded,
-    depthTest: false,
-    depthWrite: false,
-  });
+  createScreenMaterial(fragmentShader, { source: { value: null }, pixel: { value: new Vector2() } }, isAdded ? AdditiveBlending : undefined);
 
-/** Lets lights and neon shine on what is around them. Works with the finished picture, so nothing else looks different. */
-export function createGlow(renderer: WebGLRenderer) {
+/** Adds something to the picture before its light and colors are changed */
+type ChangePicture = (picture: Texture) => Texture;
+
+/** Lets lights and neon shine on what is around them, and changes the colors. Works with the finished picture, so nothing else looks different. */
+export function createGlow(renderer: WebGLRenderer, screen: Screen) {
   const bright = createMaterial(BRIGHT_FRAGMENT);
   const shrink = createMaterial(SHRINK_FRAGMENT);
   const enlarge = createMaterial(ENLARGE_FRAGMENT, true);
   const final = createMaterial(FINAL_FRAGMENT);
-  const mesh = new Mesh(new PlaneGeometry(2, 2), final);
-  mesh.frustumCulled = false;
-  const camera = new OrthographicCamera();
+  Object.assign(final.uniforms, {
+    glow: { value: null },
+    strength: { value: STRENGTH },
+    saturation: { value: 1 },
+    contrast: { value: 1 },
+    shadows: { value: new Vector3(1, 1, 1) },
+    lights: { value: new Vector3(1, 1, 1) },
+    vignette: { value: 0 },
+  });
   const size = new Vector2();
   let strength = 1;
+  let hasStyle = false;
+  let hasVignette = false;
   let picture: FramebufferTexture | undefined;
   /** Each one has half the size of the one before */
   let targets: WebGLRenderTarget[] = [];
@@ -165,16 +167,10 @@ export function createGlow(renderer: WebGLRenderer) {
     const { width, height } = source.image as { width: number; height: number };
     material.uniforms.source!.value = source;
     material.uniforms.pixel!.value.set(1 / width, 1 / height);
-    mesh.material = material;
-    renderer.setRenderTarget(target);
-    renderer.render(mesh, camera);
+    screen.draw(material, target);
   };
 
-  /** Draws the picture again, together with its glow */
-  const drawGlow = (source: Texture, darkness: number) => {
-    const { autoClear } = renderer;
-    renderer.autoClear = false;
-
+  const drawGlow = (source: Texture) => {
     targets.forEach((target, index) => (index ? draw(shrink, targets[index - 1]!.texture, target) : draw(bright, source, target)));
 
     const first = Math.max(
@@ -184,10 +180,13 @@ export function createGlow(renderer: WebGLRenderer) {
     for (let index = targets.length - 1; index > first; index--) draw(enlarge, targets[index]!.texture, targets[index - 1]!);
 
     final.uniforms.glow!.value = targets[first]!.texture;
-    final.uniforms.strength!.value = STRENGTH * strength * MathUtils.lerp(DAY_SHARE, 1, darkness);
-    draw(final, source, null);
+  };
 
-    renderer.autoClear = autoClear;
+  /** Draws the picture again, together with everything that is added to it */
+  const drawFinal = (source: Texture, darkness: number, hasGlow: boolean) => {
+    if (hasGlow) drawGlow(source);
+    final.uniforms.strength!.value = hasGlow ? STRENGTH * strength * MathUtils.lerp(DAY_SHARE, 1, darkness) : 0;
+    draw(final, source, null);
   };
 
   return {
@@ -196,25 +195,41 @@ export function createGlow(renderer: WebGLRenderer) {
       strength = value;
     },
 
-    /** Adds it to what was just drawn */
-    render(darkness: number) {
+    setStyle(name: ColorStyleName) {
+      const { saturation, contrast, shadows, lights } = COLOR_STYLES[name];
+      hasStyle = name !== 'none';
+      final.uniforms.saturation!.value = saturation;
+      final.uniforms.contrast!.value = contrast;
+      final.uniforms.shadows!.value.set(...shadows);
+      final.uniforms.lights!.value.set(...lights);
+    },
+
+    setVignette(isOn: boolean) {
+      hasVignette = isOn;
+      final.uniforms.vignette!.value = isOn ? VIGNETTE : 0;
+    },
+
+    /** If the picture has to be drawn again even without the glow */
+    hasColors: () => hasStyle || hasVignette,
+
+    /** Changes what was just drawn */
+    render(darkness: number, hasGlow: boolean, change: ChangePicture) {
       resize();
       if (!picture || !targets.length) return;
 
       // Smooth edges are only there in the finished picture
       renderer.copyFramebufferToTexture(picture);
-      drawGlow(picture, darkness);
+      drawFinal(change(picture), darkness, hasGlow);
     },
 
     /** The same for a picture that was put together from several parts. It needs the size of the canvas. */
-    renderPicture(source: Texture, darkness: number) {
+    renderPicture(source: Texture, darkness: number, hasGlow: boolean, change: ChangePicture) {
       resize();
-      if (targets.length) drawGlow(source, darkness);
+      if (targets.length) drawFinal(change(source), darkness, hasGlow);
     },
 
     dispose() {
       clear();
-      mesh.geometry.dispose();
       [bright, shrink, enlarge, final].forEach((material) => material.dispose());
     },
   };

@@ -183,7 +183,7 @@ useEventListener('beforeunload', (event) => {
         </template>
 
         <template v-if="canManage" #admin>
-          <UFormField label="URL" name="sfu" data-field="sfu" required>
+          <UFormField label="URL" name="sfu" data-field="sfu" help="The previous URL redirects to the new one until another upload uses it." required>
             <UInput v-model="form.sfu" :maxlength="MAX_URL_LENGTH" size="lg" class="w-full" />
           </UFormField>
 

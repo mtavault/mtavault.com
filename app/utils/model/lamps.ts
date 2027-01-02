@@ -17,7 +17,7 @@ import {
   type Object3D,
 } from 'three';
 
-type LampType = 'head' | 'tail';
+export type LampType = 'head' | 'tail';
 type Lamp = {
   type: LampType;
   position: Vector3;
@@ -25,19 +25,24 @@ type Lamp = {
   size: number;
 };
 type Surface = { box: Box3; center: Vector3; area: number };
+/** With the numbers of its points */
+type Face = Surface & { corners: number[] };
+type Side = { type: LampType; surfaces: Surface[] };
 
 /** The game recognizes the lights of a vehicle by these colors, left and right have their own */
 const LAMP_COLORS: Record<string, LampType> = { '255,175,0': 'head', '0,255,200': 'head', '185,255,0': 'tail', '255,60,0': 'tail' };
 
 /** Sizes in meters, the front of a vehicle points to -Z */
-const LAMPS = {
+export const LAMPS = {
   head: { direction: -1, color: '#fff1d6', emission: 2.2, glow: 1.5, beam: { width: 5.5, length: 6.5, opacity: 0.45 } },
   tail: { direction: 1, color: '#ff1d14', emission: 1.6, glow: 0.9, beam: { width: 2.4, length: 1.8, opacity: 0.3 } },
 };
 
 /** Surfaces closer than this (in meters) belong to the same lamp */
 const LAMP_GAP = 0.05;
-const MIN_GLOW_SIZE = 0.25;
+/** Fog lights are smaller than this, compared to the headlight above them */
+const MAX_FOG_SIZE = 0.8;
+export const MIN_GLOW_SIZE = 0.25;
 
 export const getLampType = (color: string): LampType | undefined => LAMP_COLORS[color];
 
@@ -60,7 +65,7 @@ export function createLamps(model: Object3D, floorHeight: number) {
   group.visible = false;
   for (const lamp of lamps) {
     group.add(createGlow(lamp, glowTexture));
-    // Small ones like fog lights only glow
+    // Small ones only glow
     if (lamp.size === 1) group.add(createBeam(lamp, beamTexture, floorHeight));
   }
 
@@ -69,7 +74,7 @@ export function createLamps(model: Object3D, floorHeight: number) {
 
     toggle(isOn: boolean) {
       group.visible = isOn;
-      for (const { material, type } of materials) material.emissive.set(isOn ? LAMPS[type].color : '#000000');
+      shineLamps(materials, isOn);
     },
 
     dispose() {
@@ -95,8 +100,14 @@ export function setLampType(material: Material, type: LampType) {
   material.emissiveIntensity = LAMPS[type].emission;
 }
 
-function getLampMaterials(model: Object3D) {
-  const lamps: { material: MeshStandardMaterial; type: LampType }[] = [];
+type LampMaterial = { material: MeshStandardMaterial; type: LampType };
+
+export function shineLamps(materials: LampMaterial[], isOn: boolean) {
+  for (const { material, type } of materials) material.emissive.set(isOn ? LAMPS[type].color : '#000000');
+}
+
+export function getLampMaterials(model: Object3D) {
+  const lamps: LampMaterial[] = [];
 
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -107,9 +118,67 @@ function getLampMaterials(model: Object3D) {
   return lamps;
 }
 
+/** Fog lights have the same material as the headlights, but only the headlights are turned on. The model has to stand upright. */
+export function removeFogLamps(model: Object3D) {
+  const fogLamps = findSides(model)
+    .filter(({ type }) => type === 'head')
+    .flatMap(({ surfaces }) => findFogLamps(joinSurfaces(surfaces)));
+  if (!fogLamps.length) return;
+
+  model.traverse((object) => {
+    if (object instanceof Mesh) turnOff(object, fogLamps);
+  });
+}
+
+function findFogLamps(lamps: Surface[]) {
+  const [largest] = lamps.toSorted((a, b) => b.area - a.area);
+
+  return lamps.filter(({ center, area }) => center.y < largest!.box.min.y && Math.sqrt(area / largest!.area) < MAX_FOG_SIZE);
+}
+
+/** Gives the triangles of these lamps a material that never shines */
+function turnOff(mesh: Mesh, lamps: Surface[]) {
+  const geometry: BufferGeometry = mesh.geometry;
+  const index = geometry.index;
+  if (!index || !Array.isArray(mesh.material)) return;
+
+  const materials: Material[] = mesh.material;
+
+  for (const group of [...geometry.groups]) {
+    const material = materials[group.materialIndex ?? 0];
+    if (material?.userData.lamp !== 'head') continue;
+
+    const isOff = ({ box }: Surface) => lamps.some((lamp) => lamp.box.containsBox(box));
+    const surfaces = getSurfaces(mesh, group.start, group.count);
+    const off = surfaces.filter(isOff);
+    if (!off.length) continue;
+
+    // Every group needs its triangles in a row
+    const sorted = [...surfaces.filter((surface) => !isOff(surface)), ...off].flatMap(({ corners }) => corners);
+    sorted.forEach((corner, i) => index.setX(group.start + i, corner));
+
+    const dark = material.clone();
+    delete dark.userData.lamp;
+    materials.push(dark);
+
+    group.count = sorted.length - off.length * 3;
+    geometry.addGroup(group.start + group.count, off.length * 3, materials.length - 1);
+  }
+}
+
 /** The lamps are where the surfaces with their materials are */
-function findLamps(model: Object3D): Lamp[] {
-  const surfaces = new Map<string, { type: LampType; surfaces: Surface[] }>();
+export function findLamps(model: Object3D): Lamp[] {
+  return findSides(model).flatMap(({ type, surfaces }) => {
+    const lamps = joinSurfaces(surfaces);
+    const largest = Math.max(...lamps.map(({ area }) => area));
+
+    return lamps.map(({ center, area }) => ({ type, position: center, size: Math.sqrt(area / largest) }));
+  });
+}
+
+/** Everything that shines, for both sides of the front and the back */
+function findSides(model: Object3D): Side[] {
+  const surfaces = new Map<string, Side>();
 
   model.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -130,24 +199,20 @@ function findLamps(model: Object3D): Lamp[] {
     }
   });
 
-  return [...surfaces.values()].flatMap(({ type, surfaces }) => {
-    const lamps = joinSurfaces(surfaces);
-    const largest = Math.max(...lamps.map(({ area }) => area));
-
-    return lamps.map(({ center, area }) => ({ type, position: center, size: Math.sqrt(area / largest) }));
-  });
+  return [...surfaces.values()];
 }
 
 /** Every triangle with its place in the world */
-function getSurfaces({ geometry, matrixWorld }: Mesh, start: number, count: number): Surface[] {
+function getSurfaces({ geometry, matrixWorld }: Mesh, start: number, count: number): Face[] {
   const position = geometry.attributes.position!;
-  const surfaces: Surface[] = [];
+  const surfaces: Face[] = [];
 
   for (let i = start; i < start + count; i += 3) {
-    const corners = [0, 1, 2].map((corner) => new Vector3().fromBufferAttribute(position, geometry.index!.getX(i + corner)).applyMatrix4(matrixWorld));
-    const triangle = new Triangle(corners[0], corners[1], corners[2]);
+    const corners = [0, 1, 2].map((corner) => geometry.index!.getX(i + corner));
+    const points = corners.map((corner) => new Vector3().fromBufferAttribute(position, corner).applyMatrix4(matrixWorld));
+    const triangle = new Triangle(points[0], points[1], points[2]);
     const area = triangle.getArea();
-    if (area > 0) surfaces.push({ box: new Box3().setFromPoints(corners), center: triangle.getMidpoint(new Vector3()), area });
+    if (area > 0) surfaces.push({ box: new Box3().setFromPoints(points), center: triangle.getMidpoint(new Vector3()), area, corners });
   }
 
   return surfaces;

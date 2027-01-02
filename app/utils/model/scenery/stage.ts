@@ -86,6 +86,9 @@ export function createStage(renderer: WebGLRenderer, generator: PMREMGenerator) 
     /** Of the current scenery */
     getLook: (): Look => look,
 
+    /** Everything that can be in front of something else */
+    getSolidMeshes: () => current?.meshes.filter(({ customDepthMaterial }) => customDepthMaterial) ?? [],
+
     /** What the vehicle reflects, nothing before the first scenery */
     getSurroundings: () => current?.surroundings,
 

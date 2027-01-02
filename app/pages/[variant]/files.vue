@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { typePaths, type VariantType } from '~/utils/resource';
+import { useCurrentUrl } from '~/composables/useCurrentUrl';
 import { useResource } from '~/composables/useResource';
 
 // Has to list the values of typePaths, like the page of the upload
@@ -19,6 +20,8 @@ if (error.value || typePaths[data.value?.type as VariantType] !== route.params.v
     fatal: true,
   });
 }
+
+await useCurrentUrl(data.value);
 
 const pageLink = `/${route.params.variant}/${route.params.id}`;
 

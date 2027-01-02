@@ -8,6 +8,7 @@ import type { MapLamps } from './lamps';
 import { toMatrix } from './places';
 import { describeSpawnpoint } from './properties';
 import type { LoadFile, PickedObject, SceneSpawn } from './types';
+import { createVehicleLamps, type VehicleLamps } from './vehicle-lamps';
 import { createVehicleShadows } from './vehicle-shadows';
 import { applyVehicleLight } from './vehicle-light';
 
@@ -30,11 +31,13 @@ type VehicleSize = { length: number; width: number; height: number };
 const DEFAULT_SIZE: VehicleSize = { length: 4.9, width: 2, height: 0.6 };
 
 /** Shows the vehicle of every spawnpoint */
-export function createSpawnpoints(spawns: SceneSpawn[]) {
+export function createSpawnpoints(spawns: SceneSpawn[], maxDistance: number) {
   const group = new Group();
   const models: Group[] = [];
   const sizes = new Map<number, VehicleSize>();
+  const vehicleLamps: VehicleLamps[] = [];
   let paint = DEFAULT_PAINT;
+  let isLit = false;
   const shadows = createVehicleShadows();
   group.add(shadows.group);
 
@@ -64,6 +67,14 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
 
     setPaint(meshes.flatMap(getMaterials), paint);
     group.add(...meshes);
+
+    const added = createVehicleLamps(model, matrices, maxDistance);
+    if (!added) return;
+
+    added.toggle(isLit);
+    vehicleLamps.push(added);
+    lamps.addBeams(added.beams);
+    group.add(added.glows);
   };
 
   const getMeshes = () => group.children.filter((child) => child instanceof InstancedMesh);
@@ -79,6 +90,14 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
     setPaint(color: string) {
       paint = color;
       setPaint(getMeshes().flatMap(getMaterials), color);
+    },
+
+    hasLamps: () => vehicleLamps.length > 0,
+
+    /** Also for vehicles that are still loading */
+    setLamps(isOn: boolean) {
+      isLit = isOn;
+      vehicleLamps.forEach(({ toggle }) => toggle(isOn));
     },
 
     /** The distance is the one from the center of a vehicle to the ground, which is the same for all of them in almost every map */
@@ -127,6 +146,7 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
 
     dispose() {
       getMeshes().forEach((mesh) => mesh.dispose());
+      vehicleLamps.forEach((lamps) => lamps.dispose());
       shadows.dispose();
       models.forEach(disposeModel);
     },

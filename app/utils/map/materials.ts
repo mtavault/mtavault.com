@@ -3,6 +3,7 @@ import type { createTextureLoader } from '../model/build';
 import type { DffGeometry, DffMaterial } from '../model/dff';
 import { fadeInFog } from './fog';
 import { isSolid } from './opacity';
+import { isRoadTexture } from './surfaces';
 import type { SceneModel } from './types';
 
 /** What can't be seen must not hide what is behind it */
@@ -50,6 +51,9 @@ export function createMapMaterial({ color, texture }: DffMaterial, { model, geom
   }
   // Some rocks have this too, but everything behind them would be drawn on top
   if (model.hasNoDepth && loaded?.transparency === 'cutout') material.depthWrite = false;
+
+  // Leaves and fences are never roads
+  material.userData.isRoad = loaded?.transparency !== 'cutout' && isRoadTexture(texture?.name);
 
   return material;
 }

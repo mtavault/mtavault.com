@@ -20,13 +20,16 @@ import {
 import { createTextureLoader, getTextures } from '../model/build';
 import { parseModelFile } from '../model/parser';
 import { takePhoto } from '../model/photo';
+import { createResolution } from '../model/resolution';
 import { createBreaks } from '../model/scenery/breaks';
 import { compilePrograms } from '../model/scenery/programs';
 import { createBatches, type Batch } from './batch';
+import type { ColorStyleName } from './color-styles';
 import { createFlyControls, type FlyControls } from './fly-controls';
 import { createGlow } from './glow';
 import { createLamps } from './lamps';
 import { createHighlight, type Selection } from './highlight';
+import { createLens } from './lens';
 import { getDarkness } from './light';
 import { loadModels } from './load-models';
 import { createMarkers } from './markers';
@@ -34,6 +37,7 @@ import { createPickups } from './pickups';
 import { PLACE_SIZE, toMatrix, toView } from './places';
 import { describeObject } from './properties';
 import { createReflections } from './reflections';
+import { createScreen } from './screen';
 import { createScriptMarkers, describeExit, describeScriptMarker } from './script-markers';
 import { createSpawnpoints, describeSpawn } from './spawnpoints';
 import { createSurroundings } from './surroundings';
@@ -42,7 +46,6 @@ import type { LoadFile, MapScene, PickedObject, Position, SceneLook, SceneSpawn,
 
 /** The game shows 70 degrees from left to right, this is the same from top to bottom */
 const FIELD_OF_VIEW = 43;
-const MAX_PIXEL_RATIO = 2;
 /** Shows what is hidden in the dark */
 const BRIGHT_EXPOSURE = 3;
 /** Seconds, so that nothing jumps after the page was in the background */
@@ -93,6 +96,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
   // Changes nothing at first, but the brightness can be changed without new programs
   renderer.toneMapping = LinearToneMapping;
+  const resolution = createResolution(renderer);
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 16 / 9, 0.3);
   const scene = new Scene();
   const origin = new Vector3(...getStart(map));
@@ -103,15 +107,19 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const lamps = createLamps(surroundings.maxViewDistance, window.matchMedia('(pointer: coarse)').matches);
   const isAnimated = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pickups = createPickups(map.pickups, isAnimated);
-  const spawnpoints = createSpawnpoints(map.spawns);
+  const spawnpoints = createSpawnpoints(map.spawns, surroundings.maxViewDistance);
   const highlight = createHighlight();
-  const glow = createGlow(renderer);
+  const screen = createScreen(renderer);
+  const glow = createGlow(renderer, screen);
+  const lens = createLens(renderer, screen);
   const batches: Batch[] = [];
   const takeBreak = createBreaks(() => false);
   let hasChanged = true;
   let lastTime = 0;
   /** When the last picture was drawn */
   let lastRender = 0;
+  /** When something in the view was different for the last time */
+  let lastChange = 0;
   let areScriptMarkersShown = true;
   let isGlowing = true;
   const vehicleAlpha = { value: 1 };
@@ -244,17 +252,25 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     requestRender();
   };
 
-  const isMoving = (time: number) => pickups.isTurning() || (isAnimated && time - lastRender >= WATER_INTERVAL && surroundings.sea.isInSight(camera.position));
+  const isMoving = (time: number) => pickups.isTurning() || lens.isFocusing(time - lastChange) || (isAnimated && time - lastRender >= WATER_INTERVAL && surroundings.sea.isInSight(camera.position));
 
   /** Chooses what can be seen from a place, everything would be visible at full strength otherwise */
   const showFrom = (frustum: Frustum, place: Vector3) => {
     for (const batch of batches) batch.update(frustum, place, getObjectDistance());
     markers.update(place, getObjectDistance());
-    lamps.update(frustum, place);
+    lamps.update(frustum, place, spawnpoints.group.visible);
   };
 
   /** Everything would glow while it is brighter than it should be */
   const hasGlow = () => isGlowing && !isBrighter;
+  const hasFinish = () => hasGlow() || glow.hasColors() || lens.isUsed;
+
+  /** Everything that can be in front of something else, also the sea */
+  const getSolidMeshes = () => {
+    const vehicles = spawnpoints.group.visible ? spawnpoints.getMeshes() : [];
+
+    return [surroundings.sea.mesh, ...vehicles, ...batches.flatMap(({ meshes }) => meshes.filter(({ visible }) => visible))];
+  };
 
   const render = (time: number) => {
     lastRender = time;
@@ -268,7 +284,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     surroundings.sea.update(camera.position, isAnimated ? time : 0);
     vehicleAlpha.value = hasGlow() ? VEHICLE_ALPHA : 1;
     renderer.render(scene, camera);
-    if (hasGlow()) glow.render(darkness);
+    if (hasFinish()) glow.render(darkness, hasGlow(), (picture) => lens.apply(picture, { meshes: getSolidMeshes(), camera, time }));
   };
 
   /** Only looks for the ground below the first vehicle, which takes a while in a large map */
@@ -286,11 +302,11 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   };
 
   /** The parts of a photo are drawn on their own, light has to reach from one to the next */
-  const addGlow = (photo: HTMLCanvasElement) => {
+  const finishPhoto = (photo: HTMLCanvasElement) => {
     const texture = new CanvasTexture(photo);
     texture.generateMipmaps = false;
     texture.minFilter = LinearFilter;
-    glow.renderPicture(texture, darkness);
+    glow.renderPicture(texture, darkness, hasGlow(), (picture) => lens.apply(picture, { meshes: getSolidMeshes(), camera }));
     texture.dispose();
   };
 
@@ -388,12 +404,14 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
           if (loaded) {
             const added = createBatches(loaded.dff, model, { getTexture: loaded.getTexture, look: map.look, origin, lamps });
-            await prepare(new Group().add(...added.flatMap(({ meshes }) => meshes)));
+            const meshes = added.flatMap((batch) => batch.meshes);
+            // Some models only have parts that are never shown
+            if (meshes.length) await prepare(new Group().add(...meshes));
             if (isDisposed) return added.forEach((batch) => batch.dispose());
 
             batches.push(...added);
             if (pickups.has(model)) pickups.add(added);
-            for (const { meshes } of added) scene.add(...meshes);
+            if (meshes.length) scene.add(...meshes);
           } else {
             missingObjects += model.places.length / PLACE_SIZE;
           }
@@ -403,6 +421,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
         },
       });
       await Promise.all(others);
+      // The vehicles have lamps too, even if no object has some
+      if (!isDisposed) onProgress({ progress: 1, missingObjects, hasLamps: !lamps.isEmpty || spawnpoints.hasLamps() });
       // The water and the markers have got their textures
       if (!isDisposed) await prepare(scene);
       if (!isDisposed) await updateReflections();
@@ -410,6 +430,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
     setLamps(isOn: boolean) {
       lamps.toggle(isOn);
+      spawnpoints.setLamps(isOn);
       requestRender();
     },
 
@@ -425,6 +446,28 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     setGlow(strength: number) {
       isGlowing = strength > 0;
       glow.setStrength(strength);
+      requestRender();
+    },
+
+    setColorStyle(name: ColorStyleName) {
+      glow.setStyle(name);
+      requestRender();
+    },
+
+    setVignette(isOn: boolean) {
+      glow.setVignette(isOn);
+      requestRender();
+    },
+
+    /** Like after rain */
+    setReflectiveRoads(isOn: boolean) {
+      lens.setReflectiveRoads(isOn);
+      requestRender();
+    },
+
+    /** Only what is in the middle of the view is sharp */
+    setDepthOfField(isOn: boolean) {
+      lens.setDepthOfField(isOn);
       requestRender();
     },
 
@@ -456,7 +499,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       // Chooses the visible objects
       render(lastTime);
       vehicleAlpha.value = hasGlow() ? VEHICLE_ALPHA : 1;
-      const photo = takePhoto(renderer, scene, camera, 'map', hasGlow() ? addGlow : undefined);
+      const photo = takePhoto(renderer, scene, camera, 'map', hasFinish() ? finishPhoto : undefined);
 
       scriptMarkers.group.visible = areScriptMarkersShown;
       highlight.group.visible = true;
@@ -468,8 +511,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     resize(width: number, height: number) {
       if (!width || !height) return;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
-      renderer.setSize(width, height, false);
+      resolution.resize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       requestRender();
@@ -480,11 +522,14 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       renderer.setAnimationLoop(
         isRunning
           ? (time) => {
-              controls.update(Math.min((time - lastTime) / 1000, MAX_FRAME_TIME));
+              const duration = time - lastTime;
+              controls.update(Math.min(duration / 1000, MAX_FRAME_TIME));
               lastTime = time;
               if (!hasChanged && !isMoving(time)) return;
 
+              if (hasChanged) lastChange = time;
               hasChanged = false;
+              resolution.check(duration);
               render(time);
             }
           : null,
@@ -500,6 +545,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       scriptMarkers.dispose();
       highlight.dispose();
       glow.dispose();
+      lens.dispose();
+      screen.dispose();
       spawnpoints.dispose();
       reflections?.dispose();
       lamps.dispose();

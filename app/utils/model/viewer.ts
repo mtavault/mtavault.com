@@ -1,11 +1,32 @@
-import { Box3, MathUtils, Mesh, NeutralToneMapping, NoToneMapping, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Material, type Object3D } from 'three';
+import {
+  Box3,
+  CanvasTexture,
+  LinearFilter,
+  MathUtils,
+  Mesh,
+  NeutralToneMapping,
+  NoToneMapping,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+  type Material,
+  type Object3D,
+  type Texture,
+} from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { ColorStyleName } from '../map/color-styles';
+import type { Subject } from '../map/depth-of-field';
+import { createGlow } from '../map/glow';
+import { createLens } from '../map/lens';
+import { createScreen } from '../map/screen';
 import { buildModel, createWheelRoller, disposeModel, getMaterials, getTextures, isVehicleModel } from './build';
 import type { DffModel } from './dff';
 import { createLamps } from './lamps';
 import { createLightEffects } from './light-effects';
 import { DEFAULT_PAINT, isPaint, setPaint } from './paint';
 import { takePhoto } from './photo';
+import { createResolution } from './resolution';
 import { pause } from './scenery/breaks';
 import { compilePrograms } from './scenery/programs';
 import type { SceneryName } from './scenery';
@@ -19,7 +40,6 @@ import type { TextureImage } from './txd';
 const FIELD_OF_VIEW = 35;
 const MARGIN = 1.2;
 const ZOOM_STEP = 1.3;
-const MAX_PIXEL_RATIO = 2;
 /** The camera stays this far above the ground for vehicles, compared to their size */
 const GROUND_DISTANCE = 0.03;
 
@@ -60,9 +80,14 @@ export type ModelViewer = ReturnType<typeof createModelViewer>;
 /** Everything that needs three.js, only load it in the browser and when it is needed */
 export function createModelViewer(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const resolution = createResolution(renderer);
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 16 / 9);
   const scene = new Scene();
   const studio = createStudio(renderer, scene);
+  const screen = createScreen(renderer);
+  /** Only changes the colors, the lamps of models already have their own glow */
+  const colors = createGlow(renderer, screen);
+  const lens = createLens(renderer, screen);
   renderer.shadowMap.enabled = true;
   // Neither the model nor the light moves, drawing the shadow once is enough
   renderer.shadowMap.autoUpdate = false;
@@ -97,6 +122,8 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
   let distance = 0;
   let lastTime = 0;
   let ground = 0;
+  /** Around the model, measuring it takes too long for every picture */
+  let bounds = EMPTY_BOX;
 
   const requestRender = () => {
     hasChanged = true;
@@ -178,7 +205,51 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     glide = createGlide(camera, controls, box);
   };
 
+  const getMeshes = (object: Object3D) => {
+    const meshes: Mesh[] = [];
+    object.traverseVisible((child) => {
+      if (child instanceof Mesh) meshes.push(child);
+    });
+
+    return meshes;
+  };
+
+  /** All of the model stays sharp */
+  const getSubject = (): Subject => {
+    const direction = camera.getWorldDirection(new Vector3());
+    const size = bounds.getSize(new Vector3());
+    const middle = bounds.getCenter(new Vector3()).sub(camera.position).dot(direction);
+    // Half of the box along the view
+    const reach = (Math.abs(direction.x) * size.x + Math.abs(direction.y) * size.y + Math.abs(direction.z) * size.z) / 2;
+
+    return { nearest: Math.max(middle - reach, camera.near), farthest: Math.max(middle + reach, camera.near), size: size.length() };
+  };
+
+  const addDepth = (picture: Texture) => {
+    if (!lens.isUsed) return picture;
+
+    const models = [model?.object, leaving?.model.object].filter((object) => !!object);
+    return lens.apply(picture, { meshes: [...studio.getSolidMeshes(), ...models.flatMap(getMeshes)], camera, subject: getSubject() });
+  };
+
+  const hasShaders = () => colors.hasColors() || lens.isUsed;
+
+  const render = () => {
+    renderer.render(scene, camera);
+    if (hasShaders()) colors.render(darkness, false, addDepth);
+  };
+
+  /** The parts of a photo are drawn on their own, but the blur needs all of it */
+  const finishPhoto = (photo: HTMLCanvasElement) => {
+    const texture = new CanvasTexture(photo);
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearFilter;
+    colors.renderPicture(texture, darkness, false, addDepth);
+    texture.dispose();
+  };
+
   const remove = ({ object }: PreparedModel) => {
+    lens.forget(getMeshes(object));
     scene.remove(object);
     disposeModel(object);
   };
@@ -214,6 +285,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
 
   const changeScene = (seconds: number) => {
     if (nextScenery && !sceneryAmount) {
+      lens.forget(studio.getSceneryMeshes());
       studio.useScenery(nextScenery);
       sceneryName = nextScenery.name;
       nextScenery = undefined;
@@ -307,6 +379,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     studio.setShadow(0);
     finishScene();
     studio.place(EMPTY_BOX);
+    bounds = EMPTY_BOX;
     renderer.toneMapping = getToneMapping(true);
     renderer.shadowMap.needsUpdate = true;
     resetView();
@@ -362,6 +435,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       const { object, isVehicle } = next;
       const box = new Box3().setFromObject(object);
       model = next;
+      bounds = box;
 
       scene.add(object);
       setPaint(getModelMaterials(), paint);
@@ -445,6 +519,22 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       requestRender();
     },
 
+    setColorStyle(name: ColorStyleName) {
+      colors.setStyle(name);
+      requestRender();
+    },
+
+    setVignette(isOn: boolean) {
+      colors.setVignette(isOn);
+      requestRender();
+    },
+
+    /** Only the model is sharp */
+    setDepthOfField(isOn: boolean) {
+      lens.setDepthOfField(isOn);
+      requestRender();
+    },
+
     zoom(direction: 1 | -1) {
       stopGlide();
 
@@ -456,8 +546,7 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
     resize(width: number, height: number) {
       if (!width || !height) return;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
-      renderer.setSize(width, height, false);
+      resolution.resize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       requestRender();
@@ -470,7 +559,8 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
           ? (time) => {
               updateControls();
 
-              const seconds = Math.min((time - lastTime) / 1000, MAX_FRAME_TIME);
+              const duration = time - lastTime;
+              const seconds = Math.min(duration / 1000, MAX_FRAME_TIME);
               lastTime = time;
               animate(seconds);
               dim(seconds);
@@ -480,7 +570,8 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
               if (!hasChanged) return;
 
               hasChanged = false;
-              renderer.render(scene, camera);
+              resolution.check(duration);
+              render();
             }
           : null,
       );
@@ -494,7 +585,11 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       glide?.advance(SWEEP_DURATION);
       stopGlide();
 
-      return takePhoto(renderer, scene, camera, 'model');
+      // The picture itself is drawn right away, only saving it takes longer
+      const photo = takePhoto(renderer, scene, camera, 'model', hasShaders() ? finishPhoto : undefined);
+      requestRender();
+
+      return photo;
     },
 
     dispose() {
@@ -506,6 +601,9 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       clear();
       controls.dispose();
       studio.dispose();
+      colors.dispose();
+      lens.dispose();
+      screen.dispose();
       renderer.dispose();
       // Browsers only allow a few of them at the same time
       renderer.forceContextLoss();

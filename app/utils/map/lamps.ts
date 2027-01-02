@@ -15,6 +15,10 @@ const RANGE_PER_SIZE = 6;
 const MIN_RANGE = 6;
 const MAX_RANGE = 28;
 
+/** Most maps have many vehicles next to each other, only the closest ones light up the road */
+const MAX_BEAMS = 8;
+const MAX_BEAMS_PHONE = 2;
+
 const BRIGHTNESS = 1.3;
 /** Lamps inside of a building are tiny */
 const MIN_SIZE = 0.4;
@@ -31,19 +35,30 @@ const MAX_LIGHTS = 3000;
 
 type MapLight = Light & { brightness: number };
 
+/** Light in one direction, like the one of a vehicle. The edge is the cosine of the angle where it ends. */
+export type Beam = { position: Vector3; direction: Vector3; color: Color; range: number; edge: number };
+
 export type MapLamps = ReturnType<typeof createLamps>;
 
 /** The light sources that are stored in the models, like the ones of street lamps */
 export function createLamps(maxDistance: number, isPhone: boolean) {
   const count = isPhone ? MAX_LAMPS_PHONE : MAX_LAMPS;
+  const beamCount = isPhone ? MAX_BEAMS_PHONE : MAX_BEAMS;
   const uniforms = {
     lampCount: { value: 0 },
     /** The range comes last */
     lampPlaces: { value: new Float32Array(count * 4) },
     lampColors: { value: new Float32Array(count * 3) },
+    beamCount: { value: 0 },
+    /** The range comes last */
+    beamPlaces: { value: new Float32Array(beamCount * 4) },
+    /** The edge comes last */
+    beamDirections: { value: new Float32Array(beamCount * 4) },
+    beamColors: { value: new Float32Array(beamCount * 3) },
   };
   const group = new Group();
   const lights: MapLight[] = [];
+  const beams: Beam[] = [];
   let glows: ReturnType<typeof createGlows> | undefined;
   let hasNew = false;
   let isOn = false;
@@ -74,8 +89,29 @@ export function createLamps(maxDistance: number, isPhone: boolean) {
       .filter(({ light, distance }) => distance < MAX_DISTANCE && frustum.intersectsSphere(new Sphere(light.position, light.range)))
       .sort((a, b) => a.distance - b.distance);
 
+  const updateBeams = (camera: Vector3) => {
+    const closest = beams
+      .map((beam) => ({ beam, distance: beam.position.distanceTo(camera) }))
+      .filter(({ distance }) => distance < MAX_DISTANCE)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, beamCount);
+    uniforms.beamCount.value = closest.length;
+
+    for (const [index, { beam, distance }] of closest.entries()) {
+      const strength = MathUtils.clamp((MAX_DISTANCE - distance) / (MAX_DISTANCE * FADE_SHARE), 0, 1);
+      uniforms.beamPlaces.value.set([...beam.position.toArray(), beam.range], index * 4);
+      uniforms.beamDirections.value.set([...beam.direction.toArray(), beam.edge], index * 4);
+      uniforms.beamColors.value.set(beam.color.clone().multiplyScalar(strength).toArray(), index * 3);
+    }
+  };
+
   return {
     group,
+
+    /** Of vehicles, which show their own glow */
+    addBeams(added: Beam[]) {
+      beams.push(...added);
+    },
 
     add(stored: DffLight[], places: Matrix4[]) {
       for (const place of places) {
@@ -96,8 +132,10 @@ export function createLamps(maxDistance: number, isPhone: boolean) {
       group.visible = value;
     },
 
-    update(frustum: Frustum, camera: Vector3) {
-      uniforms.lampCount.value = 0;
+    /** Hidden vehicles don't light up the road */
+    update(frustum: Frustum, camera: Vector3, hasVehicles: boolean) {
+      uniforms.lampCount.value = uniforms.beamCount.value = 0;
+      if (isOn && hasVehicles) updateBeams(camera);
       if (!isOn || !lights.length) return;
 
       updateGlows();
@@ -124,7 +162,7 @@ export function createLamps(maxDistance: number, isPhone: boolean) {
           .replace('#include <common>', '#include <common>\nvarying vec3 vLampPlace;')
           .replace('#include <project_vertex>', '#include <project_vertex>\nvLampPlace = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', `#include <common>\n#define MAX_LAMPS ${count}\n${LAMP_FRAGMENT}`)
+          .replace('#include <common>', `#include <common>\n#define MAX_LAMPS ${count}\n#define MAX_BEAMS ${beamCount}\n${LAMP_FRAGMENT}`)
           // Before the baked light, which is almost black at night
           .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 lampSurface = diffuseColor.rgb;')
           .replace('#include <opaque_fragment>', 'outgoingLight += lampSurface * getLampLight();\n#include <opaque_fragment>');
@@ -140,6 +178,10 @@ const LAMP_FRAGMENT = /* glsl */ `
   uniform int lampCount;
   uniform vec4 lampPlaces[MAX_LAMPS];
   uniform vec3 lampColors[MAX_LAMPS];
+  uniform int beamCount;
+  uniform vec4 beamPlaces[MAX_BEAMS];
+  uniform vec4 beamDirections[MAX_BEAMS];
+  uniform vec3 beamColors[MAX_BEAMS];
 
   vec3 getLampLight() {
     // Many models have no normals
@@ -155,6 +197,20 @@ const LAMP_FRAGMENT = /* glsl */ `
       // Never completely dark, light also comes back from everything around
       float angle = 0.2 + 0.8 * max(dot(normal, way / max(space, 0.001)), 0.0);
       light += lampColors[i] * reach * reach * angle;
+    }
+
+    for (int i = 0; i < MAX_BEAMS; i++) {
+      if (i >= beamCount) break;
+
+      vec3 way = beamPlaces[i].xyz - vLampPlace;
+      float space = max(length(way), 0.001);
+      way /= space;
+      float reach = max(1.0 - space / beamPlaces[i].w, 0.0);
+      float edge = beamDirections[i].w;
+      float cone = smoothstep(edge, mix(edge, 1.0, 0.85), -dot(way, beamDirections[i].xyz));
+      // Flat on the road, which would hardly be lit otherwise
+      float angle = 0.35 + 0.65 * max(dot(normal, way), 0.0);
+      light += beamColors[i] * reach * reach * cone * angle;
     }
 
     return light;

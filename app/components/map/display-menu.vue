@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { ColorStyleName } from '~/utils/map/color-styles';
+
 defineProps<{
   hasLamps: boolean;
   hasScriptMarkers: boolean;
@@ -15,6 +17,11 @@ const glow = defineModel<number>('glow', { required: true });
 const fog = defineModel<boolean>('fog', { required: true });
 const brighter = defineModel<boolean>('brighter', { required: true });
 
+const colorStyle = defineModel<ColorStyleName>('colorStyle', { required: true });
+const vignette = defineModel<boolean>('vignette', { required: true });
+const reflectiveRoads = defineModel<boolean>('reflectiveRoads', { required: true });
+const depthOfField = defineModel<boolean>('depthOfField', { required: true });
+
 const SWITCH_UI = { root: 'flex-row-reverse items-center justify-between gap-6', wrapper: 'ms-0' };
 </script>
 <template>
@@ -30,6 +37,11 @@ const SWITCH_UI = { root: 'flex-row-reverse items-center justify-between gap-6',
       <USwitch v-model="fog" label="Fog" :ui="SWITCH_UI" />
       <USwitch v-model="brighter" label="Brighter" :ui="SWITCH_UI" />
       <USwitch v-if="hasScriptMarkers" v-model="scriptMarkers" label="Script markers" :ui="SWITCH_UI" />
+
+      <USeparator />
+      <ModelShaderSettings v-model:color-style="colorStyle" v-model:vignette="vignette" v-model:depth-of-field="depthOfField" :portal="portal">
+        <USwitch v-model="reflectiveRoads" label="Reflective ground" :ui="SWITCH_UI" />
+      </ModelShaderSettings>
     </template>
   </UPopover>
 </template>

@@ -17,7 +17,7 @@ import {
 } from 'three';
 import type { DffLight } from './dff';
 
-export type Light = { position: Vector3; color: Color; size: number; range: number };
+export type Light = { position: Vector3; color: Color; size: number; range: number; /** Only visible from this side, from everywhere without it */ direction?: Vector3 };
 
 const FLOOR_PIXELS = 128;
 const FLOOR_BRIGHTNESS = 0.35;
@@ -86,6 +86,7 @@ export function createGlows(lights: Light[], maxDistance = 100_000) {
   geometry.setAttribute('glowPosition', new InstancedBufferAttribute(new Float32Array(lights.flatMap(({ position }) => position.toArray())), 3));
   geometry.setAttribute('glowColor', new InstancedBufferAttribute(new Float32Array(lights.flatMap((light) => light.color.clone().multiplyScalar(getGlowShare(light, lights)).toArray())), 3));
   geometry.setAttribute('glowSize', new InstancedBufferAttribute(new Float32Array(lights.map(({ size }) => size)), 1));
+  geometry.setAttribute('glowDirection', new InstancedBufferAttribute(new Float32Array(lights.flatMap(({ direction }) => direction?.toArray() ?? [0, 0, 0])), 3));
   geometry.instanceCount = lights.length;
 
   const material = new ShaderMaterial({ ...GLOW_SHADER, uniforms: { maxDistance: { value: maxDistance } }, blending: AdditiveBlending, transparent: true, depthWrite: false });
@@ -112,6 +113,7 @@ const GLOW_SHADER = {
     attribute vec3 glowPosition;
     attribute vec3 glowColor;
     attribute float glowSize;
+    attribute vec3 glowDirection;
     uniform float maxDistance;
     varying vec2 vPlace;
     varying vec3 vColor;
@@ -121,6 +123,7 @@ const GLOW_SHADER = {
 
       vec4 center = viewMatrix * vec4(glowPosition, 1.0);
       vColor = glowColor * (1.0 - smoothstep(0.4, 1.0, length(center.xyz) / maxDistance));
+      if (dot(glowDirection, glowDirection) > 0.0) vColor *= pow(max(dot(normalize(cameraPosition - glowPosition), glowDirection), 0.0), 0.7);
       // In front of its own lamp, but still behind everything else
       center.xyz *= max(1.0 - glowSize / length(center.xyz), 0.1);
       center.xy += position.xy * glowSize;

@@ -176,6 +176,10 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
 
     // Fades with a pattern, as real transparency would need a certain order
     float pattern = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    #ifdef ONLY_DEPTH
+      // The pattern would be visible in the blur
+      pattern = 0.5;
+    #endif
     if (getFrontFade() * getReveal() <= pattern) discard;
 
     vec3 haze = mix(hazeColor, nightHaze, sceneryDarkness);
@@ -190,6 +194,12 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
         // Smooth edges for leaves and fences
         color.a = clamp((color.a - 0.45) / max(fwidth(color.a), 0.0001) + 0.5, 0.0, 1.0);
         if (color.a < 0.05) discard;
+      #endif
+
+      #ifdef ONLY_DEPTH
+        if (color.a < 0.5) discard;
+        gl_FragColor = vec4(0.0);
+        return;
       #endif
 
       // The light of the sun is added to the baked light, like in the game

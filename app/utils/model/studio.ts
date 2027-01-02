@@ -150,6 +150,12 @@ export function createStudio(renderer: WebGLRenderer, scene: Scene) {
       (floor.surface.material as ShaderMaterial).uniforms.lightBrightness!.value = brightness;
     },
 
+    /** What is solid around the model */
+    getSolidMeshes: () => (sceneryAmount > 0.5 ? stage.getSolidMeshes() : [floor.solid]),
+
+    /** Of the current scenery, even if it is hidden */
+    getSceneryMeshes: stage.getSolidMeshes,
+
     /** Puts the floor below the model and lets the sun shine on all of it */
     place(box: Box3) {
       const size = box.getSize(new Vector3());
@@ -257,10 +263,14 @@ function createFloor(uniforms: SceneryUniforms, scenery: Group) {
   shadow.renderOrder = -2;
   contact.renderOrder = -1;
 
-  const group = new Group().add(surface, shadow, contact);
+  // Never drawn itself, it only tells effects where the transparent floor is
+  const solid = new Mesh(surface.geometry, new MeshBasicMaterial());
+  solid.visible = false;
+
+  const group = new Group().add(surface, shadow, contact, solid);
   group.rotation.x = -Math.PI / 2;
 
-  return { group, surface, shadow, contact };
+  return { group, surface, shadow, contact, solid };
 }
 
 function placeFloor({ group, contact }: Floor, box: Box3, size: Vector3) {
@@ -274,9 +284,10 @@ function placeFloor({ group, contact }: Floor, box: Box3, size: Vector3) {
   contact.scale.set((size.x * 1.5) / radius, (size.z * 1.25) / radius, 1);
 }
 
-function disposeFloor({ surface, shadow, contact }: Floor) {
+function disposeFloor({ surface, shadow, contact, solid }: Floor) {
   surface.geometry.dispose();
   surface.dispose();
+  solid.material.dispose();
   shadow.geometry.dispose();
   shadow.material.dispose();
   contact.geometry.dispose();

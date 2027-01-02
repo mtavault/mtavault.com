@@ -3,6 +3,7 @@ import { useBreadcrumbs } from '~/composables/useBreadcrumbs';
 import { useResourceSeo } from '~/composables/useResourceSeo';
 import { useViewCounter } from '~/composables/useViewCounter';
 import { gamemodeLabels, typeLabels, typePaths, typePlurals, type VariantType } from '~/utils/resource';
+import { useCurrentUrl } from '~/composables/useCurrentUrl';
 import { useResource } from '~/composables/useResource';
 
 // Has to list the values of typePaths, any other address is not a resource page
@@ -27,6 +28,8 @@ if (error.value || data.value?.type !== type) {
     fatal: true,
   });
 }
+
+await useCurrentUrl(data.value);
 
 /** The files of some models can't be shown, which is only known once they are loaded */
 const isSceneEmpty = ref(false);

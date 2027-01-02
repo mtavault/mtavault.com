@@ -2,6 +2,7 @@
 import { MAX_AUTO_LOAD_SIZE } from '~/composables/useModelFiles';
 import { useMapScene } from '~/composables/useMapScene';
 import { formatFileSize } from '~/utils/format';
+import type { ColorStyleName } from '~/utils/map/color-styles';
 import { DEFAULT_PAINT } from '~/utils/model/paint';
 import type { MapScene, PickedObject, SceneLook } from '~/utils/map/types';
 import type { LoadProgress, MapViewer } from '~/utils/map/viewer';
@@ -35,6 +36,11 @@ const isBright = ref(false);
 const isLit = ref(false);
 const hasPaint = ref(false);
 const paint = ref(DEFAULT_PAINT);
+/** Not in the game, so maps look like there at first */
+const colorStyle = ref<ColorStyleName>('none');
+const hasVignette = ref(false);
+const hasReflectiveRoads = ref(false);
+const hasDepthOfField = ref(false);
 /** Shows where a script does something */
 const hasScriptMarkers = ref(true);
 /** Lights and neon shine on what is around them. Costs too much for some phones. */
@@ -181,6 +187,10 @@ watch([viewer, hasScriptMarkers], () => viewer.value?.setScriptMarkers(hasScript
 watch([viewer, hasFog], () => viewer.value?.setFog(hasFog.value));
 watch([viewer, paint], () => viewer.value?.setPaint(paint.value));
 watch([viewer, glow], () => viewer.value?.setGlow(glow.value));
+watch([viewer, colorStyle], () => viewer.value?.setColorStyle(colorStyle.value));
+watch([viewer, hasVignette], () => viewer.value?.setVignette(hasVignette.value));
+watch([viewer, hasReflectiveRoads], () => viewer.value?.setReflectiveRoads(hasReflectiveRoads.value));
+watch([viewer, hasDepthOfField], () => viewer.value?.setDepthOfField(hasDepthOfField.value));
 watch([viewer, isBright], () => viewer.value?.setBright(isBright.value));
 watchEffect(() => {
   if (!viewer.value || !canvas.value) return;
@@ -282,6 +292,10 @@ defineExpose({
           v-model:glow="glow"
           v-model:fog="hasFog"
           v-model:brighter="isBright"
+          v-model:color-style="colorStyle"
+          v-model:vignette="hasVignette"
+          v-model:reflective-roads="hasReflectiveRoads"
+          v-model:depth-of-field="hasDepthOfField"
           :has-lamps="loading.hasLamps"
           :has-script-markers="!!viewer?.hasScriptMarkers"
           :portal="portal"
