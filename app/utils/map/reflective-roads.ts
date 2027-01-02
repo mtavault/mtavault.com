@@ -6,6 +6,8 @@ import type { Surfaces } from './surfaces';
 const MAX_HEIGHT = 720;
 /** How much of the light a wet road reflects */
 const STRENGTH = 0.25;
+/** The same for puddles, which only cover a part of the road */
+const PUDDLE_STRENGTH = 0.6;
 /** Meters */
 const MAX_DISTANCE = 400;
 const STEPS = 48;
@@ -96,7 +98,7 @@ const REFLECT_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** Roads are rough, and it hides the single steps */
+/** Roads are rough, only puddles are a clear mirror. It also hides the single steps. */
 const BLUR_FRAGMENT = /* glsl */ `
   uniform sampler2D source;
   uniform vec2 offset;
@@ -117,15 +119,29 @@ const ADD_FRAGMENT = /* glsl */ `
   uniform sampler2D source;
   uniform sampler2D surface;
   uniform sampler2D reflections;
+  uniform sampler2D clearReflections;
+  uniform vec2 pixel;
   varying vec2 vPlace;
+
+  /** Only as soft as needed to hide the single steps */
+  vec3 getClearReflection() {
+    vec4 color = vec4(0.0);
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) color += texture2D(clearReflections, vPlace + vec2(x, y) * pixel);
+    }
+
+    return color.rgb / max(color.a, 0.001);
+  }
 
   void main() {
     vec4 picture = texture2D(source, vPlace);
     vec3 color = pow(picture.rgb, vec3(2.2));
     float wetness = texture2D(surface, vPlace).a;
+    float puddle = smoothstep(0.3, 1.0, wetness);
+    vec3 reflection = mix(texture2D(reflections, vPlace).rgb, getClearReflection(), puddle);
     // A wet road is darker
-    color *= 1.0 - 0.15 * wetness;
-    color += min(texture2D(reflections, vPlace).rgb * wetness * ${STRENGTH}, 1.0) * (1.0 - color);
+    color *= 1.0 - 0.35 * wetness;
+    color += min(reflection * wetness * mix(${STRENGTH}, ${PUDDLE_STRENGTH}, puddle), 1.0) * (1.0 - color);
 
     gl_FragColor = vec4(pow(color, vec3(1.0 / 2.2)), picture.a);
   }
@@ -142,14 +158,21 @@ export function createReflectiveRoads(screen: Screen) {
     near: { value: 0 },
   });
   const blur = createScreenMaterial(BLUR_FRAGMENT, { source: { value: null }, offset: { value: new Vector2() } });
-  const add = createScreenMaterial(ADD_FRAGMENT, { source: { value: null }, surface: { value: null }, reflections: { value: null } });
-  const targets = [0, 1].map(() => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })) as [WebGLRenderTarget, WebGLRenderTarget];
+  const add = createScreenMaterial(ADD_FRAGMENT, {
+    source: { value: null },
+    surface: { value: null },
+    reflections: { value: null },
+    clearReflections: { value: null },
+    pixel: { value: new Vector2() },
+  });
+  const createTarget = () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  const targets = [createTarget(), createTarget(), createTarget()] as const;
 
   return {
     draw(source: Texture, { surface, depth }: Surfaces, camera: PerspectiveCamera, target: WebGLRenderTarget) {
       const height = Math.min(MAX_HEIGHT, target.height);
       const width = Math.round((target.width / target.height) * height);
-      const [first, second] = targets;
+      const [clear, half, soft] = targets;
       targets.forEach((small) => small.setSize(width, height));
 
       reflect.uniforms.source!.value = add.uniforms.source!.value = source;
@@ -158,17 +181,19 @@ export function createReflectiveRoads(screen: Screen) {
       reflect.uniforms.projection!.value.copy(camera.projectionMatrix);
       reflect.uniforms.inverseProjection!.value.copy(camera.projectionMatrixInverse);
       reflect.uniforms.near!.value = camera.near;
-      screen.draw(reflect, first);
+      screen.draw(reflect, clear);
 
-      blur.uniforms.source!.value = first.texture;
+      blur.uniforms.source!.value = clear.texture;
       blur.uniforms.offset!.value.set(1.8 / width, 0);
-      screen.draw(blur, second);
-      blur.uniforms.source!.value = second.texture;
+      screen.draw(blur, half);
+      blur.uniforms.source!.value = half.texture;
       // Light on a wet road is mostly stretched towards the camera
       blur.uniforms.offset!.value.set(0, 2.2 / height);
-      screen.draw(blur, first);
+      screen.draw(blur, soft);
 
-      add.uniforms.reflections!.value = first.texture;
+      add.uniforms.reflections!.value = soft.texture;
+      add.uniforms.clearReflections!.value = clear.texture;
+      add.uniforms.pixel!.value.set(1 / width, 1 / height);
       screen.draw(add, target);
     },
 

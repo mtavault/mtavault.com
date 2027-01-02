@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { PUDDLES_FRAGMENT } from '../../map/puddles';
 import type { Scenery } from './types';
 
 /** Where the sun comes from, so that the shadow falls to the side and stays visible from the front */
@@ -186,6 +187,8 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
   #endif
 
   #ifdef ONLY_DEPTH
+    ${PUDDLES_FRAGMENT}
+
     /** The direction of the surface, and how wet it is */
     vec4 getSurface() {
       vec3 normal = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
@@ -194,9 +197,7 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
       float wetness = 0.0;
       #ifdef ROAD
         // Puddles move together with the road
-        vec2 point = vec2(vPlace.x, vAlong);
-        float puddles = getNoise(point * 0.35) * 0.65 + getNoise(point * 1.3) * 0.35;
-        wetness = smoothstep(0.6, 0.85, normal.y) * mix(0.35, 1.0, smoothstep(0.3, 0.65, puddles));
+        wetness = smoothstep(0.6, 0.85, normal.y) * getWetness(vec2(vPlace.x, vAlong));
       #endif
 
       return vec4(mat3(viewMatrix) * normal, wetness);

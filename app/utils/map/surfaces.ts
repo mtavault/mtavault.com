@@ -14,6 +14,7 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
+import { PUDDLES_FRAGMENT } from './puddles';
 
 /** Nobody expects these to reflect something. Mappers use almost everything else as a road. */
 const NATURE = /rock|gras|leave|leaf|tree|branch|bush|veg|cliff|mount|forest|dirt|mud|sand|stone|desert|plant|flower|palm|ivy|log|bark|redwood|cypress|water/;
@@ -75,6 +76,7 @@ const FRAGMENT = /* glsl */ `
       inside.y
     );
   }
+  ${PUDDLES_FRAGMENT}
 
   void main() {
     // Many models have no normals
@@ -90,9 +92,7 @@ const FRAGMENT = /* glsl */ `
     float wetness = 0.0;
     #ifdef IS_ROAD
       float steepness = dot(normal, viewMatrix[1].xyz);
-      // Dry in some places, a perfect mirror would look like ice
-      float puddles = getNoise(vWorld.xz * 0.35) * 0.65 + getNoise(vWorld.xz * 1.3) * 0.35;
-      wetness = smoothstep(0.6, 0.85, steepness) * mix(0.35, 1.0, smoothstep(0.3, 0.65, puddles));
+      wetness = smoothstep(0.6, 0.85, steepness) * getWetness(vWorld.xz);
     #endif
 
     gl_FragColor = vec4(normal, wetness);
