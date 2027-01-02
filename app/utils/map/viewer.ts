@@ -54,6 +54,9 @@ const EDGE_DISTANCE = 1.65;
 /** Meters, above this nobody would notice that one appears */
 const MAX_EDGE_DISTANCE = 1000;
 
+/** Meters, nobody can tell what was clicked any further away */
+const MAX_PICK_DISTANCE = 200;
+
 /** Progress from 0 to 1 */
 export type LoadProgress = { progress: number; missingObjects: number; hasLamps: boolean };
 
@@ -150,6 +153,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const pick = (x: number, y: number) => {
     const raycaster = new Raycaster();
     raycaster.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), camera);
+    raycaster.far = MAX_PICK_DISTANCE;
 
     const meshes = batches.flatMap((batch) => batch.meshes.filter(({ visible }) => visible));
     const hit = raycaster.intersectObjects([...meshes, ...spawnpoints.group.children, ...scriptMarkers.getTargets()], false)[0];
@@ -200,17 +204,22 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
   const isMoving = (time: number) => pickups.isTurning() || (isAnimated && time - lastRender >= WATER_INTERVAL && surroundings.sea.isInSight(camera.position));
 
+  /** Chooses what can be seen from a place, everything would be visible at full strength otherwise */
+  const showFrom = (frustum: Frustum, place: Vector3) => {
+    for (const batch of batches) batch.update(frustum, place, getObjectDistance());
+    markers.update(place, getObjectDistance());
+    lamps.update(frustum, place);
+  };
+
   const render = (time: number) => {
     lastRender = time;
     camera.updateMatrixWorld();
     const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
 
     pickups.turn(time);
-    for (const batch of batches) batch.update(frustum, camera.position, getObjectDistance());
-    markers.update(camera.position, getObjectDistance());
+    showFrom(frustum, camera.position);
     scriptMarkers.update(camera, getObjectDistance());
     highlight.update(camera.position, getObjectDistance(), canvas);
-    lamps.update(frustum, camera.position);
     surroundings.sea.update(camera.position, isAnimated ? time : 0);
     renderer.render(scene, camera);
   };
@@ -221,7 +230,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
     await reflections?.update(
       (frustum, place) => {
         for (const hidden of hiddenGroups) hidden.visible = false;
-        for (const batch of batches) batch.update(frustum, place, getObjectDistance());
+        showFrom(frustum, place);
       },
       () => !isDisposed,
     );
@@ -330,6 +339,19 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       renderer.toneMappingExposure = exposure;
       surroundings.setExposure(exposure);
       requestRender();
+    },
+
+    /** For thumbnails, which would all show the same car in front of the map. Goes to where it stands, the road would be empty otherwise. */
+    showWithoutVehicles() {
+      spawnpoints.group.visible = false;
+      requestRender();
+
+      const [spawn] = map.spawns;
+      if (!spawn) return;
+
+      const step = getForward(spawn.rotation).multiplyScalar(spawnpoints.getSize(spawn.vehicle).length + FOLLOW_DISTANCE);
+      const { position, target } = controls.getView();
+      controls.setView(position.add(step), target.add(step));
     },
 
     /** Image of the current view */

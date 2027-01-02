@@ -98,6 +98,14 @@ const { captureModel } = useModelFiles(() => props.photoSource!.url);
 const { captureMap } = useMapScene(() => ({ source: props.photoSource!.url }));
 const isViewOpen = ref(false);
 
+/** From 0 to 1, null while nobody knows how long it takes */
+const captureProgress = ref<number | null>(null);
+const captureStep = computed(() => {
+  if (captureProgress.value === null) return `Loading your ${props.photoSource?.type}...`;
+
+  return captureProgress.value < 1 ? `Loading the objects... ${Math.floor(captureProgress.value * 100)}%` : 'Saving the image...';
+});
+
 let capture: AbortController | undefined;
 onScopeDispose(() => capture?.abort());
 
@@ -107,7 +115,7 @@ const getFirstImage = () => {
   const timeout = setTimeout(() => controller.abort(), MAX_CAPTURE_TIME);
   capture = controller;
 
-  const image = props.photoSource?.type === 'map' ? captureMap(signal) : captureModel();
+  const image = props.photoSource?.type === 'map' ? captureMap(signal, (progress) => (captureProgress.value = progress)) : captureModel();
 
   return Promise.race([image, whenAborted(signal)]).finally(() => clearTimeout(timeout));
 };
@@ -116,6 +124,7 @@ const getFirstImage = () => {
 const takeFirstImage = async () => {
   if (!props.photoSource) return null;
 
+  captureProgress.value = null;
   isCapturing.value = true;
 
   try {
@@ -196,5 +205,28 @@ const { isOverDropZone } = useDropZone(dropZone, { onDrop: (files) => upload(fil
       :loading="isUploading"
       @take="uploadPhoto"
     />
+
+    <!-- Can't be closed, the form is sent right after it -->
+    <UModal
+      :open="isCapturing"
+      title="Creating your thumbnail"
+      description="Your upload is submitted right after. Please keep this page open."
+      :dismissible="false"
+      :close="false"
+      :ui="{ overlay: 'z-500', content: 'z-501', footer: 'justify-end' }"
+    >
+      <template #body>
+        <div class="flex items-center gap-4">
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><UIcon name="fas:camera" class="size-5" /></span>
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <p class="text-sm text-muted tabular-nums">{{ captureStep }}</p>
+            <UProgress :model-value="captureProgress" :max="1" aria-label="Creating the thumbnail" />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <UButton label="Continue without an image" color="neutral" variant="ghost" @click="capture?.abort()" />
+      </template>
+    </UModal>
   </div>
 </template>

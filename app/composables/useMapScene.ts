@@ -35,7 +35,7 @@ export function useMapScene(getMap: () => { source: string; version?: string }) 
   };
 
   /** Creates a thumbnail of the start without showing the map, returns nothing if there is too much or nothing to show */
-  const captureMap = async (signal: AbortSignal) => {
+  const captureMap = async (signal: AbortSignal, onProgress: (progress: number) => void) => {
     const scene = await loadScene();
     if (!scene.models.length || scene.size > MAX_AUTO_LOAD_SIZE) return;
 
@@ -47,7 +47,8 @@ export function useMapScene(getMap: () => { source: string; version?: string }) 
     try {
       viewer.resize(PREVIEW_SIZE.width, PREVIEW_SIZE.height);
       viewer.setLamps(viewer.isNight);
-      await Promise.race([viewer.load(loadFile, () => {}), whenAborted(signal)]);
+      await Promise.race([viewer.load(loadFile, ({ progress }) => onProgress(progress)), whenAborted(signal)]);
+      viewer.showWithoutVehicles();
 
       return await viewer.capture();
     } finally {

@@ -3,7 +3,8 @@ import { addTriangles, type createTextureLoader } from '../model/build';
 import type { DffGeometry, DffModel, Frame } from '../model/dff';
 import type { MapLamps } from './lamps';
 import { getBakedLight } from './light';
-import { createMapMaterial, isSolid } from './materials';
+import { createMapMaterial, findFadingMaterials } from './materials';
+import { isSolid } from './opacity';
 import { PLACE_SIZE, toMatrix } from './places';
 import type { SceneLook, SceneModel } from './types';
 
@@ -62,7 +63,8 @@ function createBatch(dff: DffModel, model: SceneModel, opacity: number, indexes:
     if (matrix) geometry.applyMatrix4(matrix);
     geometry.computeBoundingSphere();
 
-    const materials = source.materials.map((material) => createMapMaterial(material, { model, geometry: source, isBaked: !!light, opacity, getTexture }));
+    const fading = light && findFadingMaterials(source, light);
+    const materials = source.materials.map((material, index) => createMapMaterial(material, { model, geometry: source, isBaked: !!light, isFading: !!fading?.has(index), opacity, getTexture }));
     if (!model.isAdditive) materials.forEach(lamps.apply);
     if (source.lights.length) lamps.add(source.lights, matrix ? places.map((place) => place.clone().multiply(matrix)) : places);
 
@@ -145,7 +147,7 @@ function createGeometry(source: DffGeometry, light?: Float32Array) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(source.positions, 3));
   if (source.uvs) geometry.setAttribute('uv', new BufferAttribute(source.uvs, 2));
-  if (light) geometry.setAttribute('color', new BufferAttribute(light, 3));
+  if (light) geometry.setAttribute('color', new BufferAttribute(light, 4));
 
   addTriangles(geometry, source);
 

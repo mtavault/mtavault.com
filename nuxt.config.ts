@@ -141,6 +141,8 @@ export default defineNuxtConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Only used in a worker, where the development server finds it late and then reloads the page. Everything typed would be lost.
+    optimizeDeps: { include: ['wasmoon'] },
   },
 
   icon: {

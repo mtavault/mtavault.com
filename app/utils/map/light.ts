@@ -1,5 +1,6 @@
 import { Color, MathUtils, SRGBColorSpace } from 'three';
 import type { DffGeometry } from '../model/dff';
+import { isSolid } from './opacity';
 import type { SceneLook } from './types';
 
 /** Below this, the baked light is empty and would make the whole model black */
@@ -28,14 +29,15 @@ export function toSkyColor(color: number[], hour: number) {
   return toColor(brighter.map((channel) => MathUtils.lerp(channel, highest, darkness * NIGHT_SKY_GRAY)));
 }
 
-/** The baked light at the time of the map, undefined if the model has none */
+/** The baked light at the time of the map with the opacity of every vertex, undefined if the model has none */
 export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambient }: SceneLook) {
-  if (!colors || isEmpty(colors)) return;
+  // Black that fades out is meant to be black, like a shadow
+  if (!colors || (isEmpty(colors) && !isFading(colors))) return;
 
   const nightAmount = getDarkness(hour);
   const darkness = nightColors ? nightAmount : 0;
   const lift = nightAmount * NIGHT_LIFT;
-  const light = new Float32Array((colors.length / 4) * 3);
+  const light = new Float32Array(colors.length);
   const color = new Color();
 
   for (let i = 0; i < colors.length / 4; i++) {
@@ -48,11 +50,17 @@ export function getBakedLight({ colors, nightColors }: DffGeometry, { hour, ambi
       return Math.min(lift + value * (1 - lift), 1);
     }) as [number, number, number];
 
-    color.setRGB(red, green, blue, SRGBColorSpace).toArray(light, i * 3);
+    color.setRGB(red, green, blue, SRGBColorSpace).toArray(light, i * 4);
+
+    const opacity = colors[i * 4 + 3]!;
+    const nightOpacity = nightColors?.[i * 4 + 3] ?? opacity;
+    light[i * 4 + 3] = (opacity + (nightOpacity - opacity) * darkness) / 255;
   }
 
   return light;
 }
+
+const isFading = (colors: Uint8Array) => colors.some((value, index) => index % 4 === 3 && !isSolid(value / 255));
 
 function isEmpty(colors: Uint8Array) {
   let total = 0;

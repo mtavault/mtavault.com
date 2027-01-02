@@ -180,8 +180,6 @@ const isReady = computed(() => !missingCount.value && hasRights.value && !isUplo
 const submitLabel = computed(() => {
   if (missingCount.value) return missingCount.value === 1 ? 'One detail is missing' : `${missingCount.value} details are missing`;
 
-  if (!hasRights.value) return 'Please confirm the line above';
-
   if (isCapturing.value) return 'Taking an image...';
 
   if (isUploading.value) return 'Waiting for the image...';
