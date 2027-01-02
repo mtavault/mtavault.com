@@ -1,5 +1,6 @@
 import { formatPeriod } from './award';
 import { removalReasons } from './removal';
+import { sanctionLevels, sanctionReasons, type SanctionLevel } from './sanction';
 
 /** `target` and `detail` are the names they had at that time */
 export type AdminLogEntry = {
@@ -77,6 +78,11 @@ const texts: Record<string, (target: string, detail: string) => string> = {
   'award.voteEnded': (award, period) => `ended the vote for ${award} (${formatPeriod(period)})`,
   'award.winnersPosted': (award, period) => `posted the winners of ${award} (${formatPeriod(period)}) on Discord`,
 
+  'user.warned': (user, reason) => `warned ${user} (${getSanctionReasonLabel(reason)})`,
+  'user.restricted': (user, reason) => `restricted ${user} (${getSanctionReasonLabel(reason)})`,
+  'user.suspended': (user, reason) => `suspended ${user} (${getSanctionReasonLabel(reason)})`,
+  'user.sanctionLifted': (user, level) => `lifted the ${sanctionLevels[level as SanctionLevel]?.label.toLowerCase() ?? 'sanction'} of ${user}`,
+
   'role.created': (role) => `created the role ${role}`,
   'role.edited': (role) => `edited the role ${role}`,
   'role.deleted': (role) => `deleted the role ${role}`,
@@ -88,6 +94,8 @@ const texts: Record<string, (target: string, detail: string) => string> = {
 };
 
 const UNKNOWN = '(unknown)';
+
+const getSanctionReasonLabel = (reason: string) => sanctionReasons[reason]?.label ?? reason;
 
 /** Older entries don't have a reason */
 const withReason = (text: string, reason: string) => (removalReasons[reason] ? `${text} (${removalReasons[reason].label})` : text);

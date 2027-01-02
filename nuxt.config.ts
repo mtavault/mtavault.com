@@ -99,8 +99,15 @@ export default defineNuxtConfig({
 
   robots: {
     blockNonSeoBots: true,
-    // Opening these counts a download or a view
-    disallow: ['/api/resource/*/download', '/api/resource/*/view'],
+    disallow: [
+      // Opening these counts a download or a view
+      '/api/resource/*/download',
+      '/api/resource/*/view',
+      // There are endless combinations of filters, and the sitemap already has every upload
+      '/search?',
+    ],
+    // The ones in the navigation, without other filters
+    allow: ['/search?variant=map$', '/search?variant=model$', '/search?variant=resource$'],
   },
 
   seo: {

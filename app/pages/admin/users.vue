@@ -1,19 +1,40 @@
 <script lang="ts" setup>
+import { useAbility } from '@casl/vue';
 import { useRoles } from '~/composables/useRoles';
 import { useUserSession } from '~/composables/useUserSession';
 import { formatDate } from '~/utils/format';
 import { getPermissionLabels, NO_ROLE } from '~/utils/role';
+import { getSanctionLabel, getSanctionReason, sanctionLevels, type ListedSanction } from '~/utils/sanction';
 
-type ListedUser = { id: string; username: string; displayName: string; avatarUrl: string | null; roleId: string | null; createdAt: string; authors: string[] };
+type ListedUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  roleId: string | null;
+  createdAt: string;
+  authors: string[];
+  /** The ones that currently apply */
+  sanctions: ListedSanction[];
+  canSanction: boolean;
+};
 type UserList = { total: number; pageSize: number; data: ListedUser[] };
 
 const ALL_USERS = 'all';
+
+const statusItems = [
+  { label: 'Any status', value: ALL_USERS },
+  { label: 'Warned', value: 'warning' },
+  { label: 'Restricted', value: 'restriction' },
+  { label: 'Suspended', value: 'suspension' },
+];
 
 definePageMeta({ layout: 'admin', middleware: 'admin' });
 useSeoMeta({ title: 'Users', robots: 'noindex' });
 
 const { $api } = useNuxtApp();
 const { user: me } = useUserSession();
+const ability = useAbility();
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
@@ -22,18 +43,21 @@ const getText = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const search = computed(() => getText(route.query.search));
 const role = computed(() => getText(route.query.role) || ALL_USERS);
+const status = computed(() => statusItems.find(({ value }) => value === route.query.status)?.value ?? ALL_USERS);
 const page = computed(() => Math.max(1, Math.trunc(Number(route.query.page)) || 1));
 
-const [{ data: roles, refresh: refreshRoles }, { data: users, error, status, refresh }] = await Promise.all([
+const [{ data: roles, refresh: refreshRoles }, { data: users, error, status: loadStatus, refresh }] = await Promise.all([
   useRoles(),
-  useAsyncData('admin-users', () => $api<UserList>('/user', { query: { search: search.value, role: role.value, page: page.value } }), { watch: [search, role, page] }),
+  useAsyncData('admin-users', () => $api<UserList>('/user', { query: { search: search.value, role: role.value, status: status.value, page: page.value } }), { watch: [search, role, status, page] }),
 ]);
 
 // Every change of the filters starts at the first page again
-const setQuery = (query: { search?: string; role?: string }) => {
-  const next = { search: search.value, role: role.value, ...query };
+const setQuery = (query: { search?: string; role?: string; status?: string }) => {
+  const next = { search: search.value, role: role.value, status: status.value, ...query };
 
-  return router.replace({ query: { search: next.search || undefined, role: next.role === ALL_USERS ? undefined : next.role } });
+  return router.replace({
+    query: { search: next.search || undefined, role: next.role === ALL_USERS ? undefined : next.role, status: next.status === ALL_USERS ? undefined : next.status },
+  });
 };
 
 const searchInput = ref(search.value);
@@ -59,6 +83,8 @@ const getName = (user: ListedUser) => user.displayName || user.username;
 
 /** Why the role can't be changed */
 const getLockReason = (user: ListedUser) => {
+  if (!ability.can('manage', 'user')) return 'You do not have permission to change roles';
+
   if (user.id === me.value?.id) return 'You cannot change your own role';
 
   if (getRole(user.roleId)?.canManage === false) return 'This role has permissions you do not have';
@@ -97,6 +123,25 @@ const save = async () => {
   isSaving.value = false;
   isConfirmOpen.value = false;
 };
+
+const selected = ref<ListedUser>();
+const selectedSanction = ref<ListedSanction>();
+const isSanctionOpen = ref(false);
+const isLiftOpen = ref(false);
+
+/** A warning can still be followed by something stricter */
+const canAddSanction = ({ canSanction, sanctions }: ListedUser) => canSanction && sanctions.every(({ level }) => level === 'warning');
+
+const openSanctionForm = (user: ListedUser) => {
+  selected.value = user;
+  isSanctionOpen.value = true;
+};
+
+const openSanction = (user: ListedUser, sanction: ListedSanction) => {
+  selected.value = user;
+  selectedSanction.value = sanction;
+  isLiftOpen.value = true;
+};
 </script>
 <template>
   <AppDashboardPanel title="Users">
@@ -113,6 +158,7 @@ const save = async () => {
               :ui="{ leadingIcon: 'size-4' }"
             />
             <USelect :model-value="role" :items="filterItems" aria-label="Role" class="w-44" @update:model-value="setQuery({ role: $event })" />
+            <USelect :model-value="status" :items="statusItems" aria-label="Status" class="w-36" @update:model-value="setQuery({ status: $event })" />
           </div>
 
           <AppLoadError v-if="error" title="Could not load the users" @retry="refresh()" />
@@ -120,7 +166,7 @@ const save = async () => {
           <template v-else-if="users">
             <p class="text-sm text-muted tabular-nums" aria-live="polite">{{ users.total.toLocaleString('en-US') }} {{ users.total === 1 ? 'user' : 'users' }}</p>
 
-            <ul class="flex flex-col divide-y divide-default" :class="{ 'opacity-50': status === 'pending' }">
+            <ul class="flex flex-col divide-y divide-default" :class="{ 'opacity-50': loadStatus === 'pending' }">
               <li v-for="user in users.data" :key="user.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-sm">
                 <NuxtLink :to="{ name: 'users-username', params: { username: user.username } }" class="group flex min-w-0 flex-1 basis-56 items-center gap-3">
                   <AppAvatar :src="user.avatarUrl" size="lg" />
@@ -129,6 +175,19 @@ const save = async () => {
                     <span class="truncate text-xs text-muted">{{ user.username }}</span>
                   </span>
                 </NuxtLink>
+
+                <UButton
+                  v-for="sanction in user.sanctions"
+                  :key="sanction.id"
+                  :label="getSanctionLabel(sanction)"
+                  :icon="sanctionLevels[sanction.level].icon"
+                  :color="sanctionLevels[sanction.level].color"
+                  variant="soft"
+                  size="xs"
+                  class="rounded-full px-2.5"
+                  :title="`${getSanctionReason(sanction)}. Show details`"
+                  @click="openSanction(user, sanction)"
+                />
 
                 <span class="w-44 truncate text-xs text-muted max-lg:hidden" :title="user.authors.join(', ')">{{ user.authors.join(', ') }}</span>
                 <time :datetime="user.createdAt" title="Joined" class="w-24 text-xs text-muted tabular-nums max-md:hidden">{{ formatDate(user.createdAt) }}</time>
@@ -142,6 +201,10 @@ const save = async () => {
                     class="w-44 max-sm:w-full"
                     @update:model-value="confirm(user, $event)"
                   />
+                </span>
+
+                <span v-if="ability.can('manage', 'sanction')" class="flex w-24 justify-end">
+                  <UButton v-if="canAddSanction(user)" label="Sanction" color="error" variant="ghost" :aria-label="`Sanction ${getName(user)}`" @click="openSanctionForm(user)" />
                 </span>
               </li>
             </ul>
@@ -163,5 +226,17 @@ const save = async () => {
         <p v-if="newRole">Permissions: {{ getPermissionLabels(newRole.permissions).join(', ') || 'None' }}</p>
       </div>
     </AppConfirmModal>
+
+    <template v-if="selected">
+      <PageAdminSanctionModal v-model:open="isSanctionOpen" :user="{ id: selected.id, name: getName(selected) }" @saved="refresh()" />
+      <PageAdminLiftModal
+        v-if="selectedSanction"
+        v-model:open="isLiftOpen"
+        :user="{ id: selected.id, name: getName(selected) }"
+        :sanction="selectedSanction"
+        :can-lift="selected.canSanction"
+        @lifted="refresh()"
+      />
+    </template>
   </AppDashboardPanel>
 </template>

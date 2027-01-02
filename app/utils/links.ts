@@ -27,7 +27,7 @@ export const communityLinks = [
 
 export const supportLink = { label: 'Support me', icon: 'fab:paypal', to: 'https://www.paypal.me/dnlk', target: '_blank' as const };
 
-export const rulesLink = { label: 'Upload rules', to: '/rules' };
+export const rulesLink = { label: 'Rules', to: '/rules' };
 
 /** Their texts are in app/assets/legal */
 export const legalLinks = [

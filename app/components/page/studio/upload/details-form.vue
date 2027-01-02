@@ -375,7 +375,7 @@ const submit = async () => {
                   <template #label>
                     I made this or may share it, and it follows the
                     <!-- In a new tab, leaving the page would discard the upload -->
-                    <ULink raw :to="rulesLink.to" target="_blank" class="text-primary underline underline-offset-4">upload rules</ULink>.
+                    <ULink raw :to="rulesLink.to" target="_blank" class="text-primary underline underline-offset-4">rules</ULink>.
                   </template>
                 </UCheckbox>
               </UFormField>

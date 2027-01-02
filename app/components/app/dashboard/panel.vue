@@ -28,6 +28,7 @@ defineProps<{
 
     <template #body>
       <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AppSanctionNotice />
         <slot />
       </div>
     </template>

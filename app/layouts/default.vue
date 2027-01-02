@@ -4,6 +4,7 @@
     <AppHeader />
 
     <UMain class="glass flex-1 min-h-0">
+      <UContainer class="pt-4 empty:hidden"><AppSanctionNotice /></UContainer>
       <NuxtPage />
     </UMain>
 

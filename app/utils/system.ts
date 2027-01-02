@@ -16,6 +16,7 @@ const jobLabels: Record<string, { label: string; icon: string }> = {
   cleanup: { label: 'Deleting old abuse entries', icon: 'fas:trash' },
   ytDlp: { label: 'Updating yt-dlp', icon: 'fab:youtube' },
   removals: { label: 'Deleting old removal entries', icon: 'fas:trash' },
+  sanctions: { label: 'Deleting old sanctions', icon: 'fas:trash' },
   adminLog: { label: 'Deleting old admin log entries', icon: 'fas:trash' },
 };
 

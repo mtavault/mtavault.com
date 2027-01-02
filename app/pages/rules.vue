@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-import { useLegalDetails } from '~/composables/useLegalDetails';
-import { communityLinks } from '~/utils/links';
+import { useContactLink } from '~/composables/useContactLink';
 
-const { email } = useLegalDetails();
+const contact = useContactLink();
 
-const rules = [
+const uploadRules = [
   {
     icon: 'fas:user-check',
     title: 'Rights and permission',
@@ -28,31 +27,61 @@ const noticeDetails = [
   'if you act on behalf of someone else, a statement that you are authorized to do so',
 ];
 
-const discordLink = communityLinks.find(({ label }) => label === 'Discord')!;
-const contact = email ? { label: email, to: `mailto:${email}`, icon: 'fas:envelope' } : { label: 'Contact us on Discord', to: discordLink.to, icon: discordLink.icon, target: discordLink.target };
+const conductRules = [
+  { icon: 'fas:handshake', title: 'Respect', text: 'Insults, threats, discrimination and the harassment of others are not permitted.' },
+  { icon: 'fas:comments', title: 'Comments', text: 'Comments must relate to the upload. Hateful or sexual content, and links to it, are not permitted.' },
+  { icon: 'fas:bullhorn', title: 'Spam', text: 'Advertising and repeatedly posting the same content are not permitted.' },
+  { icon: 'fas:flag', title: 'Reports and votes', text: 'Reports must be truthful. Votes must not be manipulated, for example with additional accounts.' },
+  { icon: 'fas:user-lock', title: 'Additional accounts', text: 'A restriction or suspension must not be bypassed with another account.' },
+];
 
-const description = 'The rules for uploads to mtavault, and how to request the removal of work that was published without permission.';
+const measures = ['a warning that has to be confirmed', 'a restriction of single functions, such as commenting or uploading', 'a temporary or permanent suspension of the account'];
 
-useSeoMeta({ title: 'Upload Rules', ogTitle: 'Upload Rules', description, ogDescription: description });
+const sections = [
+  { id: 'uploads', title: 'Uploads', text: 'These rules apply to all files and to the pages of uploads.', rules: uploadRules },
+  { id: 'conduct', title: 'Conduct', text: 'These rules apply to comments, reports, votes and everything else you do on mtavault.', rules: conductRules },
+];
+
+const description = 'The rules for uploads and conduct on mtavault, and how to request the removal of work that was published without permission.';
+
+useSeoMeta({ title: 'Rules', ogTitle: 'Rules', description, ogDescription: description });
 </script>
 <template>
   <AppBackdrop />
   <UContainer class="max-w-3xl">
     <div class="flex flex-col gap-10 py-8">
       <header class="flex flex-col gap-2">
-        <h1 class="text-3xl! font-bold text-highlighted sm:text-4xl!">Upload Rules</h1>
-        <p class="text-lg text-toned">These rules apply to all uploads on mtavault. Uploads that violate them may be removed.</p>
+        <h1 class="text-3xl! font-bold text-highlighted sm:text-4xl!">Rules</h1>
+        <p class="text-lg text-toned">These rules apply to everyone who uses mtavault.</p>
       </header>
 
-      <ul class="flex flex-col gap-6">
-        <li v-for="{ icon, title, text } in rules" :key="title" class="flex gap-4">
-          <UIcon :name="icon" class="mt-1 size-5 shrink-0 text-primary" />
-          <div class="flex flex-col gap-1">
-            <h2 class="text-base! font-semibold text-highlighted">{{ title }}</h2>
-            <p class="text-toned">{{ text }}</p>
-          </div>
-        </li>
-      </ul>
+      <section v-for="{ id, title, text, rules } in sections" :id="id" :key="id" class="flex scroll-mt-32 flex-col gap-6">
+        <div class="flex flex-col gap-1">
+          <h2 class="text-2xl! font-bold text-highlighted">{{ title }}</h2>
+          <p class="text-toned">{{ text }}</p>
+        </div>
+
+        <ul class="flex flex-col gap-6">
+          <li v-for="rule in rules" :key="rule.title" class="flex gap-4">
+            <UIcon :name="rule.icon" class="mt-1 size-5 shrink-0 text-primary" />
+            <div class="flex flex-col gap-1">
+              <h3 class="text-base! font-semibold text-highlighted">{{ rule.title }}</h3>
+              <p class="text-toned">{{ rule.text }}</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <UPageCard id="violations" class="scroll-mt-32">
+        <AppCardHeader icon="fas:gavel" title="Violations of the Rules" />
+        <div class="flex flex-col gap-4 text-toned">
+          <p>Uploads and comments that violate the rules may be removed. Depending on how serious the violation is and whether it was repeated, the account may also receive:</p>
+          <ul class="list-disc pl-5">
+            <li v-for="measure in measures" :key="measure">{{ measure }}</li>
+          </ul>
+          <p>The reason and the duration are shown after logging in. If you believe that a decision is a mistake, you can contact us and it will be reviewed.</p>
+        </div>
+      </UPageCard>
 
       <UPageCard id="removal" class="scroll-mt-32">
         <AppCardHeader icon="fas:copyright" title="Requesting a Removal" />

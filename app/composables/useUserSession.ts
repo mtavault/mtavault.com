@@ -1,8 +1,17 @@
 import type { RawRule } from '@casl/ability';
+import type { Sanction } from '~/utils/sanction';
 
 const REFRESH_AFTER = 60_000;
 
-export type SessionUser = { id: string; username: string; displayName?: string | null; avatarUrl: string | null; role?: { name: string; rules: RawRule[] } | null };
+export type SessionUser = {
+  id: string;
+  username: string;
+  displayName?: string | null;
+  avatarUrl: string | null;
+  role?: { name: string; rules: RawRule[] } | null;
+  /** What currently applies to the account */
+  sanctions: Sanction[];
+};
 
 export const useUserSession = () => {
   const { $api } = useNuxtApp();

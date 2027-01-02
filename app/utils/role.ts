@@ -27,6 +27,7 @@ export const rolePermissions = [
   { value: 'award', label: 'Awards', hint: 'Create awards, choose the winners and revoke automatic ones' },
   { value: 'comment', label: 'Comments', hint: 'Delete the comments of others and review reported ones' },
   { value: 'user', label: 'Users', hint: 'See all users and give them roles' },
+  { value: 'sanction', label: 'Sanctions', hint: 'See all users, and warn, restrict or suspend them' },
   { value: 'role', label: 'Roles', hint: 'Create, edit and delete roles' },
 ];
 
