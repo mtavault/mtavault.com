@@ -4,7 +4,7 @@ import { formatFileSize } from '~/utils/format';
 import type { ColorStyleName } from '~/utils/map/color-styles';
 import type { DffModel } from '~/utils/model/dff';
 import { DEFAULT_PAINT } from '~/utils/model/paint';
-import { DEFAULT_SCENERY, SCENERIES, type SceneryName } from '~/utils/model/scenery';
+import { DEFAULT_SCENERY, SCENERIES, WET_SCENERIES, type SceneryName } from '~/utils/model/scenery';
 import { areVariants } from '~/utils/model/skins';
 import type { TextureImage } from '~/utils/model/txd';
 import type { ModelViewer } from '~/utils/model/viewer';
@@ -45,6 +45,7 @@ const hasPaint = ref(false);
 const paint = ref(DEFAULT_PAINT);
 const colorStyle = ref<ColorStyleName>('none');
 const hasVignette = ref(false);
+const hasReflectiveRoads = ref(false);
 const hasDepthOfField = ref(false);
 /** Only for vehicles, everything else is always in the plain room */
 const scene = ref<SceneryName | 'room'>('room');
@@ -53,6 +54,7 @@ const isLoadingScene = ref(false);
 const isVehicle = ref(false);
 /** In the plain room, there is nothing that could be out of focus */
 const hasBackground = computed(() => isVehicle.value && scene.value !== 'room');
+const canBeWet = computed(() => isVehicle.value && WET_SCENERIES.includes(scene.value));
 /** Objects with lamps are made for the night, but vehicles look better during the day */
 const isLit = computed(() => pickedLight.value ?? (hasLamps.value && !isVehicle.value));
 const isAnimated = computed(() => reducedMotion.value !== 'reduce');
@@ -254,6 +256,7 @@ watch(isWireframe, (value) => viewer.value?.setWireframe(value));
 watch([viewer, paint], () => viewer.value?.setPaint(paint.value));
 watch([viewer, colorStyle], () => viewer.value?.setColorStyle(colorStyle.value));
 watch([viewer, hasVignette], () => viewer.value?.setVignette(hasVignette.value));
+watch([viewer, hasReflectiveRoads, canBeWet], () => viewer.value?.setReflectiveRoads(hasReflectiveRoads.value && canBeWet.value));
 watch([viewer, hasDepthOfField, hasBackground], () => viewer.value?.setDepthOfField(hasDepthOfField.value && hasBackground.value));
 watch(isLit, (value) => viewer.value?.setLamps(value));
 watch([viewer, isDriving], () => viewer.value?.setDriving(isDriving.value));
@@ -332,7 +335,15 @@ defineExpose({
         <UPopover :portal="portal" :content="{ side: 'top', align: 'end' }" :ui="{ content: 'z-502 flex min-w-48 flex-col gap-3 p-4' }">
           <ModelViewerButton icon="fas:wand-magic-sparkles" label="Shaders" :portal="portal" />
           <template #content>
-            <ModelShaderSettings v-model:color-style="colorStyle" v-model:vignette="hasVignette" v-model:depth-of-field="hasDepthOfField" :has-depth-of-field="hasBackground" :portal="portal" />
+            <ModelShaderSettings
+              v-model:color-style="colorStyle"
+              v-model:vignette="hasVignette"
+              v-model:reflective-roads="hasReflectiveRoads"
+              v-model:depth-of-field="hasDepthOfField"
+              :has-reflective-roads="canBeWet"
+              :has-depth-of-field="hasBackground"
+              :portal="portal"
+            />
           </template>
         </UPopover>
         <template v-if="canFullscreen">

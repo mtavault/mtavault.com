@@ -12,6 +12,9 @@ export const SCENERIES = [
 
 export type SceneryName = (typeof SCENERIES)[number]['name'];
 
+/** Only these look right when it has rained, the others are mostly sand and grass */
+export const WET_SCENERIES: readonly string[] = ['los-santos', 'las-venturas', 'coast'] satisfies SceneryName[];
+
 export const DEFAULT_SCENERY: SceneryName = 'los-santos';
 
 export async function createScenery(name: SceneryName, takeBreak: TakeBreak): Promise<Scenery> {

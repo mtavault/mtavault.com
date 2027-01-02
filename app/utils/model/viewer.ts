@@ -529,6 +529,12 @@ export function createModelViewer(canvas: HTMLCanvasElement) {
       requestRender();
     },
 
+    /** Like after rain */
+    setReflectiveRoads(isOn: boolean) {
+      lens.setReflectiveRoads(isOn);
+      requestRender();
+    },
+
     /** Only the model is sharp */
     setDepthOfField(isOn: boolean) {
       lens.setDepthOfField(isOn);

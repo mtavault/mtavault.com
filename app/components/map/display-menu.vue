@@ -39,9 +39,7 @@ const SWITCH_UI = { root: 'flex-row-reverse items-center justify-between gap-6',
       <USwitch v-if="hasScriptMarkers" v-model="scriptMarkers" label="Script markers" :ui="SWITCH_UI" />
 
       <USeparator />
-      <ModelShaderSettings v-model:color-style="colorStyle" v-model:vignette="vignette" v-model:depth-of-field="depthOfField" :portal="portal">
-        <USwitch v-model="reflectiveRoads" label="Reflective ground" :ui="SWITCH_UI" />
-      </ModelShaderSettings>
+      <ModelShaderSettings v-model:color-style="colorStyle" v-model:vignette="vignette" v-model:reflective-roads="reflectiveRoads" v-model:depth-of-field="depthOfField" :portal="portal" />
     </template>
   </UPopover>
 </template>

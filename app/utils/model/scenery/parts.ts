@@ -1,4 +1,5 @@
 import { Vector3, type DataTexture, type Matrix4 } from 'three';
+import { isRoadTexture } from '../../map/surfaces';
 import { createTextureLoader, type Transparency } from '../build';
 import type { DffGeometry, DffModel } from '../dff';
 import { parseModelFile } from '../parser';
@@ -20,6 +21,8 @@ export type SceneryPart = {
   transparency: Transparency;
   isGround?: boolean;
   isWater?: boolean;
+  /** Reflects something when it is wet */
+  isRoad: boolean;
 };
 
 /** Without its own light for the night, compared to the day */
@@ -75,6 +78,7 @@ async function createGroundParts(ground: GroundLayer[], loaders: Loaders, takeBr
       transparency: strength ? 'soft' : 'none',
       isGround: true,
       isWater,
+      isRoad: !isWater && isRoadTexture(texture.toLowerCase()),
     });
   }
 
@@ -92,7 +96,7 @@ async function createObjectParts(objects: SceneryObject[], models: DffModel[], l
         if (!loaded) return;
 
         const { map, transparency } = loaded;
-        if (!parts.has(map)) parts.set(map, { positions: [], uvs: [], dayLight: [], nightLight: [], strength: [], period: [], map, transparency });
+        if (!parts.has(map)) parts.set(map, { positions: [], uvs: [], dayLight: [], nightLight: [], strength: [], period: [], map, transparency, isRoad: isRoadTexture(texture.name.toLowerCase()) });
 
         return parts.get(map);
       });

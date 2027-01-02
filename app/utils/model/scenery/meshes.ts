@@ -49,10 +49,13 @@ export async function loadScenery(
   return { name, scenery, group: new Group().add(...meshes), meshes, dispose };
 }
 
+/** The road lies directly on the sand */
+const LAYER_OFFSET = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+
 type SceneryMesh = Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
 function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, uniforms: SceneryUniforms): SceneryMesh {
-  const { positions, uvs, dayLight, nightLight, strength, period, map, transparency, isGround, isWater } = part;
+  const { positions, uvs, dayLight, nightLight, strength, period, map, transparency, isGround, isWater, isRoad } = part;
   const { lamps, lane } = scenery;
   const geometry = createCopies(positions, uvs)
     .setAttribute('dayLight', new Float32BufferAttribute(dayLight, 3))
@@ -96,7 +99,7 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
   // Before the shadow and the windows of the vehicle, in the order of the layers
   mesh.renderOrder = -5 + index / 1000;
   // The copies are only placed by the shader, effects would not find them otherwise
-  if (!isSoft) mesh.customDepthMaterial = new ShaderMaterial({ ...shader, defines: { ...defines, ONLY_DEPTH: '' } });
+  if (!isSoft || (isGround && isRoad)) mesh.customDepthMaterial = new ShaderMaterial({ ...shader, defines: { ...defines, ONLY_DEPTH: '', ...(isRoad && { ROAD: '' }) }, ...(isSoft && LAYER_OFFSET) });
 
   return mesh;
 }

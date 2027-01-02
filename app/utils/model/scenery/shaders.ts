@@ -171,6 +171,24 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
     }
   #endif
 
+  #ifdef ONLY_DEPTH
+    /** The direction of the surface, and how wet it is */
+    vec4 getSurface() {
+      vec3 normal = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+      if (dot(normal, cameraPosition - vWorld) < 0.0) normal = -normal;
+
+      float wetness = 0.0;
+      #ifdef ROAD
+        // Puddles move together with the road
+        vec2 point = vec2(vPlace.x, vAlong);
+        float puddles = getNoise(point * 0.35) * 0.65 + getNoise(point * 1.3) * 0.35;
+        wetness = smoothstep(0.6, 0.85, normal.y) * mix(0.35, 1.0, smoothstep(0.3, 0.65, puddles));
+      #endif
+
+      return vec4(mat3(viewMatrix) * normal, wetness);
+    }
+  #endif
+
   void main() {
     if (isOutside()) discard;
 
@@ -198,7 +216,7 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
 
       #ifdef ONLY_DEPTH
         if (color.a < 0.5) discard;
-        gl_FragColor = vec4(0.0);
+        gl_FragColor = getSurface();
         return;
       #endif
 
