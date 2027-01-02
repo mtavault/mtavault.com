@@ -19,7 +19,7 @@ const openMenu = ref('');
       link: 'px-3 py-2 before:rounded-lg',
       linkLeadingIcon: 'size-4 text-current',
       linkTrailingIcon: 'size-3',
-      viewport: 'mt-1 shrink-0 rounded-lg bg-(--surface-solid) ring-accented shadow-xl shadow-black/50',
+      viewport: 'mt-3 shrink-0 rounded-lg bg-(--surface-solid) ring-accented shadow-xl shadow-black/50',
       content: 'w-72',
     }"
   >

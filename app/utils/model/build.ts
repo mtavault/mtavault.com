@@ -149,7 +149,8 @@ export function getTextures(group: Object3D) {
     if (!(object instanceof Mesh)) return;
 
     for (const material of getMaterials(object)) {
-      if ((material instanceof MeshLambertMaterial || material instanceof MeshStandardMaterial) && material.map) textures.add(material.map);
+      const hasMap = material instanceof MeshBasicMaterial || material instanceof MeshLambertMaterial || material instanceof MeshStandardMaterial;
+      if (hasMap && material.map) textures.add(material.map);
     }
   });
 

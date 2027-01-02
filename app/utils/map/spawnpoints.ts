@@ -1,4 +1,4 @@
-import { Box3, Group, InstancedMesh, Matrix4, Mesh, type Vector3 } from 'three';
+import { Box3, Group, InstancedMesh, Matrix4, Mesh, type Object3D, type Vector3 } from 'three';
 import { getVehicleName, gtasaVehicles } from '../game/vehicles';
 import { buildModel, disposeModel, getMaterials } from '../model/build';
 import { DEFAULT_PAINT, isPaint, setPaint } from '../model/paint';
@@ -17,6 +17,8 @@ type Options = {
   lamps: MapLamps;
   /** For `VEHICLE_ALPHA` */
   maxAlpha: { value: number };
+  /** The view would stop when a vehicle appears otherwise */
+  prepare: (object: Object3D) => Promise<void>;
   isWanted: () => boolean;
   onLoad: () => void;
 };
@@ -36,8 +38,9 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
   const shadows = createVehicleShadows();
   group.add(shadows.group);
 
-  const add = (model: Group, places: SceneSpawn[], { origin, lamps, maxAlpha }: Options) => {
+  const add = async (model: Group, places: SceneSpawn[], { origin, lamps, maxAlpha, prepare, isWanted }: Options) => {
     const matrices = places.map((place) => getMatrix(place, origin));
+    const meshes: InstancedMesh[] = [];
     models.push(model);
     // The places already turn it to the axes of the browser
     model.rotation.x = 0;
@@ -49,13 +52,18 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
     model.traverse((part) => {
       if (!(part instanceof Mesh) || !part.visible) return;
 
-      setPaint(getMaterials(part), paint);
       getMaterials(part).forEach((material) => applyVehicleLight(material, lamps, maxAlpha));
       const mesh = new InstancedMesh(part.geometry, part.material, places.length);
       matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix.clone().multiply(part.matrixWorld)));
       mesh.userData.spawns = places;
-      group.add(mesh);
+      meshes.push(mesh);
     });
+
+    await prepare(new Group().add(...meshes));
+    if (!isWanted()) return;
+
+    setPaint(meshes.flatMap(getMaterials), paint);
+    group.add(...meshes);
   };
 
   const getMeshes = () => group.children.filter((child) => child instanceof InstancedMesh);
@@ -107,8 +115,8 @@ export function createSpawnpoints(spawns: SceneSpawn[]) {
             const model = await loadVehicle(places[0]!, options.loadFile);
             if (!options.isWanted()) return disposeModel(model);
 
-            add(model, places, options);
-            options.onLoad();
+            await add(model, places, options);
+            if (options.isWanted()) options.onLoad();
           } catch (err) {
             // The map is still worth looking at without it
             console.warn(`Could not show the vehicle ${vehicle}`, err);

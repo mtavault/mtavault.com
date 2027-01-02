@@ -39,12 +39,12 @@ const openMenu = ref('');
 // The browse page has its own search field
 const showSearch = computed(() => route.path !== '/search');
 
-// Blends into the backdrop at the top of the page
+// Blends into the backdrop at the top of the page, and floats above it after that
 const { y } = useWindowScroll();
 const isAtTop = computed(() => y.value < 8);
 </script>
 <template>
-  <UHeader class="glass transition-[background-color,border-color]" :class="{ 'border-transparent bg-transparent backdrop-blur-none': isAtTop }" :ui="{ right: 'gap-2' }">
+  <UHeader class="glass" :ui="{ container: isAtTop ? 'before:opacity-0' : 'translate-y-2', right: 'gap-2' }">
     <template #left>
       <AppHeaderLogo />
     </template>
@@ -61,7 +61,7 @@ const isAtTop = computed(() => y.value < 8);
         link: 'px-3 py-2 before:rounded-lg',
         linkLeadingIcon: 'size-4 text-current',
         linkTrailingIcon: 'size-3',
-        viewport: 'mt-1 shrink-0 rounded-lg bg-(--surface-solid) ring-accented shadow-xl shadow-black/50',
+        viewport: 'mt-3 shrink-0 rounded-lg bg-(--surface-solid) ring-accented shadow-xl shadow-black/50',
         content: 'w-xl',
       }"
     >

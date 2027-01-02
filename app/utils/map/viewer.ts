@@ -1,6 +1,7 @@
 import {
   CanvasTexture,
   Frustum,
+  Group,
   LinearFilter,
   LinearToneMapping,
   MathUtils,
@@ -14,11 +15,13 @@ import {
   Vector3,
   WebGLRenderer,
   type Intersection,
+  type Object3D,
 } from 'three';
-import { createTextureLoader } from '../model/build';
+import { createTextureLoader, getTextures } from '../model/build';
 import { parseModelFile } from '../model/parser';
 import { takePhoto } from '../model/photo';
 import { createBreaks } from '../model/scenery/breaks';
+import { compilePrograms } from '../model/scenery/programs';
 import { createBatches, type Batch } from './batch';
 import { createFlyControls, type FlyControls } from './fly-controls';
 import { createGlow } from './glow';
@@ -121,6 +124,18 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
   const reflections = map.spawns.length ? createReflections(renderer, scene, new Vector3(0, REFLECTION_HEIGHT, 0)) : undefined;
   scene.add(markers.group, scriptMarkers.group, lamps.group, spawnpoints.group, highlight.group);
   camera.far = surroundings.maxViewDistance * 1.1;
+
+  /** Does the slow part of drawing something for the first time. The view would stop when it comes into sight otherwise. */
+  const prepare = async (object: Object3D) => {
+    await compilePrograms(renderer, object, { camera, scene, target: null, toneMapping: renderer.toneMapping });
+
+    for (const texture of getTextures(object)) {
+      await takeBreak();
+      if (isDisposed) return;
+
+      renderer.initTexture(texture);
+    }
+  };
 
   const getObjectDistance = () => {
     const distance = surroundings.getViewDistance();
@@ -361,7 +376,7 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
       let missingObjects = 0;
 
       const isWanted = () => !isDisposed;
-      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, maxAlpha: vehicleAlpha, isWanted, onLoad: onVehicle })];
+      const others = [loadEffects(loadFile), spawnpoints.load({ loadFile, origin, lamps, maxAlpha: vehicleAlpha, prepare, isWanted, onLoad: onVehicle })];
 
       await loadModels(models, {
         loadFile,
@@ -373,6 +388,9 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
 
           if (loaded) {
             const added = createBatches(loaded.dff, model, { getTexture: loaded.getTexture, look: map.look, origin, lamps });
+            await prepare(new Group().add(...added.flatMap(({ meshes }) => meshes)));
+            if (isDisposed) return added.forEach((batch) => batch.dispose());
+
             batches.push(...added);
             if (pickups.has(model)) pickups.add(added);
             for (const { meshes } of added) scene.add(...meshes);
@@ -385,6 +403,8 @@ export function createMapViewer(canvas: HTMLCanvasElement, map: MapScene, { onPi
         },
       });
       await Promise.all(others);
+      // The water and the markers have got their textures
+      if (!isDisposed) await prepare(scene);
       if (!isDisposed) await updateReflections();
     },
 

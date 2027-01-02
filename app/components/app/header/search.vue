@@ -110,7 +110,7 @@ const move = (step: number) => {
     />
 
     <Transition name="fade">
-      <div v-if="isVisible" class="absolute top-full right-0 mt-2 w-96 rounded-lg border border-accented bg-(--surface-solid) p-1 shadow-xl shadow-black/50">
+      <div v-if="isVisible" class="absolute top-full right-0 mt-3 w-96 rounded-lg border border-accented bg-(--surface-solid) p-1 shadow-xl shadow-black/50">
         <ul :id="listId" role="listbox" aria-label="Suggestions">
           <li v-for="(user, index) in result?.users" :id="`${listId}-${index}`" :key="user.userId" role="option" :aria-selected="active === index" @mouseenter="active = index">
             <AppHeaderSearchUser :user="user" tabindex="-1" :class="{ 'bg-elevated': active === index }" @click="close" />

@@ -67,7 +67,7 @@ useSeoMeta({ title: 'API', ogTitle: 'mtavault API', description, ogDescription: 
       </aside>
 
       <div class="min-w-0 lg:py-4">
-        <div class="sticky top-[calc(var(--ui-header-height)+0.5rem)] z-20 mb-8 rounded-lg bg-(--surface-solid) lg:hidden">
+        <div class="sticky top-[calc(var(--ui-header-height)+0.75rem)] z-20 mb-8 rounded-lg bg-(--surface-solid) lg:hidden">
           <USelectMenu :model-value="active" :items="jumpItems" value-key="value" icon="fas:list" size="lg" class="w-full" aria-label="Jump to" @update:model-value="jumpTo" />
         </div>
 
