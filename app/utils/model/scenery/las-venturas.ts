@@ -47,6 +47,7 @@ export function createScenery(): Scenery {
     maxSide: 60,
     objects,
     ground: [],
+    stretchedRoads: ['vegasroad1_256'],
     lamps: LAMPS.flatMap(createRow),
     glows: [...createBulbs(objects), ...createSignals(objects, SIGNALS)],
     look: createLook({

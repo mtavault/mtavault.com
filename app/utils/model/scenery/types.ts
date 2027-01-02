@@ -14,6 +14,8 @@ export type Scenery = {
   maxSide: number;
   objects: SceneryObject[];
   ground: GroundLayer[];
+  /** Textures of roads that the game stretches so much that a vehicle would look like a small model on them */
+  stretchedRoads?: string[];
   lamps: Lamp[];
   glows: Glow[];
   look: Look;

@@ -55,7 +55,7 @@ const LAYER_OFFSET = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffs
 type SceneryMesh = Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
 function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, uniforms: SceneryUniforms): SceneryMesh {
-  const { positions, uvs, dayLight, nightLight, strength, period, map, transparency, isGround, isWater, isRoad } = part;
+  const { positions, uvs, dayLight, nightLight, strength, period, map, transparency, isGround, isWater, isRoad, isStretched } = part;
   const { lamps, lane } = scenery;
   const geometry = createCopies(positions, uvs)
     .setAttribute('dayLight', new Float32BufferAttribute(dayLight, 3))
@@ -78,7 +78,7 @@ function createPartMesh(part: SceneryPart, index: number, scenery: Scenery, unif
     fragmentShader: createFragmentShader(scenery),
     side: DoubleSide,
   };
-  const defines = { ...(isCutout && { CUTOUT: '' }), ...(isWater && { WATER: '' }), ...(isGround && { GROUND: '' }) };
+  const defines = { ...(isCutout && { CUTOUT: '' }), ...(isWater && { WATER: '' }), ...(isGround && { GROUND: '' }), ...(isStretched && { STRETCHED: '' }) };
 
   const material = new ShaderMaterial({
     ...shader,

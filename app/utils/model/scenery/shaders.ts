@@ -171,6 +171,20 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
     }
   #endif
 
+  #ifdef STRETCHED
+    /** Keeps the edges and the large shades of the road, but makes its grain much finer */
+    vec4 getRoad() {
+      // Between the gutter and the line, back and forth so there is no seam
+      float across = 0.12 + 0.8 * abs(mod(vUv.x * 5.0, 2.0) - 1.0);
+      vec2 fine = vec2(across, vUv.y * 4.0);
+      vec4 color = texture2D(map, vUv);
+      vec3 grain = pow(texture2D(map, fine).rgb / max(texture2D(map, fine, 4.0).rgb, 0.01), vec3(0.7));
+      float inside = smoothstep(0.09, 0.13, vUv.x) * (1.0 - smoothstep(0.91, 0.95, vUv.x));
+
+      return vec4(mix(color.rgb, texture2D(map, vUv, 4.0).rgb * grain, inside), color.a);
+    }
+  #endif
+
   #ifdef ONLY_DEPTH
     /** The direction of the surface, and how wet it is */
     vec4 getSurface() {
@@ -205,7 +219,11 @@ export const createFragmentShader = (scenery: Scenery) => /* glsl */ `
     #ifdef WATER
       gl_FragColor = getWater();
     #else
-      vec4 color = texture2D(map, vUv);
+      #ifdef STRETCHED
+        vec4 color = getRoad();
+      #else
+        vec4 color = texture2D(map, vUv);
+      #endif
       color.a *= vStrength;
 
       #ifdef CUTOUT

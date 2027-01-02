@@ -23,6 +23,8 @@ export type SceneryPart = {
   isWater?: boolean;
   /** Reflects something when it is wet */
   isRoad: boolean;
+  /** Needs a finer surface */
+  isStretched?: boolean;
 };
 
 /** Without its own light for the night, compared to the day */
@@ -30,7 +32,7 @@ const NIGHT_BRIGHTNESS = 0.35;
 
 const PERIODS = { day: -1, night: 1 };
 
-export async function loadParts({ objects, ground, length, maxSide }: Scenery, filesUrl: string, takeBreak: TakeBreak): Promise<SceneryPart[]> {
+export async function loadParts({ objects, ground, stretchedRoads = [], length, maxSide }: Scenery, filesUrl: string, takeBreak: TakeBreak): Promise<SceneryPart[]> {
   const read = async (name: string) => {
     const response = await fetch(`${filesUrl}/${name}`);
     if (!response.ok) throw new Error(`${name} is missing`);
@@ -51,7 +53,7 @@ export async function loadParts({ objects, ground, length, maxSide }: Scenery, f
 
   const isHidden = (corners: Vector3[]) => corners.every(({ z }) => z > 0) || corners.every(({ z }) => z < -length) || corners.every(({ x }) => x > maxSide) || corners.every(({ x }) => x < -maxSide);
 
-  return [...(await createGroundParts(ground, loaders, takeBreak)), ...(await createObjectParts(objects, models, loaders, isHidden, takeBreak))];
+  return [...(await createGroundParts(ground, loaders, takeBreak)), ...(await createObjectParts(objects, models, loaders, stretchedRoads, isHidden, takeBreak))];
 }
 
 type IsHidden = (corners: Vector3[]) => boolean;
@@ -85,7 +87,7 @@ async function createGroundParts(ground: GroundLayer[], loaders: Loaders, takeBr
   return parts;
 }
 
-async function createObjectParts(objects: SceneryObject[], models: DffModel[], loaders: Loaders, isHidden: IsHidden, takeBreak: TakeBreak) {
+async function createObjectParts(objects: SceneryObject[], models: DffModel[], loaders: Loaders, stretchedRoads: string[], isHidden: IsHidden, takeBreak: TakeBreak) {
   const parts = new Map<DataTexture, SceneryPart>();
 
   for (const [index, { textures, places, shownAt }] of objects.entries()) {
@@ -96,7 +98,21 @@ async function createObjectParts(objects: SceneryObject[], models: DffModel[], l
         if (!loaded) return;
 
         const { map, transparency } = loaded;
-        if (!parts.has(map)) parts.set(map, { positions: [], uvs: [], dayLight: [], nightLight: [], strength: [], period: [], map, transparency, isRoad: isRoadTexture(texture.name.toLowerCase()) });
+        const name = texture.name.toLowerCase();
+        if (!parts.has(map)) {
+          parts.set(map, {
+            positions: [],
+            uvs: [],
+            dayLight: [],
+            nightLight: [],
+            strength: [],
+            period: [],
+            map,
+            transparency,
+            isRoad: isRoadTexture(name),
+            isStretched: stretchedRoads.includes(name),
+          });
+        }
 
         return parts.get(map);
       });
