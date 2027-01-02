@@ -72,11 +72,11 @@ export default defineAppConfig({
     },
     header: {
       slots: {
-        // Only the part that can be seen blocks the page below
-        root: 'z-500 pointer-events-none border-transparent bg-transparent backdrop-blur-none',
+        // Always where the panel floats, so nothing moves when it appears. Only the part that can be seen blocks the page below.
+        root: 'top-[8px] z-500 pointer-events-none border-transparent bg-transparent backdrop-blur-none',
         // The panel is behind the links and starts outside of them, so they stay in line with the page
         container:
-          "relative transition-transform *:pointer-events-auto before:pointer-events-auto before:absolute before:inset-x-2 before:inset-y-1 before:-z-1 before:rounded-lg before:bg-(--surface-solid) before:shadow-xl before:ring before:shadow-black/50 before:ring-accented before:transition-opacity before:content-[''] sm:before:inset-x-3 lg:before:inset-x-4",
+          "relative *:pointer-events-auto before:pointer-events-auto before:absolute before:inset-x-2 before:inset-y-1 before:-z-1 before:rounded-lg before:bg-(--surface-solid) before:shadow-xl before:ring before:shadow-black/50 before:ring-accented before:transition-opacity before:content-[''] sm:before:inset-x-3 lg:before:inset-x-4",
       },
     },
 
